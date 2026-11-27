@@ -11,6 +11,7 @@ import analysis as A
 import config as C
 import data as D
 import narrative as N
+import valuation as V
 
 RES = Path(__file__).parent / "results"
 
@@ -78,16 +79,41 @@ def main():
         df["conf"] = np.nan
 
     prices = {**D.kr_prices([]), **D.us_prices([])}  # 오늘 캐시 사용
+
+    # 적정주가: 카드로 보이는 종목만 (손익비 부족 제외)
+    shown = df[df["action"] != "손익비 부족"]
+    vals = {}
+    if (shown["market"] == "US").any():
+        ul = D.us_listing().set_index("Symbol")["Industry"]
+        dv = {s: float((d["Close"] * d["Volume"]).iloc[-20:].mean()) for s, d in prices.items()
+              if s in ul.index and len(d) >= 20}
+        by_ind = {}
+        for s, v in sorted(dv.items(), key=lambda x: -x[1]):
+            by_ind.setdefault(ul.get(s), []).append(s)
+    for _, r in shown.iterrows():
+        if r["market"] == "KR":
+            vals[r["symbol"]] = V.kr_value(r["symbol"], r["sector"], r["close"])
+        else:
+            vals[r["symbol"]] = V.us_value(r["symbol"], r["sector"], r["close"], by_ind.get(r["sector"], []))
+    print("적정주가 계산:", len(vals), "종목")
+
     out = []
     for _, r in df.iterrows():
         kr = r["market"] == "KR"
         sleeve = C.ACCOUNT_KRW_SLEEVE if kr else C.ACCOUNT_USD_SLEEVE_KRW
         rate = 1.0 if kr else fx
         entry = r["close"] if r["state"].startswith("돌파") else r["entry"]
-        conf = 0 if pd.isna(r["conf"]) else r["conf"]
+        v = vals.get(r["symbol"], {})
+        conf = 0 if pd.isna(r["conf"]) else float(np.clip(r["conf"] + V.conf_adj(v), 0, 100))
         mult = C.KR_RISK_MULT_BELOW_200 if kr and not idx_above200["KR"] else 1.0
         size = A.position_size(entry, r["stop"], sleeve, conf, rate, mult)
         rec = {k: (None if isinstance(v, float) and np.isnan(v) else v) for k, v in r.to_dict().items()}
+        rec.update(v)
+        if not pd.isna(r["conf"]):
+            rec["conf"] = round(conf, 1)
+            rec["sc_value"] = V.conf_adj(v)
+        if v.get("fv") and entry > r["stop"]:
+            rec["rr_value"] = round((v["fv"] - entry) / (entry - r["stop"]), 2)
         rec.update(size)
         rec["plan_entry"] = entry
         p = prices.get(r["symbol"])
@@ -103,7 +129,7 @@ def main():
                "rules": {"min_rr": C.MIN_RR, "max_stop": C.MAX_STOP_PCT, "risk": C.CONFIDENCE_RISK},
                "candidates": out}
     (RES / "latest.json").write_text(json.dumps(payload, ensure_ascii=False, default=str), encoding="utf-8")
-    cols = ["market", "symbol", "name", "sector", "state", "action", "rr", "rr_now", "conf", "risk_pct", "shares", "amount_krw"]
+    cols = ["market", "symbol", "name", "state", "action", "rr", "conf", "risk_pct", "close", "fv", "fv_label", "fv_note"]
     print(pd.DataFrame(out)[cols].to_string())
 
 

@@ -16,7 +16,8 @@ KEEP = ["market", "symbol", "name", "sector", "close", "rs", "sector_rank", "sec
         "state", "action", "grade", "is_vcp", "new_high_zone", "pivot", "plan_entry", "stop", "stop_pct",
         "target1", "rr", "rr_now", "base_depth", "base_len", "dry_up", "breakout_vol",
         "conf", "sc_sector", "sc_earn", "sc_news", "sc_market", "sc_retail",
-        "earn_note", "retail_note", "news_note", "risk_pct", "sma50_now", "contractions"]
+        "earn_note", "retail_note", "news_note", "risk_pct", "sma50_now", "contractions",
+        "fv", "fv_up", "fv_label", "fv_method", "fv_note", "rr_value", "sc_value"]
 
 
 def r(x, n=4):
