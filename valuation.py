@@ -45,6 +45,15 @@ def is_cyclical(market, *labels):
     return any(re.search(pat, str(l or ""), re.I) for l in labels)
 
 
+def _skip(price, eps):
+    """비경기 업종에서 선행 적자이거나 이익이 너무 작으면(선행 PER 100배+) 멀티플 산정이 무의미."""
+    if not (eps > 0):
+        return {"fv": None, "fv_note": "선행 적자 → 적정주가 산정 제외"}
+    if price / eps > 100:
+        return {"fv": None, "fv_note": f"선행 PER {price / eps:,.0f}배 (이익 초기) → 적정주가 산정 제외"}
+    return None
+
+
 def _result(price, method, mult, base, basis, mult_basis):
     if np.isnan(mult) or np.isnan(base) or base <= 0:
         return {"fv": None, "fv_note": "밸류에이션 데이터 부족"}
@@ -75,8 +84,12 @@ def kr_value(code, sector, price):
             bps = get("BPS", actual[-1])
         per = _median([get("PER", k) for k in actual], *CLIP["PER"])
         pbr = _median([get("PBR", k) for k in actual], *CLIP["PBR"])
-        use_pbr = is_cyclical("KR", sector) or not (eps > 0) or np.isnan(per)
-        if use_pbr:
+        cyc = is_cyclical("KR", sector)
+        if not cyc:
+            skip = _skip(price, eps)
+            if skip:
+                return skip
+        if cyc or np.isnan(per):
             return _result(price, "PBR", pbr, bps, basis, "과거 3년 중앙")
         return _result(price, "PER", per, eps, basis, "과거 3년 중앙")
     except Exception:
@@ -105,7 +118,11 @@ def us_value(sym, fdr_industry, price, peers):
     if not me:
         return {"fv": None, "fv_note": "밸류에이션 데이터 없음"}
     eps, bps = _num(me.get("forwardEps")), _num(me.get("bookValue"))
-    use_pbr = is_cyclical("US", fdr_industry, me.get("industry")) or not (eps > 0)
+    use_pbr = is_cyclical("US", fdr_industry, me.get("industry"))
+    if not use_pbr:
+        skip = _skip(price, eps)
+        if skip:
+            return skip
     key = "priceToBook" if use_pbr else "forwardPE"
     vals = [_num(_info(p).get(key)) for p in [p for p in peers if p != sym][:8]]
     lo, hi = CLIP["PBR" if use_pbr else "PER"]
