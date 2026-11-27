@@ -1,0 +1,7 @@
+numpy==2.1.3
+pandas==2.3.3
+yfinance==1.8.0
+finance-datareader==0.9.202
+requests
+lxml
+beautifulsoup4

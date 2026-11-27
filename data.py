@@ -1,0 +1,160 @@
+"""시세 데이터 수집 (미국: yfinance, 한국: FinanceDataReader) + 하루 단위 캐시."""
+import datetime as dt
+import pickle
+import re
+import warnings
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import pandas as pd
+
+warnings.filterwarnings("ignore")
+CACHE = Path(__file__).parent / "data" / "cache"
+CACHE.mkdir(parents=True, exist_ok=True)
+START = (dt.date.today() - dt.timedelta(days=760)).isoformat()
+
+
+def _cached(name, fn):
+    path = CACHE / f"{name}_{dt.date.today():%Y%m%d}.pkl"
+    if path.exists():
+        return pickle.loads(path.read_bytes())
+    obj = fn()
+    path.write_bytes(pickle.dumps(obj))
+    return obj
+
+
+# ---------------- 한국 ----------------
+def kr_listing():
+    import FinanceDataReader as fdr
+
+    def load():
+        df = fdr.StockListing("KRX")
+        df = df[df["Market"].isin(["KOSPI", "KOSDAQ", "KOSDAQ GLOBAL"])]
+        df = df[df["Code"].str.endswith("0")]            # 우선주 제외
+        df = df[~df["Name"].str.contains("스팩|리츠|ETN")]
+        df["Industry"] = df["Code"].map(kr_sectors())
+        return df
+    return _cached("kr_listing", load)
+
+
+WICS_CODES = ["G1010", "G1510", "G1520", "G1530", "G1540", "G1550", "G1560", "G2010", "G2020",
+              "G2030", "G2040", "G2050", "G2060", "G2070", "G2080", "G2510", "G2520", "G2530",
+              "G2550", "G2560", "G3010", "G3020", "G3030", "G3510", "G3520", "G3530", "G4010",
+              "G4020", "G4030", "G4040", "G4050", "G4510", "G4520", "G4530", "G4535", "G4540",
+              "G5010", "G5020", "G5510"]
+
+
+def kr_sectors():
+    """WICS 업종 분류 {종목코드: 업종명} (wiseindex.com)."""
+    import requests
+
+    def load():
+        H = {"User-Agent": "Mozilla/5.0"}
+        day = None
+        for back in range(1, 10):
+            d = (dt.date.today() - dt.timedelta(days=back)).strftime("%Y%m%d")
+            r = requests.get(f"https://www.wiseindex.com/Index/GetIndexComponets?ceil_yn=0&dt={d}&sec_cd=G45",
+                             headers=H, timeout=20)
+            if r.ok and r.json().get("list"):
+                day = d
+                break
+        out = {}
+        for code in WICS_CODES:
+            try:
+                r = requests.get(f"https://www.wiseindex.com/Index/GetIndexComponets?ceil_yn=0&dt={day}&sec_cd={code}",
+                                 headers=H, timeout=20)
+                r.encoding = "utf-8"
+                for it in r.json().get("list", []):
+                    out[it["CMP_CD"]] = it["IDX_NM_KOR"].replace("WICS ", "")
+            except Exception:
+                pass
+        return out
+    return _cached("kr_sectors", load)
+
+
+def kr_prices(codes):
+    import FinanceDataReader as fdr
+
+    def load():
+        def one(c):
+            try:
+                d = fdr.DataReader(c, START)
+                return c, d[["Open", "High", "Low", "Close", "Volume"]]
+            except Exception:
+                return c, None
+        with ThreadPoolExecutor(8) as ex:
+            return {c: d for c, d in ex.map(one, codes) if d is not None and len(d) > 0}
+    return _cached("kr_prices", load)
+
+
+def kr_index():
+    import FinanceDataReader as fdr
+    return _cached("kr_index", lambda: {
+        "KOSPI": fdr.DataReader("KS11", START), "KOSDAQ": fdr.DataReader("KQ11", START)})
+
+
+# ---------------- 미국 ----------------
+def us_listing():
+    import FinanceDataReader as fdr
+
+    def load():
+        frames = []
+        for m in ["NASDAQ", "NYSE"]:
+            d = fdr.StockListing(m)
+            d["Market"] = m
+            frames.append(d)
+        df = pd.concat(frames).drop_duplicates("Symbol")
+        ok = df["Symbol"].astype(str).map(lambda s: bool(re.fullmatch(r"[A-Z]{1,5}", s)))
+        df = df[ok]
+        # 워런트/유닛/권리 제외
+        df = df[~df["Name"].str.contains("Warrant|Unit|Right|Acquisition Corp", case=False, na=False)]
+        return df
+    return _cached("us_listing", load)
+
+
+def us_prices(symbols):
+    import yfinance as yf
+
+    def load():
+        out = {}
+        symbols_ = list(symbols)
+        for i in range(0, len(symbols_), 200):
+            chunk = symbols_[i:i + 200]
+            d = yf.download(chunk, start=START, auto_adjust=True, progress=False,
+                            group_by="ticker", threads=True)
+            for s in chunk:
+                try:
+                    x = d[s][["Open", "High", "Low", "Close", "Volume"]].dropna()
+                    if len(x) > 0:
+                        out[s] = x
+                except Exception:
+                    pass
+        return out
+    return _cached("us_prices", load)
+
+
+def us_index():
+    import yfinance as yf
+
+    def load():
+        d = yf.download(["SPY", "QQQ", "IWM"], start=START, auto_adjust=True,
+                        progress=False, group_by="ticker")
+        return {s: d[s].dropna() for s in ["SPY", "QQQ", "IWM"]}
+    return _cached("us_index", load)
+
+
+def usdkrw():
+    import FinanceDataReader as fdr
+    return _cached("usdkrw", lambda: float(fdr.DataReader("USD/KRW", START)["Close"].dropna().iloc[-1]))
+
+
+def us_market_caps(symbols):
+    import yfinance as yf
+
+    def one(s):
+        try:
+            return s, yf.Ticker(s).fast_info["market_cap"]
+        except Exception:
+            return s, None
+    with ThreadPoolExecutor(8) as ex:
+        return dict(ex.map(one, symbols))

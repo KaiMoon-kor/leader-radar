@@ -1,0 +1,49 @@
+name: 주도주 레이더 일일 갱신
+
+on:
+  schedule:
+    - cron: "40 7 * * 1-5"    # 한국 16:40 (한국 장 마감 후)
+    - cron: "30 22 * * 1-5"   # 한국 다음날 07:30 (미국 장 마감 후)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PYTHONIOENCODING: utf-8
+      TZ: Asia/Seoul
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 스크리닝
+        run: python screen.py all
+      - name: 내러티브·비중
+        run: python report.py
+      - name: 공개용 데이터
+        run: python build_site.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

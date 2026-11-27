@@ -1,0 +1,111 @@
+"""스크리너 결과 + 내러티브 점수 + 비중 계산 -> results/latest.json (대시보드용)."""
+import datetime as dt
+import json
+import re
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+import analysis as A
+import config as C
+import data as D
+import narrative as N
+
+RES = Path(__file__).parent / "results"
+
+
+def action(row, idx_above200):
+    st = row["state"]
+    if st == "연장":
+        return "추격 금지"
+    rr = row["rr_now"] if st.startswith("돌파") else row["rr"]
+    if np.isnan(rr) or rr < C.MIN_RR:
+        return "손익비 부족"
+    if row["grade"] == "C":
+        return "베이스 미완성"
+    # 백테스트 검증 규칙
+    if row["market"] == "KR" and row["contractions"] and row["contractions"][-1] > C.KR_MAX_LAST_CONTR:
+        return "수축 미완성"
+    if row["market"] == "US" and C.US_BLOCK_BELOW_200 and not idx_above200.get("US", True) and st != "형성 중":
+        return "지수 약세 보류"
+    if st.startswith("돌파"):
+        return "매수 검토" if st == "돌파" else "매수 검토(거래량 확인)"
+    if st == "피벗 근접":
+        return "돌파 대기"
+    return "관찰"
+
+
+def chart_series(df, n=160):
+    d = df.iloc[-n:]
+    c = df["Close"]
+    s50 = c.rolling(50).mean().iloc[-n:]
+    s200 = c.rolling(200).mean().iloc[-n:]
+    return {"d": [x.strftime("%m-%d") for x in d.index],
+            "o": d["Open"].round(2).tolist(), "h": d["High"].round(2).tolist(),
+            "l": d["Low"].round(2).tolist(), "c": d["Close"].round(2).tolist(),
+            "v": d["Volume"].astype(float).tolist(),
+            "s50": [None if np.isnan(x) else round(x, 2) for x in s50],
+            "s200": [None if np.isnan(x) else round(x, 2) for x in s200]}
+
+
+def main():
+    today = dt.date.today().isoformat()
+    fx = D.usdkrw()
+    frames, regimes, sectors = [], {}, {}
+    for m in ["kr", "us"]:
+        p = RES / f"{today}_{m}_candidates.csv"
+        if not p.exists():
+            continue
+        df = pd.read_csv(p, dtype={"symbol": str})
+        df["contractions"] = df["contractions"].map(
+            lambda s: [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)\)?(?:,|\])", str(s))])
+        frames.append(df)
+        regimes[m.upper()] = json.loads((RES / f"{today}_{m}_regime.json").read_text(encoding="utf-8"))
+        sectors[m.upper()] = pd.read_csv(RES / f"{today}_{m}_sectors.csv").head(10).to_dict("records")
+    df = pd.concat(frames, ignore_index=True)
+    df["rr_now"] = np.where(df["close"] > df["pivot"], df["rr_now"], np.nan)
+    # 백테스트와 같은 기준 지수: 미국 SPY(≈S&P500), 한국 KOSPI
+    idx_above200 = {"US": regimes.get("US", {}).get("SPY", {}).get("above200", True),
+                    "KR": regimes.get("KR", {}).get("KOSPI", {}).get("above200", True)}
+    df["action"] = df.apply(lambda r: action(r, idx_above200), axis=1)
+    # 내러티브 점수는 손익비 기준을 통과한 종목만 (조회 시간 절약)
+    live = df[df["action"].isin(["매수 검토", "매수 검토(거래량 확인)", "돌파 대기", "관찰", "지수 약세 보류"])]
+    scores = pd.DataFrame(N.score_all(live, {k: v["score"] for k, v in regimes.items()}))
+    if len(scores):
+        df = df.merge(scores, on="symbol", how="left")
+    else:
+        df["conf"] = np.nan
+
+    prices = {**D.kr_prices([]), **D.us_prices([])}  # 오늘 캐시 사용
+    out = []
+    for _, r in df.iterrows():
+        kr = r["market"] == "KR"
+        sleeve = C.ACCOUNT_KRW_SLEEVE if kr else C.ACCOUNT_USD_SLEEVE_KRW
+        rate = 1.0 if kr else fx
+        entry = r["close"] if r["state"].startswith("돌파") else r["entry"]
+        conf = 0 if pd.isna(r["conf"]) else r["conf"]
+        mult = C.KR_RISK_MULT_BELOW_200 if kr and not idx_above200["KR"] else 1.0
+        size = A.position_size(entry, r["stop"], sleeve, conf, rate, mult)
+        rec = {k: (None if isinstance(v, float) and np.isnan(v) else v) for k, v in r.to_dict().items()}
+        rec.update(size)
+        rec["plan_entry"] = entry
+        p = prices.get(r["symbol"])
+        rec["sma50_now"] = float(p["Close"].rolling(50).mean().iloc[-1]) if p is not None and len(p) >= 50 else None
+        rec["exit_rule"] = C.EXIT_RULE
+        rec["chart"] = chart_series(prices[r["symbol"]]) if r["symbol"] in prices else None
+        out.append(rec)
+    order = {"매수 검토": 0, "매수 검토(거래량 확인)": 1, "돌파 대기": 2, "지수 약세 보류": 3, "관찰": 4,
+             "수축 미완성": 5, "베이스 미완성": 6, "손익비 부족": 7, "추격 금지": 8}
+    out.sort(key=lambda x: (order.get(x["action"], 9), -(x["conf"] or 0)))
+    payload = {"date": today, "fx": fx, "regime": regimes, "sectors": sectors,
+               "account": {"KR": C.ACCOUNT_KRW_SLEEVE, "US": C.ACCOUNT_USD_SLEEVE_KRW},
+               "rules": {"min_rr": C.MIN_RR, "max_stop": C.MAX_STOP_PCT, "risk": C.CONFIDENCE_RISK},
+               "candidates": out}
+    (RES / "latest.json").write_text(json.dumps(payload, ensure_ascii=False, default=str), encoding="utf-8")
+    cols = ["market", "symbol", "name", "sector", "state", "action", "rr", "rr_now", "conf", "risk_pct", "shares", "amount_krw"]
+    print(pd.DataFrame(out)[cols].to_string())
+
+
+if __name__ == "__main__":
+    main()
