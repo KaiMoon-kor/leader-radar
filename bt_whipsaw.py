@@ -100,7 +100,7 @@ def main():
                 R = x[f"R_{rule}"]
                 pos, neg = R[R > 0].sum(), -R[R < 0].sum()
                 ws = x.get(f"ws_{rule}")
-                out.append({"market": m, "period": period, "rule": rule, "n": len(R), "avgR": R.mean(),
+                out.append({"market": m, "period": period, "rule": rule, "n": len(R), "avgR": R.mean(), "stdR": R.std(),
                             "win": (R > 0).mean(), "PF": pos / neg if neg else np.nan,
                             "days": x[f"days_{rule}"].mean(),
                             "whipsaw": ws.mean() if ws is not None else np.nan})

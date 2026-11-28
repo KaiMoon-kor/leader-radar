@@ -36,7 +36,14 @@ MIN_RR = 3.0               # 최소 손익비
 US_BLOCK_BELOW_200 = True          # 미국: S&P500(SPY)이 200일선 아래면 신규 매수 보류
 KR_RISK_MULT_BELOW_200 = 0.5       # 한국: KOSPI가 200일선 아래면 리스크 절반
 KR_MAX_LAST_CONTR = 8.0            # 한국: 마지막 수축 8% 이하만 매수
-EXIT_RULE = "손절가 이탈, 또는 거래량이 50일 평균 이상인 날 종가가 50일선 아래로 마감하면 다음 날 시가 매도 (1차 목표는 참고용)"
+# ---- 실전 추적·규칙 변경 정책 (track.py / review.py) ----
+RULE_VERSION = "v3 2026-11-28"          # 규칙을 바꿀 때마다 올리고 CHANGELOG.md 에 기록
+REVIEW_MIN_TRADES = 50                   # 시장별 현재 버전 종료 거래가 이만큼 쌓이기 전엔 규칙 변경 금지
+MIN_DAYS_BETWEEN_CHANGES = 90            # 규칙 변경 최소 간격
+# 백테스트 기대치 (실전 규칙, 2010~, 거래량 확인 50일선 청산)
+EXPECT = {"US": {"avgR": 0.63, "win": 0.41, "PF": 2.16, "stdR": 2.6},
+          "KR": {"avgR": 2.16, "win": 0.30, "PF": 4.01, "stdR": 10.3}}
+EXIT_RULE ="손절가 이탈, 또는 거래량이 50일 평균 이상인 날 종가가 50일선 아래로 마감하면 다음 날 시가 매도 (1차 목표는 참고용)"
 
 try:  # 개인 설정 (gitignore)
     from config_local import *  # noqa: F401,F403

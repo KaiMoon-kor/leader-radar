@@ -155,6 +155,14 @@ input[type=text] { font: 16px var(--mono); padding: 10px 12px; border: 1px solid
       </ul>
     </div>
     <div class="panel">
+      <h2 style="margin-top:0">실전 추적</h2>
+      <p class="muted" id="trk-sum">2026-11-28부터 추천을 모두 기록하고 규칙대로 결과를 계산합니다. 규칙 변경은 시장별 종료 50건 이상·90일 간격·장기 백테스트 통과 시에만.</p>
+      <div class="grid2" id="trk-mk"></div>
+      <details class="more"><summary>최근 기록</summary>
+        <div class="tw"><table><thead><tr><th>신호일</th><th>종목</th><th>상태</th><th class="r">R</th></tr></thead><tbody id="trk"></tbody></table></div>
+      </details>
+    </div>
+    <div class="panel">
       <h2 style="margin-top:0">백테스트 검증</h2>
       <p class="muted">미국 S&amp;P500 현재 구성 종목 1962~2026, 한국 시총 3천억 이상 2000~2026. 2010년 이후 검증 구간 평균 R(손절폭 대비 수익 배수). 현재 상장 종목만 써서 생존 편향이 있어 규칙 비교용입니다.</p>
       <div class="tw"><table>
@@ -391,6 +399,25 @@ input[type=text] { font: 16px var(--mono); padding: 10px 12px; border: 1px solid
       $('br-' + m).textContent = `50일선 위 종목 ${(b.pct_above50 * 100).toFixed(0)}% · 신고가 ${b.new_highs} · 신저가 ${b.new_lows} · 시장 환경 점수 ${g.score}/15 (20일 등락률 기준)`;
       const ol = $('sec-' + m); ol.replaceChildren(...(DATA.sectors[m] || []).map((s) => { const li = el('li', '', s.sector + ' '); li.append(el('span', 'muted', `RS ${(+s.mean).toFixed(0)} · ${s.count}종목`)); return li; }));
     });
+    const rv = DATA.review;
+    if (rv && rv.markets) {
+      $('trk-mk').replaceChildren(...['KR', 'US'].filter((m) => rv.markets[m]).map((m) => {
+        const g = rv.markets[m], s = g.closed, e = g.expect;
+        const p = el('div');
+        p.append(el('b', '', m === 'KR' ? '한국' : '미국'));
+        p.append(el('p', 'muted', s.n ? `종료 ${s.n}건 · 승률 ${(s.win * 100).toFixed(0)}% (기대 ${(e.win * 100).toFixed(0)}%) · 평균 ${s.avgR.toFixed(2)}R (기대 ${e.avgR.toFixed(2)})` : '종료 거래 아직 없음'));
+        p.append(el('p', 'muted', `보유 ${g.open} · 대기 ${g.pending} · 미발동 ${g.not_triggered} → ${g.verdict}`));
+        return p;
+      }));
+    }
+    $('trk').replaceChildren(...(DATA.track || []).map((t) => {
+      const tr = el('tr');
+      const r = num(t.R);
+      const rc = el('td', 'r', isNaN(r) ? '—' : (r >= 0 ? '+' : '') + r.toFixed(2) + (t.status === '보유' ? '*' : ''));
+      if (!isNaN(r)) rc.style.color = r >= 0 ? 'var(--up)' : 'var(--down)';
+      tr.append(el('td', 'mono', String(t.sig_date).slice(5)), el('td', '', `${t.name} (${t.symbol})`), el('td', '', t.status + (t.exit_reason ? ' · ' + t.exit_reason : '')), rc);
+      return tr;
+    }));
     const cnt = (x) => DATA.candidates.filter((r) => r.action === x).length;
     const buyN = cnt('매수 검토') + cnt('매수 검토(거래량 확인)');
     const hold = cnt('지수 약세 보류');

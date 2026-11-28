@@ -42,6 +42,17 @@ def main():
                   "kr_risk_mult": C.KR_RISK_MULT_BELOW_200},
         "candidates": rows,
     }
+    rv = ROOT / "results" / "review.json"
+    if rv.exists():
+        out["review"] = json.loads(rv.read_text(encoding="utf-8"))
+    lg = ROOT / "track" / "signals.csv"
+    if lg.exists():
+        import pandas as pd
+        t = pd.read_csv(lg, dtype={"symbol": str})
+        t = t[t["taken"] == 1].sort_values("sig_date", ascending=False).head(40)
+        keep = ["sig_date", "market", "symbol", "name", "action", "status", "entry_date", "entry_px",
+                "exit_date", "exit_reason", "R", "days"]
+        out["track"] = json.loads(t[keep].to_json(orient="records", force_ascii=False))
     (OUT / "latest.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":"), default=str),
                                      encoding="utf-8")
     print("site data:", len(rows), "candidates", (OUT / "latest.json").stat().st_size // 1024, "KB")
