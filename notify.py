@@ -92,6 +92,20 @@ def build():
 
     lines = [f"📡 <b>주도주 레이더</b> · {d['date'][5:].replace('-', '/')}",
              f"{' · '.join(idx)} (200일선) · <b>{mood}</b>"]
+    # 200일선 돌파/이탈 알림 (조건부 레버리지 사용 시 지수 ETF 조정 시점)
+    sp = ROOT / "track" / "regime_state.json"
+    prev = json.loads(sp.read_text(encoding="utf-8")) if sp.exists() else {}
+    now = {}
+    for m, k, lab in (("KR", "KOSPI", "코스피"), ("US", "SPY", "S&P500")):
+        v = reg.get(m, {}).get("index", {}).get(k)
+        if not v:
+            continue
+        now[k] = bool(v["above200"])
+        if k in prev and prev[k] != now[k]:
+            lines.append(f"🔔 <b>{lab} 200일선 {'위로 돌파' if now[k] else '아래로 이탈'}</b> → 조건부 레버리지 "
+                         f"{'재개 가능' if now[k] else '1배로 축소'}")
+    sp.parent.mkdir(exist_ok=True)
+    sp.write_text(json.dumps(now), encoding="utf-8")
     lines += holding_block(hs)
 
     c = d["candidates"]

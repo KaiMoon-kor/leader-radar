@@ -47,10 +47,13 @@ def trades(m):
     return t[rule & (t["entry_date"] >= "2005-01-01")].sort_values(["entry_date", "rs"], ascending=[True, False])
 
 
-def simulate(m, risk, idle_index, prices, idx):
+def simulate(m, risk, idle_index, prices, idx, idle_ret=None):
+    """idle_ret: 놀고 있는 돈의 일간 수익률 배열 (주면 idle_index 대신 사용, 예: 레버리지 지수)."""
     t = trades(m)
     cal = idx.loc["2005-01-01":].index
     ir = idx.pct_change().reindex(cal).fillna(0).values
+    if idle_ret is not None:
+        ir, idle_index = np.asarray(idle_ret), True
     # 거래별 가치 경로 (진입가 대비 배수)
     paths = []
     for r in t.itertuples():

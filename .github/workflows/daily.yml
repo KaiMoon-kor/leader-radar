@@ -48,12 +48,6 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python review.py
-      - name: 추적 기록 저장
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add track/
-          git diff --cached --quiet || (git commit -m "추적 기록 $(date +%F)" && git pull --rebase -q && git push -q)
       - name: 공개용 데이터
         run: python build_site.py
       - name: 텔레그램 알림 (시크릿 등록 시)
@@ -62,6 +56,12 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python notify.py
+      - name: 추적 기록 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add track/
+          git diff --cached --quiet || (git commit -m "추적 기록 $(date +%F)" && git pull --rebase -q && git push -q)
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
