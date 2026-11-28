@@ -96,6 +96,9 @@ def main():
         else:
             vals[r["symbol"]] = V.us_value(r["symbol"], r["sector"], r["close"], by_ind.get(r["sector"], []))
     print("적정주가 계산:", len(vals), "종목")
+    import dart
+    disc = dart.flags(shown[shown["market"] == "KR"]["symbol"].tolist())
+    print("DART 공시 플래그:", len(disc), "종목")
 
     out = []
     for _, r in df.iterrows():
@@ -109,6 +112,7 @@ def main():
         size = A.position_size(entry, r["stop"], sleeve, conf, rate, mult)
         rec = {k: (None if isinstance(v, float) and np.isnan(v) else v) for k, v in r.to_dict().items()}
         rec.update(v)
+        rec["dart"] = disc.get(r["symbol"])
         if not pd.isna(r["conf"]):
             rec["conf"] = round(conf, 1)
             rec["sc_value"] = V.conf_adj(v)

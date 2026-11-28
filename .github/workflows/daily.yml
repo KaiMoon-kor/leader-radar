@@ -32,7 +32,15 @@ jobs:
       - name: 스크리닝
         run: python screen.py all
       - name: 내러티브·비중
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
         run: python report.py
+      - name: 보유 종목 점검
+        continue-on-error: true
+        env:
+          HOLDINGS: ${{ secrets.HOLDINGS }}
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+        run: python holdings.py > /dev/null
       - name: 공개용 데이터
         run: python build_site.py
       - name: 텔레그램 알림 (시크릿 등록 시)

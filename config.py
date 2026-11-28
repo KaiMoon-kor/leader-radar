@@ -36,7 +36,7 @@ MIN_RR = 3.0               # 최소 손익비
 US_BLOCK_BELOW_200 = True          # 미국: S&P500(SPY)이 200일선 아래면 신규 매수 보류
 KR_RISK_MULT_BELOW_200 = 0.5       # 한국: KOSPI가 200일선 아래면 리스크 절반
 KR_MAX_LAST_CONTR = 8.0            # 한국: 마지막 수축 8% 이하만 매수
-EXIT_RULE = "손절가 이탈 또는 종가가 50일선 아래로 마감하면 다음 날 시가 매도 (1차 목표는 참고용)"
+EXIT_RULE = "손절가 이탈, 또는 거래량이 50일 평균 이상인 날 종가가 50일선 아래로 마감하면 다음 날 시가 매도 (1차 목표는 참고용)"
 
 try:  # 개인 설정 (gitignore)
     from config_local import *  # noqa: F401,F403

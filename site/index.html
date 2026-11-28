@@ -146,7 +146,7 @@ input[type=text] { font: 16px var(--mono); padding: 10px 12px; border: 1px solid
         <li><b>주도주</b>: 종가 &gt; 50일 &gt; 150·200일선, 200일선 상승, 52주 고가 -25% 이내, 저가 +30% 이상, 시장 내 RS 상위 20%.</li>
         <li><b>매수</b>: 베이스(A/B 등급) 피벗 3% 이내에서 대기, 피벗 +0.2% 돌파 시 진입. 손익비 3:1 미만 제외.</li>
         <li><b>손절</b>: 마지막 수축 저점과 진입가 -8% 중 가까운 값.</li>
-        <li><b>청산</b>: 손절가 이탈, 또는 종가가 50일선 아래로 마감하면 다음 날 시가 매도. 1차 목표는 참고용.</li>
+        <li><b>청산</b>: 손절가 이탈은 즉시. 50일선은 거래량이 50일 평균 이상인 날 종가로 이탈하면 다음 날 시가 매도. 거래량 없이 살짝 빠진 날은 관찰(휩쏘 대응). 1차 목표는 참고용.</li>
         <li><b>시장 필터</b>: 미국은 S&amp;P500이 200일선 아래면 신규 매수 보류. 한국은 KOSPI가 200일선 아래면 리스크 절반.</li>
         <li><b>한국 추가</b>: 마지막 수축 8% 이하만 매수.</li>
         <li><b>비중</b>: 신뢰도 80+ → 계좌의 2% 리스크, 60~79 → 1%, 40~59 → 0.5%, 40 미만 관망. 종목당 25% 이하.</li>
@@ -167,6 +167,19 @@ input[type=text] { font: 16px var(--mono); padding: 10px 12px; border: 1px solid
           <tr><td>+ 한국 마지막 수축 8% 이하</td><td class="r">—</td><td class="r">+1.45</td></tr>
         </tbody>
       </table></div>
+      <h2>50일선 휩쏘 대응 검증</h2>
+      <p class="muted">같은 진입·손절에 청산 규칙만 바꿔 평균 R 비교 (실전 규칙 통과 거래, 2010~).</p>
+      <div class="tw"><table>
+        <thead><tr><th>50일선 청산 방식</th><th class="r">미국</th><th class="r">한국</th></tr></thead>
+        <tbody>
+          <tr><td>종가 이탈 즉시 (이전)</td><td class="r">+0.57</td><td class="r">+1.45</td></tr>
+          <tr><td>이틀 연속 이탈</td><td class="r">+0.60</td><td class="r">+1.27</td></tr>
+          <tr><td>2% 이상 이탈</td><td class="r">+0.64</td><td class="r">+1.35</td></tr>
+          <tr><td>다음 날 이탈일 저가 붕괴</td><td class="r">+0.51</td><td class="r">+1.51</td></tr>
+          <tr><td><b>거래량 실린 이탈 (채택)</b></td><td class="r"><b>+0.63</b></td><td class="r"><b>+2.17</b></td></tr>
+        </tbody>
+      </table></div>
+      <p class="note" style="margin-top:8px">50일선 이탈 매도의 절반 이상은 20일 안에 매도가 +5%를 다시 넘었습니다(휩쏘). 거래량 확인 방식은 미국·한국, 2009년 이전·이후 6개 구간 모두에서 기존보다 좋아 채택했습니다. 손절가는 그대로 지켜 큰 손실은 막습니다.</p>
       <h2>적정주가 검증 (미국 S&amp;P500, 2010~)</h2>
       <p class="muted">RS 80 이상 신호 1,817건에 진입 시점 적정주가 판정을 붙여 50일선 청산 기준 평균 R 비교. 재무는 SEC 공시일 기준.</p>
       <div class="tw"><table>
@@ -294,6 +307,7 @@ input[type=text] { font: 16px var(--mono); padding: 10px 12px; border: 1px solid
     left.append(el('div', 'nm', r.name), el('div', 'tk', `${r.market} · ${r.symbol} · ${r.sector || ''}`));
     const right = el('div'); right.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;align-items:start';
     right.append(el('span', 'chip ' + chipKind(r.action), r.action));
+    if ((r.dart || []).some((x) => x.tone === '악재')) right.append(el('span', 'chip bad', '공시 악재'));
     if (r.fv_label) right.append(el('span', 'chip ' + (r.fv_label === '저평가' ? 'ok' : r.fv_label === '고평가' ? 'bad' : 'mute'), r.fv_label));
     s.append(left, right);
     const kv = el('div', 'kv');
@@ -320,7 +334,8 @@ input[type=text] { font: 16px var(--mono); padding: 10px 12px; border: 1px solid
         add('적정주가', `${px(r.fv, kr)} (${up >= 0 ? '+' : ''}${pct(up, 0)}) · ${r.fv_label}`);
         add('산식', r.fv_note + (isNaN(num(r.rr_value)) ? '' : ` · 적정가까지 손익비 ${num(r.rr_value).toFixed(1)}`));
       } else if (r.fv_note) add('적정주가', r.fv_note);
-      add('청산 기준', `50일선 ${px(r.sma50_now, kr)} 종가 이탈 시`);
+      (r.dart || []).forEach((x) => add(`공시 ${x.tone}`, `${x.date} ${x.title}`));
+      add('청산 기준', `50일선 ${px(r.sma50_now, kr)} 거래량 실린 종가 이탈 시`);
       add('수축 패턴', (r.contractions || []).map((v) => v + '%').join(' → ') || '—');
       add('등급 · RS', `${r.grade || '—'} · ${isNaN(num(r.rs)) ? '—' : num(r.rs).toFixed(0)}`);
       if (sz) add('계획', `${f0(sz.shares)}주 · ${f0(sz.amount)}원 · 최대 손실 ${f0(sz.loss)}원 (리스크 ${pct(r.risk_pct)})`);

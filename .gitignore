@@ -6,3 +6,4 @@ dashboard/
 site/data/
 config_local.py
 *.pkl
+holdings.json

@@ -41,6 +41,20 @@ def main():
                      for m in ("KR", "US") if m in reg for k, v in reg[m]["index"].items() if k in ("KOSPI", "SPY"))
     lines = [f"📡 주도주 레이더 {d['date']}", idx, ""]
     lines += [fmt(r) for r in rows[:12]] or ["오늘은 조건을 통과한 종목이 없습니다."]
+    hp = Path(__file__).parent / "results" / "holdings.json"
+    hs = json.loads(hp.read_text(encoding="utf-8")) if hp.exists() else []
+    if hs:
+        lines += ["", "💼 보유 종목"]
+        for h in sorted(hs, key=lambda x: -x.get("level", 0)):
+            mark = "🔴" if h.get("level") == 2 else "🟡" if h.get("level") == 1 else "🟢"
+            if "close" in h:
+                kr = h["market"] == "KR"
+                p = (lambda v: f"{v:,.0f}") if kr else (lambda v: f"${v:,.2f}")
+                lines.append(f"{mark} {h['name']} {p(h['close'])} ({h['pnl']:+.1%}) · 50일선 {p(h['sma50'])} · {h['status']}")
+            else:
+                lines.append(f"{mark} {h['name']} · {h['status']}")
+            for x in (h.get("dart") or []):
+                lines.append(f"   공시 {x['tone']}: {x['date']} {x['title']}")
     lines += ["", SITE]
     r = requests.post(f"https://api.telegram.org/bot{tok}/sendMessage",
                       json={"chat_id": chat, "text": "\n".join(lines), "disable_web_page_preview": True}, timeout=20)
