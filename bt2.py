@@ -72,7 +72,8 @@ def run_stock(args):
         rec = {"market": mkt, "sym": sym, "sig_date": dates[i], "entry_date": dates[j], "grade": A.grade(base),
                "rs": rsp, "dist": dist, "last_contr": base["contractions"][-1], "stop_pct": rr["stop_pct"],
                "rr_cap": rr["rr"], "rr_unc": (base["base_high"] - base["base_low"]) / (e - s),
-               "capped": rr["resistance"] is not None, "regime": regime.asof(dates[i])}
+               "capped": rr["resistance"] is not None, "regime": regime.asof(dates[i]),
+               "entry_px": p, "stop": s}
         last = j
         for rule in ("E1", "E5"):
             xp, k = exit_sim(a, j, p, s, rule)
@@ -81,6 +82,8 @@ def run_stock(args):
             rec[f"days_{rule}"] = k - j
             if rule == "E5":
                 last = k
+                rec["exit_date"] = dates[k]
+                rec["exit_px"] = xp
         out.append(rec)
         blocked = last
     return out
