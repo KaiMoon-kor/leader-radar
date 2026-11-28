@@ -18,10 +18,12 @@ powershell -ExecutionPolicy Bypass -File .\run_daily.ps1
 | `data.py` | 시세 수집 (yfinance, FinanceDataReader, WICS 업종) + 하루 캐시 |
 | `analysis.py` | 추세 조건, RS, 지그재그 베이스/VCP, 손익비, 수량 계산 |
 | `screen.py` | 시장별 스크리닝 |
-| `narrative.py` | 신뢰도 점수 (섹터 25 · 실적 25 · 뉴스 20 · 시장 15 · 개미 심리 15) |
-| `narrative_notes.json` | 뉴스/촉매 점수와 메모 |
+| `narrative.py` | 신뢰도 점수 (섹터 30 · 실적 30 · 시장 20 · 개미 심리 20) |
+| `valuation.py` | 적정주가 (적정 PER × 선행 EPS, 경기순환·금융은 PBR × BPS) |
 | `report.py` | 판단(매수 검토/돌파 대기/관찰/…) + 비중 |
 | `build_site.py` | 공개용 데이터 (계좌 금액·수량 제외) |
+| `notify.py` | 텔레그램 알림 (Bot API 직접, 시크릿 `TELEGRAM_BOT_TOKEN`·`TELEGRAM_CHAT_ID`) |
+| `bt_value.py` | 적정주가 백테스트 (미국, SEC 공시 재무 2010~) — 효과 없음, 표시 전용 |
 | `backtest.py`, `bt_*.py` | 백테스트 (미국 1962~, 한국 2000~, S&P500 지수 1950~) |
 
 ## 알려진 제약

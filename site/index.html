@@ -150,7 +150,8 @@ input[type=text] { font: 16px var(--mono); padding: 10px 12px; border: 1px solid
         <li><b>시장 필터</b>: 미국은 S&amp;P500이 200일선 아래면 신규 매수 보류. 한국은 KOSPI가 200일선 아래면 리스크 절반.</li>
         <li><b>한국 추가</b>: 마지막 수축 8% 이하만 매수.</li>
         <li><b>비중</b>: 신뢰도 80+ → 계좌의 2% 리스크, 60~79 → 1%, 40~59 → 0.5%, 40 미만 관망. 종목당 25% 이하.</li>
-        <li><b>적정주가</b>: 적정 PER × 선행 EPS. 경기순환·금융주(한국 반도체 포함)는 적정 PBR × BPS. 그 밖의 업종에서 선행 적자이거나 선행 PER 100배 이상이면 산정하지 않음. 적정 멀티플은 한국은 자기 과거 3년 중앙값, 미국은 같은 업종 상위 8개 선행 멀티플 중앙값. 현재가 대비 +20% 이상 저평가(신뢰도 +5), -20% 이하 고평가(-5). 매수 신호 자체는 바꾸지 않으며 백테스트로 검증하지 않은 보조 지표입니다.</li>
+        <li><b>적정주가</b>: 적정 PER × 선행 EPS. 경기순환·금융주(한국 반도체 포함)는 적정 PBR × BPS. 그 밖의 업종에서 선행 적자이거나 선행 PER 100배 이상이면 산정하지 않음. 적정 멀티플은 한국은 자기 과거 3년 중앙값, 미국은 같은 업종 상위 8개 선행 멀티플 중앙값. 현재가 대비 +20% 이상 저평가, -20% 이하 고평가. 백테스트에서 효과가 확인되지 않아 매수 신호와 비중에는 반영하지 않는 참고 표시입니다.</li>
+        <li><b>신뢰도</b>: 섹터/테마 30 · 실적 30 · 시장 환경 20 · 개미 심리 20 (뉴스는 자동 갱신이 어려워 제외).</li>
       </ul>
     </div>
     <div class="panel">
@@ -166,6 +167,17 @@ input[type=text] { font: 16px var(--mono); padding: 10px 12px; border: 1px solid
           <tr><td>+ 한국 마지막 수축 8% 이하</td><td class="r">—</td><td class="r">+1.45</td></tr>
         </tbody>
       </table></div>
+      <h2>적정주가 검증 (미국 S&amp;P500, 2010~)</h2>
+      <p class="muted">RS 80 이상 신호 1,817건에 진입 시점 적정주가 판정을 붙여 50일선 청산 기준 평균 R 비교. 재무는 SEC 공시일 기준.</p>
+      <div class="tw"><table>
+        <thead><tr><th>EPS 기준</th><th class="r">저평가</th><th class="r">적정</th><th class="r">고평가</th></tr></thead>
+        <tbody>
+          <tr><td>과거 4분기 실적 (실제로 알 수 있던 값)</td><td class="r">+0.17</td><td class="r">+0.09</td><td class="r">+0.13</td></tr>
+          <tr><td>미래 4분기 실제 이익 (선견, 상한)</td><td class="r">+0.52</td><td class="r">+0.30</td><td class="r">+0.20</td></tr>
+          <tr><td>적자·PER 100배+ (판정 불가)</td><td class="r" colspan="3">+0.47</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note" style="margin-top:8px">실제로 알 수 있던 값으로는 저평가 우위가 기간마다 뒤집혀 일관성이 없고, 적자 성장주가 오히려 좋았습니다. 미래 이익을 미리 알면 저평가가 확실히 좋으므로, 중요한 건 멀티플보다 '이익이 실제로 나오느냐'입니다. 그래서 적정주가는 표시만 하고 비중에는 반영하지 않습니다. 한국은 과거 공시 재무를 무료로 시점별로 받을 수 없어 검증하지 못했습니다.</p>
       <p class="note" style="margin-top:8px">승률은 30~40%대. 작은 손실을 여러 번 내고 큰 추세에서 크게 버는 구조입니다. S&amp;P500 지수(1950~)는 200일선 아래 구간에서 60일 뒤 하위 10% 손실이 -10%로, 위 구간(-5%)의 두 배였습니다.</p>
     </div>
     <p class="muted">분석 보조 도구입니다. 매매 결정과 주문은 본인 판단으로 하세요.</p>
@@ -192,9 +204,9 @@ input[type=text] { font: 16px var(--mono); padding: 10px 12px; border: 1px solid
 (function () {
   const BUY = ['매수 검토', '매수 검토(거래량 확인)', '돌파 대기', '지수 약세 보류', '관찰'];
   const MID = ['수축 미완성', '베이스 미완성', '추격 금지'];
-  const MAX = { sc_sector: 25, sc_earn: 25, sc_news: 20, sc_market: 15, sc_retail: 15 };
-  const LBL = { sc_sector: '섹터/테마', sc_earn: '실적', sc_news: '뉴스/촉매', sc_market: '시장 환경', sc_retail: '개미 심리' };
-  const NOTE = { sc_earn: 'earn_note', sc_news: 'news_note', sc_retail: 'retail_note' };
+  const MAX = { sc_sector: 30, sc_earn: 30, sc_market: 20, sc_retail: 20 };
+  const LBL = { sc_sector: '섹터/테마', sc_earn: '실적', sc_market: '시장 환경', sc_retail: '개미 심리' };
+  const NOTE = { sc_earn: 'earn_note', sc_retail: 'retail_note' };
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const num = (v) => (v === null || v === undefined || v === '' ? NaN : +v);

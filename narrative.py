@@ -1,7 +1,7 @@
 """내러티브 신뢰도 점수 (100점).
 
-섹터/테마 25 · 실적/가이던스 25 · 뉴스/촉매 20 · 시장 환경 15 · 개미 심리 15
-- 뉴스/촉매는 Claude가 웹 검색 후 narrative_notes.json 에 기록 (미조사 시 중립 10점)
+섹터/테마 30 · 실적/가이던스 30 · 시장 환경 20 · 개미 심리 20
+(뉴스/촉매는 자동 갱신이 어려워 2026-11-28 제외. 각 함수는 기존 25/25/15/15 기준으로 계산 후 비례 환산)
 """
 import json
 import time
@@ -180,8 +180,6 @@ def load_notes():
 
 def score_all(df, regime_scores: dict):
     """df: 스크리너 후보 DataFrame. regime_scores: {'KR': x, 'US': y} (15점 만점)."""
-    notes = load_notes()
-
     def one(row):
         m, s = row["market"], row["symbol"]
         if m == "KR":
@@ -191,16 +189,13 @@ def score_all(df, regime_scores: dict):
             f = us_fundamental(s)
             rs, rnote = us_retail_score(s)
         es, enote = earnings_score(f, m)
-        n = notes.get(s, {})
-        news = float(n.get("news", 10))
         sec = sector_score(row["sector_rank"], row["sector_leaders"])
         mkt = regime_scores[m]
-        if "retail_adj" in n:
-            rs = float(np.clip(rs + n["retail_adj"], 0, 15))
-        total = sec + es + news + mkt + rs
-        return {"symbol": s, "conf": round(total, 1), "sc_sector": sec, "sc_earn": es, "sc_news": news,
-                "sc_market": mkt, "sc_retail": round(rs, 1), "earn_note": enote, "retail_note": rnote,
-                "news_note": n.get("note", "미조사 (중립 10점)")}
+        # 뉴스 항목 제외 후 100점으로 재배분: 섹터 30 · 실적 30 · 시장 20 · 개미 심리 20
+        sec, es, mkt, rs = sec * 30 / 25, es * 30 / 25, mkt * 20 / 15, rs * 20 / 15
+        total = sec + es + mkt + rs
+        return {"symbol": s, "conf": round(total, 1), "sc_sector": round(sec, 1), "sc_earn": round(es, 1),
+                "sc_market": round(mkt, 1), "sc_retail": round(rs, 1), "earn_note": enote, "retail_note": rnote}
 
     rows = [r for _, r in df.iterrows()]
     kr = [r for r in rows if r["market"] == "KR"]

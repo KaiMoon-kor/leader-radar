@@ -35,6 +35,12 @@ jobs:
         run: python report.py
       - name: 공개용 데이터
         run: python build_site.py
+      - name: 텔레그램 알림 (시크릿 등록 시)
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python notify.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
