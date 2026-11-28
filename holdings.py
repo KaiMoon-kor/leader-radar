@@ -20,7 +20,11 @@ OUT = Path(__file__).parent / "results" / "holdings.json"
 def load():
     s = os.environ.get("HOLDINGS")
     if s:
-        return json.loads(s)
+        try:
+            return json.loads(s.lstrip("﻿"))
+        except json.JSONDecodeError as e:
+            print("HOLDINGS 시크릿 형식 오류:", e)
+            return []
     if LOCAL.exists():
         return json.loads(LOCAL.read_text(encoding="utf-8"))
     return []
