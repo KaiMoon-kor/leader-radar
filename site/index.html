@@ -144,7 +144,7 @@ input[type=text] { font: 16px var(--mono); padding: 10px 12px; border: 1px solid
       <h2 style="margin-top:0">매매 규칙</h2>
       <ul class="rules">
         <li><b>주도주</b>: 종가 &gt; 50일 &gt; 150·200일선, 200일선 상승, 52주 고가 -25% 이내, 저가 +30% 이상, 시장 내 RS 상위 20%.</li>
-        <li><b>매수</b>: 베이스(A/B 등급) 피벗 3% 이내에서 대기, 피벗 +0.2% 돌파 시 진입. 손익비 3:1 미만 제외.</li>
+        <li><b>매수</b>: 베이스(A/B 등급) 피벗 3% 이내에서 대기, 피벗 +0.2% 돌파 시 진입. 손익비 3:1 미만 제외 (한국은 1차 목표를 2년 고점에서 자르고, 미국은 자르지 않음).</li>
         <li><b>손절</b>: 마지막 수축 저점과 진입가 -8% 중 가까운 값.</li>
         <li><b>청산</b>: 손절가 이탈은 즉시. 50일선은 거래량이 50일 평균 이상인 날 종가로 이탈하면 다음 날 시가 매도. 거래량 없이 살짝 빠진 날은 관찰(휩쏘 대응). 1차 목표는 참고용.</li>
         <li><b>시장 필터</b>: 미국은 S&amp;P500이 200일선 아래면 신규 매수 보류. 한국은 KOSPI가 200일선 아래면 리스크 절반.</li>
@@ -175,6 +175,19 @@ input[type=text] { font: 16px var(--mono); padding: 10px 12px; border: 1px solid
           <tr><td>+ 한국 마지막 수축 8% 이하</td><td class="r">—</td><td class="r">+1.45</td></tr>
         </tbody>
       </table></div>
+      <h2>재검증: 전 종목 유니버스 (2005~)</h2>
+      <p class="muted">현재 상장 전 종목, 신호 시점 거래대금 필터, 거래량 확인 50일선 청산. 평균 R (연간 R 합계).</p>
+      <div class="tw"><table>
+        <thead><tr><th>규칙</th><th class="r">학습 05~14</th><th class="r">검증 15~24</th></tr></thead>
+        <tbody>
+          <tr><td>미국 · 이전 (목표 고점캡)</td><td class="r">+0.35 (6)</td><td class="r">+0.20 (6)</td></tr>
+          <tr><td><b>미국 · 캡 없음 (채택)</b></td><td class="r"><b>+0.38 (15)</b></td><td class="r"><b>+0.26 (18)</b></td></tr>
+          <tr><td>미국 · 이전 규칙을 현 S&amp;P500에만</td><td class="r">+0.91</td><td class="r">+0.41</td></tr>
+          <tr><td>한국 · 현재 (유지)</td><td class="r">-1.08 (11건)</td><td class="r">+3.24 (31건)</td></tr>
+          <tr><td>한국 · 캡 없음</td><td class="r">-0.04 (40건)</td><td class="r">+1.00 (89건)</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note" style="margin-top:8px">같은 규칙도 지금 S&amp;P500 종목에만 돌리면 성과가 두 배로 보입니다(생존편향). 현실적인 기대치는 미국 거래당 약 +0.2R입니다. 한국은 표본이 너무 적어(연 2~6건) 어느 쪽이 낫다고 판단할 수 없어 유지했습니다.</p>
       <h2>재현 검증 2025-01 ~ 2026-11</h2>
       <p class="muted">매주 그 시점까지의 데이터만으로 실전 스크리너를 다시 돌려 나왔을 추천의 실제 결과 (전 종목, 1R 단위).</p>
       <div class="tw"><table>

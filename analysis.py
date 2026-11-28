@@ -148,8 +148,8 @@ def grade(base: dict) -> str:
     return "C"
 
 
-def risk_reward(base: dict, hi52: float, hist_high: float) -> dict:
-    """진입/손절/목표/손익비."""
+def risk_reward(base: dict, hi52: float, hist_high: float, cap: bool = True) -> dict:
+    """진입/손절/목표/손익비. cap=False 면 1차 목표를 2년 고점에서 자르지 않는다 (미국, v4 bt2.py 검증)."""
     entry = base["pivot"] * 1.002
     stop_struct = base["stop_low"] * 0.995
     stop_cap = entry * (1 - C.MAX_STOP_PCT)
@@ -157,7 +157,7 @@ def risk_reward(base: dict, hi52: float, hist_high: float) -> dict:
     height = base["base_high"] - base["base_low"]
     target1 = entry + height                   # 측정 이동
     # 신고가 영역이 아니면 52주/역사적 고점이 저항 -> 목표를 그 아래로 제한
-    resistance = hist_high if entry < hist_high * 0.98 else None
+    resistance = hist_high if cap and entry < hist_high * 0.98 else None
     if resistance and resistance > entry:
         target1 = min(target1, resistance)
     target2 = entry + 2 * height

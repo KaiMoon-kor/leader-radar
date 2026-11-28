@@ -88,7 +88,7 @@ def screen(market: str) -> dict:
         if base is None:
             continue
         hist_high = float(d["High"].max())
-        rr = A.risk_reward(base, tt["hi52"], hist_high)
+        rr = A.risk_reward(base, tt["hi52"], hist_high, cap=C.RR_TARGET_CAP[market.upper()])
         sc = sector(s)
         rows.append({
             "market": market.upper(), "symbol": s, "name": name(s), "sector": sc,
