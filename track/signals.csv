@@ -1,0 +1,4 @@
+﻿id,rule_version,sig_date,market,symbol,name,action,taken,grade,conf,risk_pct,fv_label,dart_neg,rr,plan_entry,stop,target1,status,entry_date,entry_px,exit_date,exit_px,exit_reason,R,days
+2026-11-28_US_EAT,v3 2026-11-28,2026-11-28,US,EAT,Brinker International Inc,지수 약세 보류,0,B,71.1,0.01,저평가,0,3.0786914371197285,204.5983824462891,188.23051185058597,254.9900054931641,대기,,,,,,,
+2026-11-28_US_SKWD,v3 2026-11-28,2026-11-28,US,SKWD,Skyward Specialty Insurance Group Inc,지수 약세 보류,0,B,44.6,0.005,적정,0,3.526435697489126,66.08189694213867,62.33874042510986,79.28189770507812,대기,,,,,,,
+2026-11-28_US_NWL,v3 2026-11-28,2026-11-28,US,NWL,Newell Brands Inc,지수 약세 보류,0,B,43.8,0.005,저평가,0,4.502451838718279,6.022020229339599,5.540258610992431,8.191128713690699,대기,,,,,,,
