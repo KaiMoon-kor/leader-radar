@@ -76,39 +76,100 @@ def holding_block(hs):
     return out
 
 
-def build():
+def track_block(m):
+    """추천 추적 (규칙대로 샀다면): 이번 세션의 체결·청산, 보유 중 R, 누적 성과."""
+    import pandas as pd
+    import config as C
+    lg = ROOT / "track" / "signals.csv"
+    if not lg.exists():
+        return [], {}
+    t = pd.read_csv(lg, dtype={"symbol": str})
+    t = t[(t["market"] == m) & (t["taken"] == 1)]
+    snap_p = ROOT / "track" / "last_status.json"
+    snap = json.loads(snap_p.read_text(encoding="utf-8")) if snap_p.exists() else {}
+    kr = m == "KR"
+    nm = lambda r: short(r["name"], 12) if kr else r["symbol"]
+    out = ["", f"<b>📒 추천 추적</b> <i>(규칙대로 샀다면 · {e(C.RULE_VERSION.split()[0])})</i>"]
+    before = t["id"].map(snap.get).fillna("대기")      # 처음 보는 기록은 '대기'였던 것으로 간주
+    new_in = t[(t["status"].isin(["보유", "종료"])) & (before == "대기")]
+    new_out = t[(t["status"] == "종료") & before.isin(["대기", "보유"])]
+    for r in new_in.itertuples():
+        out.append(f"🟢 체결 <b>{e(nm(r._asdict()))}</b> {price(r.entry_px, kr)}")
+    for r in new_out.itertuples():
+        mk = "✅" if r.R > 0 else "❌"
+        out.append(f"{mk} 청산 <b>{e(nm(r._asdict()))}</b> {r.R:+.2f}R · {e(r.exit_reason)} · {int(r.days)}일")
+    hold = t[t["status"] == "보유"].sort_values("R", ascending=False)
+    if len(hold):
+        parts = []
+        for r in hold.itertuples():
+            warn = " ⚠️" if isinstance(r.exit_reason, str) and "내일" in r.exit_reason else ""
+            parts.append(f"{e(nm(r._asdict()))} {r.R:+.1f}R{warn}")
+        out.append("📈 보유 " + " · ".join(parts))
+    wait_n = int((t["status"] == "대기").sum())
+    done = t[t["status"] == "종료"]["R"].astype(float)
+    ex = C.EXPECT[m]
+    if len(done):
+        pos, neg = done[done > 0].sum(), -done[done < 0].sum()
+        out.append(f"누적 종료 {len(done)}건 · 승률 {(done > 0).mean():.0%} · 평균 {done.mean():+.2f}R "
+                   f"(기대 {ex['avgR']:+.2f}) · 합계 {done.sum():+.1f}R")
+    else:
+        out.append(f"종료 거래 아직 없음 (기대: 거래당 평균 {ex['avgR']:+.2f}R, 승률 {ex['win']:.0%})")
+    out.append(f"돌파 대기 {wait_n}건")
+    sh = pd.read_csv(lg, dtype={"symbol": str})
+    sh = sh[(sh["market"] == m) & (sh["taken"] == 0)]
+    if len(sh):
+        act = sh[sh["status"].isin(["보유", "종료"])]["R"].astype(float)
+        s = f"지수 필터로 보류한 신호 {len(sh)}건도 따로 추적"
+        if len(act):
+            s += f" (체결됐다면 평균 {act.mean():+.2f}R, {len(act)}건)"
+        out.append(f"<i>{e(s)}</i>")
+    new_snap = dict(snap)
+    new_snap.update({r.id: r.status for r in t.itertuples()})
+    return out, new_snap
+
+
+def market_date(d, m):
+    """그 시장 최신 봉 날짜 (MM-DD), 차트 데이터에서."""
+    for r in d["candidates"]:
+        if r["market"] == m and r.get("chart") and r["chart"].get("d"):
+            return r["chart"]["d"][-1]
+    return None
+
+
+def build(m=None):
+    import session as S
+    if m is None:
+        m, key = S.current()
+    else:
+        key = f"{m}-?"
+    day = key.split("-", 1)[1] if "?" not in key else None
     d = json.loads((ROOT / "site" / "data" / "latest.json").read_text(encoding="utf-8"))
     hp = ROOT / "results" / "holdings.json"
-    hs = json.loads(hp.read_text(encoding="utf-8")) if hp.exists() else []
+    hs = [h for h in (json.loads(hp.read_text(encoding="utf-8")) if hp.exists() else []) if h.get("market") == m]
+    flag, title, ik, ilab = (("🇰🇷", "국장 마감", "KOSPI", "코스피") if m == "KR" else ("🇺🇸", "미장 마감", "SPY", "S&P500"))
+    md = market_date(d, m)
+    if day and md and md != day[5:]:
+        return f"{flag} <b>{title}</b> · {day[5:].replace('-', '/')}\n오늘은 휴장이라 변경 사항이 없습니다.", {}
 
-    reg = d["regime"]
-    idx = []
-    for m, k, lab in (("KR", "KOSPI", "코스피"), ("US", "SPY", "S&P")):
-        v = reg.get(m, {}).get("index", {}).get(k)
-        if v:
-            idx.append(f"{lab} {'▲' if v['above200'] else '▼'}")
-    down = sum("▼" in x for x in idx)
-    mood = "조정장" if down == len(idx) else "상승장" if down == 0 else "혼조"
-
-    lines = [f"📡 <b>주도주 레이더</b> · {d['date'][5:].replace('-', '/')}",
-             f"{' · '.join(idx)} (200일선) · <b>{mood}</b>"]
+    v = d["regime"].get(m, {}).get("index", {}).get(ik, {})
+    above = v.get("above200")
+    lines = [f"{flag} <b>{title}</b> · {(md or d['date'][5:]).replace('-', '/')}",
+             f"{ilab} 200일선 {'위 ▲' if above else '아래 ▼'} · 20일 {v.get('chg20', 0) * 100:+.1f}%"]
     # 200일선 돌파/이탈 알림 (조건부 레버리지 사용 시 지수 ETF 조정 시점)
     sp = ROOT / "track" / "regime_state.json"
     prev = json.loads(sp.read_text(encoding="utf-8")) if sp.exists() else {}
-    now = {}
-    for m, k, lab in (("KR", "KOSPI", "코스피"), ("US", "SPY", "S&P500")):
-        v = reg.get(m, {}).get("index", {}).get(k)
-        if not v:
-            continue
-        now[k] = bool(v["above200"])
-        if k in prev and prev[k] != now[k]:
-            lines.append(f"🔔 <b>{lab} 200일선 {'위로 돌파' if now[k] else '아래로 이탈'}</b> → 조건부 레버리지 "
-                         f"{'재개 가능' if now[k] else '1배로 축소'}")
-    sp.parent.mkdir(exist_ok=True)
-    sp.write_text(json.dumps(now), encoding="utf-8")
+    if above is not None:
+        if ik in prev and prev[ik] != bool(above):
+            lines.append(f"🔔 <b>{ilab} 200일선 {'위로 돌파' if above else '아래로 이탈'}</b> → 조건부 레버리지 "
+                         f"{'재개 가능' if above else '1배로 축소'}")
+        prev[ik] = bool(above)
+        sp.parent.mkdir(exist_ok=True)
+        sp.write_text(json.dumps(prev), encoding="utf-8")
     lines += holding_block(hs)
+    tb, snap = track_block(m)
+    lines += tb
 
-    c = d["candidates"]
+    c = [r for r in d["candidates"] if r["market"] == m]
     buy = [r for r in c if r["action"] in BUY]
     wait = [r for r in c if r["action"] in WAIT]
     key = lambda r: (BUY.index(r["action"]) if r["action"] in BUY else 9, -(r.get("conf") or 0))
@@ -122,11 +183,13 @@ def build():
         lines += ["", f"<b>👀 대기 {len(wait)}</b> (지수 회복·돌파 시 후보)"]
         for r in sorted(wait, key=lambda r: -(r.get("conf") or 0))[:MAX_ROWS - min(len(buy), MAX_ROWS - 2)]:
             lines += [cand(r)]
-    return "\n".join(lines)
+    return "\n".join(lines), snap
 
 
 def main():
-    text = build()
+    import session as S
+    m = next((a for a in sys.argv[1:] if a in ("KR", "US")), None)
+    text, snap = build(m)
     tok, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
     if "--dry" in sys.argv or not tok or not chat:
         print(text)
@@ -136,6 +199,9 @@ def main():
         "reply_markup": {"inline_keyboard": [[{"text": "📊 대시보드 열기", "url": SITE}]]}})
     print("텔레그램:", r.status_code, r.json().get("description", "ok"))
     r.raise_for_status()
+    if snap:
+        (ROOT / "track" / "last_status.json").write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
+    S.mark(S.current()[1])
 
 
 if __name__ == "__main__":
