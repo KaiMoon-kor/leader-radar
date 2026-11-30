@@ -201,7 +201,8 @@ def main():
     r.raise_for_status()
     if snap:
         (ROOT / "track" / "last_status.json").write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
-    S.mark(S.current()[1])
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule":   # 수동 테스트는 정규 발송을 막지 않음
+        S.mark(S.current()[1])
 
 
 if __name__ == "__main__":
