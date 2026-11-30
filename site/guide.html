@@ -219,7 +219,7 @@ footer { color: var(--muted); font-size: 13px; }
         <div style="width:42%;background:var(--idx)">지수 1배</div>
         <div style="width:43%;background:var(--warn)">지수 2배</div>
       </div>
-      <figcaption>지수 1.5배를 고른 예. 1배 ETF와 2배 ETF를 반씩 섞으면 지수 부분이 1.5배가 됩니다. '지수가 200일선 아래면 1배로'를 켜면 하락장에서 레버리지를 자동으로 내리라고 알려 줍니다.</figcaption>
+      <figcaption>지수 1.5배를 고른 예. 1배 ETF와 2배 ETF를 반씩 섞으면 지수 부분이 1.5배가 됩니다. '지수가 200일선 아래면'에서 하락장 때 어떻게 할지(채권+방어섹터 / 1배 / 그대로)를 고를 수 있습니다.</figcaption>
     </figure>
     <div class="tw card">
       <table>
@@ -232,6 +232,23 @@ footer { color: var(--muted); font-size: 13px; }
         </tbody>
       </table>
       <p class="muted">미국 2005년~, 한국 2007년~ 과거 계산. 세금 제외. 레버리지를 올리면 수익률보다 낙폭이 훨씬 빨리 커집니다. 비율은 최대 낙폭을 실제로 견딜 수 있는지로 정하세요.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>하락장이 오면</h2>
+    <p>배분 탭 맨 위에 지금 국면이 나오고, 국면이 바뀌면 텔레그램으로 알려 줍니다.</p>
+    <div class="tw card">
+      <table>
+        <thead><tr><th>국면 (지수 기준)</th><th>할 일</th></tr></thead>
+        <tbody>
+          <tr><td>🟢 상승장<br><span class="muted">200일선 위, 50일선 위</span></td><td>정한 비율 그대로. 신호가 나면 지수에서 빼서 개별주.</td></tr>
+          <tr><td>🟡 조정<br><span class="muted">200일선 위, 50일선 아래</span></td><td>비율은 유지. 레버리지를 늘리지 않고, 대피 자산을 살 준비만.</td></tr>
+          <tr><td>🔴 하락장<br><span class="muted">200일선 아래</span></td><td>다음 날 지수 부분을 <b>미국 중기채 50% + 미국 방어섹터(필수소비재·유틸리티·헬스케어) 50%</b>로 교체. 레버리지 ETF는 정리. 개별주는 손절 규칙대로.</td></tr>
+          <tr><td>🔴 → 200일선 회복</td><td>원래 지수 비율로 복귀.</td></tr>
+        </tbody>
+      </table>
+      <p class="muted">왜 원화 현금이 아니라 달러 자산인가: 미국이 하락장이던 기간의 80%는 한국도 하락장이었고, 그동안 달러가 원화보다 연 17% 넘게 올랐습니다. 국내 상장 ETF로 살 때는 이름에 (H)가 없는 환노출형을 고르세요. 과거 계산(2005~)에서 미국 2배 기준 최대 낙폭이 -39~-43%에서 -32~-36%로 줄었습니다.</p>
     </div>
   </section>
 
@@ -258,6 +275,5 @@ footer { color: var(--muted); font-size: 13px; }
 
   <footer>주도주 레이더 · 데이터: Yahoo Finance, FinanceDataReader, 네이버 증권, DART · 매일 자동 갱신</footer>
 </div>
-
 </body>
 </html>

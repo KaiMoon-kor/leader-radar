@@ -42,6 +42,11 @@ def main():
                   "kr_risk_mult": C.KR_RISK_MULT_BELOW_200},
         "candidates": rows,
     }
+    import playbook as PB
+    st = PB.stages(reg)
+    out["playbook"] = {"shelter": PB.SHELTER, "shelter_note": PB.SHELTER_NOTE, "even_year": PB.even_year_caution(),
+                       "markets": {m: {"stage": s, "index": PB.MAIN[m][1], "actions": PB.actions(m, s)}
+                                   for m, s in st.items()}}
     rv = ROOT / "results" / "review.json"
     if rv.exists():
         out["review"] = json.loads(rv.read_text(encoding="utf-8"))

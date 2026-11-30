@@ -151,20 +151,34 @@ def build(m=None):
     if day and md and md != day[5:]:
         return f"{flag} <b>{title}</b> · {day[5:].replace('-', '/')}\n오늘은 휴장이라 변경 사항이 없습니다.", {}
 
+    import playbook as PB
     v = d["regime"].get(m, {}).get("index", {}).get(ik, {})
     above = v.get("above200")
+    st = PB.stages(d["regime"])
+    cur = st.get(m)
     lines = [f"{flag} <b>{title}</b> · {(md or d['date'][5:]).replace('-', '/')}",
-             f"{ilab} 200일선 {'위 ▲' if above else '아래 ▼'} · 20일 {v.get('chg20', 0) * 100:+.1f}%"]
-    # 200일선 돌파/이탈 알림 (조건부 레버리지 사용 시 지수 ETF 조정 시점)
+             f"{ilab} 200일선 {'위 ▲' if above else '아래 ▼'} · 20일 {v.get('chg20', 0) * 100:+.1f}%"
+             + (f" · {PB.EMOJI[cur]} {cur}" if cur else "")]
+    # 국면 전환 알림 (하락장 대응 플레이북)
     sp = ROOT / "track" / "regime_state.json"
-    prev = json.loads(sp.read_text(encoding="utf-8")) if sp.exists() else {}
-    if above is not None:
-        if ik in prev and prev[ik] != bool(above):
-            lines.append(f"🔔 <b>{ilab} 200일선 {'위로 돌파' if above else '아래로 이탈'}</b> → 조건부 레버리지 "
-                         f"{'재개 가능' if above else '1배로 축소'}")
-        prev[ik] = bool(above)
+    state = json.loads(sp.read_text(encoding="utf-8-sig")) if sp.exists() else {}
+    prev_st = (state.get("stage") or {}).get(m)
+    if prev_st is None and ik in state and not state[ik]:          # 예전 형식(200일선 위/아래 bool) 이어받기
+        prev_st = "하락장"
+    if cur:
+        alert = PB.transition(m, prev_st, cur)
+        if alert:
+            lines += [""] + alert
+        elif cur == "하락장":
+            lines.append(f"🛡 하락장 대응 중: 지수 부분은 {PB.SHELTER}")
+        state.setdefault("stage", {})[m] = cur
+        state[ik] = bool(above)
         sp.parent.mkdir(exist_ok=True)
-        sp.write_text(json.dumps(prev), encoding="utf-8")
+        sp.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+    if m == "KR" and st.get("US") == "하락장" and cur != "하락장":
+        lines.append("⚠️ 미국이 하락장: 과거 미국 하락장 기간의 80%는 한국도 하락장이었습니다. 대피 준비 확인")
+    if m == "KR" and PB.even_year_caution():
+        lines.append("<i>참고: 짝수해 1~9월은 과거 코스닥·코스피가 약했던 구간 (사후 발견, 규칙 아님)</i>")
     lines += holding_block(hs)
     tb, snap = track_block(m)
     lines += tb
