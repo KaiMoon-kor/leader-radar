@@ -1,0 +1,252 @@
+<title>주도주 레이더 사용법</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* 레이아웃: 폰 우선 한 열 읽기 페이지. 앱과 같은 초록 계열, 숫자는 고정폭. */
+:root {
+  --bg: #f4f6f3; --paper: #ffffff; --ink: #15211c; --muted: #5b6a62; --line: #dbe2dc; --soft: #e7eee9;
+  --accent: #1f7a5a; --up: #138a52; --down: #c8402f; --warn: #b7791f; --idx: #7c93a6;
+  --sans: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  --mono: "JetBrains Mono", "Noto Sans KR", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1a16; --paper: #16241f; --ink: #e6ede9; --muted: #95a59d; --line: #27382f; --soft: #1d2e27;
+    --accent: #4cc497; --up: #3ccf8a; --down: #ff7a66; --warn: #e3b04b; --idx: #8fa7ba; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1a16; --paper: #16241f; --ink: #e6ede9; --muted: #95a59d; --line: #27382f; --soft: #1d2e27;
+  --accent: #4cc497; --up: #3ccf8a; --down: #ff7a66; --warn: #e3b04b; --idx: #8fa7ba; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.7 var(--sans); -webkit-text-size-adjust: 100%; }
+.wrap { max-width: 720px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 56px; display: flex; flex-direction: column; gap: 28px; }
+header { display: flex; flex-direction: column; gap: 10px; }
+.kicker { font-size: 13px; font-weight: 700; letter-spacing: .08em; color: var(--accent); }
+h1 { font-size: clamp(30px, 8vw, 42px); line-height: 1.15; margin: 0; font-weight: 900; letter-spacing: -.02em; text-wrap: balance; }
+h2 { font-size: 22px; line-height: 1.3; margin: 0; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+h3 { font-size: 17px; margin: 0; font-weight: 700; }
+p { margin: 0; max-width: 65ch; }
+.lead { font-size: 17px; color: var(--muted); }
+section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.muted { color: var(--muted); font-size: 14px; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+a { color: var(--accent); }
+.cta { display: inline-flex; align-self: flex-start; gap: 8px; align-items: center; background: var(--accent); color: #fff; text-decoration: none; font-weight: 700; padding: 12px 18px; border-radius: 10px; }
+.cta:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.url { font-family: var(--mono); font-size: 13px; color: var(--muted); word-break: break-all; }
+/* 단계 */
+ol.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; counter-reset: s; }
+ol.steps > li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; }
+ol.steps > li::before { content: counter(s); width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; display: grid; place-items: center; font-family: var(--mono); }
+ol.steps > li > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+/* 그림 */
+figure { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+figcaption { font-size: 13px; color: var(--muted); }
+.fig { overflow-x: auto; }
+svg { display: block; width: 100%; height: auto; }
+svg text { font-family: var(--sans); font-size: 11px; fill: var(--ink); }
+svg .t-muted { fill: var(--muted); }
+svg .t-up { fill: var(--up); font-weight: 700; }
+svg .t-down { fill: var(--down); font-weight: 700; }
+svg .t-acc { fill: var(--accent); font-weight: 700; }
+/* 앱 카드 모형 */
+.mock { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; }
+.mock .nm { font-weight: 700; }
+.mock .tk { font-size: 12px; color: var(--muted); }
+.chips { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; align-items: start; }
+.chip { display: inline-block; font-size: 12px; font-weight: 500; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.6; }
+.chip.ok { color: var(--up); } .chip.bad { color: var(--down); } .chip.warn { color: var(--warn); } .chip.mute { color: var(--muted); }
+.kv { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.kv div { display: flex; flex-direction: column; min-width: 0; }
+.kv span:first-child { color: var(--muted); font-size: 11px; }
+.kv span:last-child { font-family: var(--mono); font-size: 13px; }
+.callouts { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; font-size: 14px; }
+.callouts b { color: var(--accent); font-family: var(--mono); }
+/* 표 */
+.tw { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 13px; }
+td.r, th.r { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+dl.labels { display: grid; grid-template-columns: auto 1fr; gap: 10px 12px; margin: 0; align-items: baseline; }
+dl.labels dt { white-space: nowrap; }
+dl.labels dd { margin: 0; font-size: 15px; }
+/* 배분 막대 */
+.stack { display: flex; height: 26px; border-radius: 7px; overflow: hidden; }
+.stack div { display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; }
+.calc { font-family: var(--mono); font-size: 14px; background: var(--soft); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; overflow-x: auto; }
+.warnbox { border: 1px solid var(--down); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.warnbox h2 { color: var(--down); }
+ul.plain { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+details { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+details summary { cursor: pointer; font-weight: 700; }
+details[open] summary { margin-bottom: 8px; }
+footer { color: var(--muted); font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="kicker">LEADER RADAR · 사용 설명서</span>
+    <h1>주도주 레이더 사용법</h1>
+    <p class="lead">매일 장이 끝나면 미국·한국 주식 중 시장보다 강하게 오르는 종목을 골라, 언제 사고 어디서 팔지와 얼마나 살지를 계산해 주는 무료 도구입니다.</p>
+    <a class="cta" href="https://kaimoon-kor.github.io/leader-radar/">주도주 레이더 열기 →</a>
+    <span class="url">kaimoon-kor.github.io/leader-radar</span>
+  </header>
+
+  <section>
+    <h2>이 도구가 하는 일</h2>
+    <p>주식 시장에는 늘 남보다 먼저, 더 많이 오르는 종목이 있습니다. 이런 종목은 크게 오른 뒤 한동안 옆으로 쉬면서 흔들림이 점점 작아지다가, 쉬던 구간의 꼭대기를 뚫고 다시 오르는 경우가 많습니다. 주도주 레이더는 이 '쉬었다가 다시 출발하는 순간'을 찾습니다.</p>
+    <figure class="card">
+      <div class="fig">
+        <svg viewBox="0 0 360 230" role="img" aria-label="베이스 돌파 그림: 오른 뒤 흔들림이 줄어드는 구간을 거쳐 진입가를 돌파하고, 손절가는 마지막 저점 아래, 50일선이 아래에서 받쳐 주는 모습">
+          <!-- 50일선 -->
+          <path d="M10 196 C 70 172, 110 132, 160 122 S 260 112, 350 92" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/>
+          <text x="66" y="194" class="t-muted">50일선</text>
+          <!-- 진입가 -->
+          <line x1="90" y1="62" x2="350" y2="62" stroke="var(--accent)" stroke-width="1.5"/>
+          <text x="92" y="56" class="t-acc">진입가 (쉬던 구간의 꼭대기)</text>
+          <!-- 손절가 -->
+          <line x1="248" y1="104" x2="350" y2="104" stroke="var(--down)" stroke-width="1.5"/>
+          <text x="300" y="120" class="t-down">손절가</text>
+          <!-- 주가 -->
+          <polyline points="10,186 40,160 70,118 92,64 120,126 150,70 175,108 200,68 222,92 242,66 262,80 280,63 300,40 325,26 350,14" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round"/>
+          <!-- 수축 표시 -->
+          <line x1="92" y1="64" x2="120" y2="126" stroke="var(--warn)" stroke-width="1" stroke-dasharray="2 3"/>
+          <text x="104" y="144" class="t-muted">-20%</text>
+          <text x="164" y="124" class="t-muted">-12%</text>
+          <text x="214" y="108" class="t-muted">-6%</text>
+          <text x="254" y="96" class="t-muted">-3%</text>
+          <!-- 돌파 -->
+          <circle cx="292" cy="52" r="5" fill="var(--up)"/>
+          <text x="300" y="56" class="t-up">돌파!</text>
+          <!-- 거래량 -->
+          <g fill="var(--line)">
+            <rect x="88" y="206" width="8" height="16"/><rect x="116" y="210" width="8" height="12"/><rect x="146" y="211" width="8" height="11"/>
+            <rect x="172" y="213" width="8" height="9"/><rect x="198" y="214" width="8" height="8"/><rect x="220" y="215" width="8" height="7"/>
+            <rect x="240" y="216" width="8" height="6"/><rect x="260" y="216" width="8" height="6"/>
+          </g>
+          <rect x="288" y="198" width="8" height="24" fill="var(--up)"/>
+          <text x="10" y="220" class="t-muted">거래량</text>
+          <text x="128" y="200" class="t-muted">줄어듦 → 매도 물량 소진</text>
+        </svg>
+      </div>
+      <figcaption>흔들림(수축)이 -20% → -12% → -6% → -3%로 작아지고 거래량도 줄다가, 거래량이 실리며 꼭대기를 뚫는 순간이 진입 시점입니다. 이 모양을 VCP(변동성 수축 패턴)라고 부릅니다.</figcaption>
+    </figure>
+    <p>여기에 업종 분위기, 실적, 시장 상황, 외국인·기관 수급을 점수로 매겨 <b>신뢰도</b>를 정하고, 신뢰도가 높을수록 조금 더 크게 사도록 비중을 계산합니다.</p>
+  </section>
+
+  <section>
+    <h2>처음 한 번만 설정하기</h2>
+    <ol class="steps">
+      <li><div><h3>주소를 열고 홈 화면에 추가</h3><p class="muted">아이폰은 사파리 공유 버튼 → '홈 화면에 추가', 안드로이드는 크롬 메뉴(⋮) → '홈 화면에 추가'. 앱처럼 아이콘이 생깁니다.</p></div></li>
+      <li><div><h3>계좌 탭에 투자금 입력</h3><p class="muted">한국 주식용, 미국 주식용(원화로 환산한 금액)을 따로 넣습니다. 금액은 내 폰 브라우저에만 저장되고 어디에도 전송되지 않습니다.</p></div></li>
+      <li><div><h3>배분 탭에서 지수 비율 고르기</h3><p class="muted">평소에는 지수 ETF를 들고 있다가 신호가 날 때만 개별주로 옮기는 방식입니다. 지수 부분의 레버리지(1배~2배)를 직접 고릅니다.</p></div></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>매일 보는 법</h2>
+    <p>데이터는 평일 두 번 자동으로 바뀝니다. <b class="num">16:40</b> 한국 장 마감 반영, 다음 날 <b class="num">07:30</b> 미국 장 마감 반영입니다. 앱을 열면 맨 위에 오늘 시장 상황이 한 줄로 나오고, <b>후보</b> 탭에 종목 카드가 보입니다.</p>
+    <figure class="card">
+      <div class="mock" aria-label="종목 카드 예시">
+        <div><div class="nm">예시전자</div><div class="tk">KR · 000000 · 반도체</div></div>
+        <div class="chips"><span class="chip warn">돌파 대기</span><span class="chip ok">저평가</span></div>
+        <div class="kv">
+          <div><span>진입</span><span>52,100</span></div>
+          <div><span>손절</span><span>-7.5%</span></div>
+          <div><span>손익비</span><span>3.4</span></div>
+          <div><span>수량</span><span>72주</span></div>
+        </div>
+      </div>
+      <div class="callouts">
+        <b>진입</b><span>이 가격을 넘으면 삽니다.</span>
+        <b>손절</b><span>산 가격에서 이만큼 내려가면 바로 팝니다. 이 손실을 받아들이는 대신 크게 오를 기회를 삽니다.</span>
+        <b>손익비</b><span>예상 수익 ÷ 예상 손실. 3 이상인 종목만 보여 줍니다.</span>
+        <b>수량</b><span>계좌 금액을 넣으면 나옵니다. 넣기 전에는 신뢰도 점수가 보입니다.</span>
+      </div>
+      <figcaption>카드를 누르면 차트(진입·손절·목표선), 손절가, 청산 기준, 신뢰도 세부 점수, 적정주가, 최근 공시가 펼쳐집니다. 종목명과 숫자는 설명용 예시입니다.</figcaption>
+    </figure>
+    <h3>표시 뜻</h3>
+    <dl class="labels">
+      <dt><span class="chip ok">매수 검토</span></dt><dd>이미 진입가를 넘었습니다. 지금 가격이 진입가에서 멀지 않으면 매수를 검토합니다.</dd>
+      <dt><span class="chip warn">돌파 대기</span></dt><dd>진입가 3% 이내까지 왔습니다. 증권사 앱에 진입가로 감시 주문을 걸어 두면 됩니다.</dd>
+      <dt><span class="chip bad">지수 약세 보류</span></dt><dd>종목은 좋지만 미국 S&amp;P500이 200일선 아래라 새로 사지 않습니다. 하락장에서 돌파는 실패가 잦기 때문입니다.</dd>
+      <dt><span class="chip mute">관찰</span></dt><dd>모양이 덜 만들어졌습니다. 지켜만 봅니다.</dd>
+      <dt><span class="chip mute">추격 금지</span></dt><dd>이미 너무 올라 지금 사면 손절폭이 커집니다.</dd>
+      <dt><span class="chip ok">저평가</span> <span class="chip bad">고평가</span></dt><dd>적정주가와 비교한 위치. 참고용이고 매수 판단에는 쓰지 않습니다.</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>실제로 사고파는 순서</h2>
+    <ol class="steps">
+      <li><div><h3>돌파 대기 종목에 감시 주문</h3><p class="muted">증권사 앱에서 '진입가 이상이 되면 매수' 조건 주문을 겁니다. 진입가보다 3% 넘게 갭으로 뛰면 쫓아가지 않습니다.</p></div></li>
+      <li><div><h3>사자마자 손절 주문</h3><p class="muted">카드에 나온 손절가로 '이 가격 이하면 매도' 주문을 걸어 둡니다. 손절은 협상하지 않습니다.</p></div></li>
+      <li><div><h3>들고 가다가 50일선이 깨지면 판다</h3><p class="muted">거래량이 평소(50일 평균)보다 많은 날 종가가 50일선 아래로 내려오면 다음 날 팝니다. 거래량 없이 살짝 빠진 날은 기다립니다. 목표가에서 미리 팔지 않고 추세가 꺾일 때까지 들고 가는 방식입니다.</p></div></li>
+      <li><div><h3>판 돈은 다시 지수로</h3><p class="muted">개별주를 정리한 돈은 지수 ETF로 돌려놓고 다음 신호를 기다립니다.</p></div></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>얼마나 살지는 손절에서 거꾸로 계산</h2>
+    <p>한 번 틀렸을 때 계좌의 1~2%만 잃도록 수량을 정합니다. 앱이 자동으로 계산하지만 원리는 이렇습니다.</p>
+    <div class="calc" aria-label="수량 계산 예시">
+      <span>계좌 3,000만원 × 리스크 1% = 한 번에 잃어도 되는 돈 30만원</span>
+      <span>손절폭 8% → 30만원 ÷ 8% = 매수 금액 375만원</span>
+      <span>종목당 최대 25%(750만원) 이내 → 375만원 매수</span>
+    </div>
+    <p class="muted">신뢰도가 80점 이상이면 리스크 2%, 60~79점 1%, 40~59점 0.5%, 40점 미만은 사지 않습니다. 한국은 코스피가 200일선 아래면 절반으로 줄입니다.</p>
+  </section>
+
+  <section>
+    <h2>지수를 기본으로, 신호가 날 때만 개별주</h2>
+    <p>배분 탭은 계좌를 세 칸으로 나눠 보여 줍니다. 신호가 나오면 지수에서 그 금액만큼 빼서 개별주를 사고, 팔면 다시 지수로 돌아갑니다.</p>
+    <figure class="card">
+      <div class="stack" aria-label="배분 예시 막대: 개별주 15%, 지수 1배 42%, 지수 2배 43%">
+        <div style="width:15%;background:var(--accent)">개별주</div>
+        <div style="width:42%;background:var(--idx)">지수 1배</div>
+        <div style="width:43%;background:var(--warn)">지수 2배</div>
+      </div>
+      <figcaption>지수 1.5배를 고른 예. 1배 ETF와 2배 ETF를 반씩 섞으면 지수 부분이 1.5배가 됩니다. '지수가 200일선 아래면 1배로'를 켜면 하락장에서 레버리지를 자동으로 내리라고 알려 줍니다.</figcaption>
+    </figure>
+    <div class="tw card">
+      <table>
+        <thead><tr><th>지수 비율 (개별주 포함)</th><th class="r">미국 연수익</th><th class="r">최대 낙폭</th><th class="r">한국 연수익</th><th class="r">최대 낙폭</th></tr></thead>
+        <tbody>
+          <tr><td>1배</td><td class="r">12.1%</td><td class="r">-57%</td><td class="r">12.9%</td><td class="r">-51%</td></tr>
+          <tr><td>1.5배</td><td class="r">14.0%</td><td class="r">-73%</td><td class="r">15.3%</td><td class="r">-68%</td></tr>
+          <tr><td>2배</td><td class="r">15.3%</td><td class="r">-83%</td><td class="r">16.6%</td><td class="r">-81%</td></tr>
+          <tr><td>2배, 200일선 위에서만</td><td class="r">14.5%</td><td class="r">-61%</td><td class="r">15.6%</td><td class="r">-73%</td></tr>
+        </tbody>
+      </table>
+      <p class="muted">미국 2005년~, 한국 2007년~ 과거 계산. 세금 제외. 레버리지를 올리면 수익률보다 낙폭이 훨씬 빨리 커집니다. 비율은 최대 낙폭을 실제로 견딜 수 있는지로 정하세요.</p>
+    </div>
+  </section>
+
+  <section class="warnbox">
+    <h2>꼭 알아야 할 성적표</h2>
+    <ul class="plain">
+      <li>개별주 신호만 따라 했다면 2005년 이후 미국·한국 모두 <b>지수를 그냥 들고 있는 것보다 못했습니다</b>. 그래서 지수를 기본으로 두는 방식을 권장합니다.</li>
+      <li>승률은 30% 안팎입니다. 열 번 중 일곱 번은 작게 잃고, 가끔 크게 벌어서 만회하는 구조라 손절을 안 지키면 무너집니다.</li>
+      <li>미국 신호 하나의 평균 기대 성과는 손절폭의 약 0.2배(손절 8%면 평균 +1.6%)로 작습니다. 2025년 이후는 이보다 약했습니다.</li>
+      <li>모든 추천은 기록되고 결과가 '규칙·검증' 탭의 실전 추적에 쌓입니다. 좋든 나쁘든 그대로 보여 줍니다.</li>
+      <li>과거 수치는 상장폐지된 종목이 빠져 있어 실제보다 조금 좋게 나왔을 수 있습니다.</li>
+      <li>이 도구는 분석 보조용이며 투자 권유가 아닙니다. 매매 결정과 책임은 본인에게 있습니다.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>자주 묻는 질문</h2>
+    <details><summary>신호가 하나도 없어요.</summary><p>시장이 약할 때(지수가 200일선 아래)는 대부분 '지수 약세 보류'나 '관찰'로 나옵니다. 정상입니다. 신호가 없는 날이 많고, 그때는 지수만 들고 기다리면 됩니다.</p></details>
+    <details><summary>텔레그램 알림도 받을 수 있나요?</summary><p>지금 텔레그램 알림은 운영자 개인 보유 종목이 함께 나가서 운영자에게만 갑니다. 같은 내용은 앱에서 그대로 볼 수 있습니다.</p></details>
+    <details><summary>계좌 금액을 넣으면 안전한가요?</summary><p>입력한 금액은 내 폰 브라우저 안에만 저장되고 서버로 보내지 않습니다. 브라우저 데이터를 지우면 다시 넣어야 합니다.</p></details>
+    <details><summary>한국 신호는 왜 이렇게 적나요?</summary><p>한국은 손익비 기준을 통과하는 모양이 드물어 1년에 몇 건 수준입니다. 과거 계산에서도 한국 성과의 대부분은 지수에서 나왔습니다.</p></details>
+    <details><summary>숫자가 어제와 같아요.</summary><p>휴장일이거나 자동 갱신이 늦어지는 경우입니다. 앱 맨 위 기준일을 확인하세요. 4일 넘게 지난 데이터면 날짜 옆에 경고가 뜹니다.</p></details>
+  </section>
+
+  <footer>주도주 레이더 · 데이터: Yahoo Finance, FinanceDataReader, 네이버 증권, DART · 매일 자동 갱신</footer>
+</div>

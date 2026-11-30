@@ -109,22 +109,37 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
 <div class="wrap">
   <header class="top">
     <h1>주도주 레이더</h1>
-    <div class="sub">기준일 <span id="asof" class="mono">—</span> · 환율 <span id="fx" class="mono">—</span>원 <span id="stale" class="stale"></span></div>
+    <div class="sub">기준일 <span id="asof" class="mono">—</span> · 환율 <span id="fx" class="mono">—</span>원 <span id="stale" class="stale"></span> · <a href="guide.html" style="color:var(--accent)">사용법</a></div>
     <p class="lede" id="lede">불러오는 중…</p>
   </header>
 
   <nav class="tabs" aria-label="화면">
     <div class="seg" role="tablist">
-      <button role="tab" id="t-picks" aria-selected="true" aria-controls="picks">후보</button>
-      <button role="tab" id="t-alloc" aria-selected="false" aria-controls="alloc">배분</button>
-      <button role="tab" id="t-market" aria-selected="false" aria-controls="market">시장</button>
-      <button role="tab" id="t-rules" aria-selected="false" aria-controls="rules">규칙·검증</button>
-      <button role="tab" id="t-account" aria-selected="false" aria-controls="account">계좌</button>
+      <button role="tab" id="t-picks" aria-selected="true" aria-controls="v-picks">후보</button>
+      <button role="tab" id="t-alloc" aria-selected="false" aria-controls="v-alloc">배분</button>
+      <button role="tab" id="t-market" aria-selected="false" aria-controls="v-market">시장</button>
+      <button role="tab" id="t-rules" aria-selected="false" aria-controls="v-rules">규칙·검증</button>
+      <button role="tab" id="t-account" aria-selected="false" aria-controls="v-account">계좌</button>
     </div>
   </nav>
 
-  <section class="view" id="picks" role="tabpanel" aria-labelledby="t-picks">
+  <section class="view" id="v-picks" role="tabpanel" aria-labelledby="t-picks">
     <p class="muted" id="acct-hint"></p>
+    <h2 style="margin-top:0">오늘 볼 종목</h2>
+    <details class="more">
+      <summary>표시 뜻 보기</summary>
+      <dl class="levels" style="margin:6px 0 4px">
+        <dt><span class="chip ok">매수 검토</span></dt><dd style="font-family:var(--sans)">이미 진입가를 넘었습니다. 지금 가격이 진입가에서 멀지 않으면 매수를 검토합니다.</dd>
+        <dt><span class="chip warn">돌파 대기</span></dt><dd style="font-family:var(--sans)">진입가를 넘으면 삽니다. 증권사 앱에 진입가로 '감시 주문'을 걸어 두면 편합니다.</dd>
+        <dt><span class="chip bad">지수 약세 보류</span></dt><dd style="font-family:var(--sans)">종목은 좋지만 미국 S&amp;P500이 200일선 아래라 새로 사지 않고 기다립니다.</dd>
+        <dt><span class="chip mute">관찰</span></dt><dd style="font-family:var(--sans)">모양이 아직 덜 만들어졌습니다. 지켜만 봅니다.</dd>
+        <dt>진입 · 손절</dt><dd style="font-family:var(--sans)">살 가격과, 이 가격 아래로 내려가면 바로 파는 가격(진입가 대비 %).</dd>
+        <dt>손익비</dt><dd style="font-family:var(--sans)">예상 수익 ÷ 예상 손실. 3 이상만 후보에 올립니다.</dd>
+        <dt>신뢰도</dt><dd style="font-family:var(--sans)">업종 분위기·실적·시장·수급 점수(100점). 높을수록 비중을 크게 잡습니다.</dd>
+        <dt>저평가 · 고평가</dt><dd style="font-family:var(--sans)">적정주가 대비 위치. 참고용이며 매수 판단에는 쓰지 않습니다.</dd>
+      </dl>
+      <p class="note"><a href="guide.html">사용법 전체 보기</a></p>
+    </details>
     <div id="buy" style="display:flex;flex-direction:column;gap:10px"></div>
     <h2>지금은 자리가 아닌 주도주</h2>
     <p class="muted">추세·상대강도는 통과했지만 수축이 덜 됐거나 이미 많이 오른 종목.</p>
@@ -135,7 +150,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     </details>
   </section>
 
-  <section class="view" id="alloc" role="tabpanel" aria-labelledby="t-alloc" hidden>
+  <section class="view" id="v-alloc" role="tabpanel" aria-labelledby="t-alloc" hidden>
     <p class="muted">지수를 기본으로 두고, 매수 신호가 나오면 그 금액만큼 지수에서 빼서 개별주를 사고, 청산하면 다시 지수로 돌리는 구조입니다. 계좌 금액은 계좌 탭에서 입력합니다.</p>
     <div id="alloc-cards" style="display:flex;flex-direction:column;gap:12px"></div>
     <div class="panel">
@@ -175,7 +190,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     </div>
   </section>
 
-  <section class="view" id="market" role="tabpanel" aria-labelledby="t-market" hidden>
+  <section class="view" id="v-market" role="tabpanel" aria-labelledby="t-market" hidden>
     <div class="grid2">
       <div class="panel"><h2 style="margin:0 0 8px">한국</h2><div class="idx" id="idx-KR"></div><p class="muted" id="br-KR"></p></div>
       <div class="panel"><h2 style="margin:0 0 8px">미국</h2><div class="idx" id="idx-US"></div><p class="muted" id="br-US"></p></div>
@@ -188,7 +203,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     </div>
   </section>
 
-  <section class="view" id="rules" role="tabpanel" aria-labelledby="t-rules" hidden>
+  <section class="view" id="v-rules" role="tabpanel" aria-labelledby="t-rules" hidden>
     <div class="panel">
       <h2 style="margin-top:0">매매 규칙</h2>
       <ul class="rules">
@@ -212,18 +227,14 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
       </details>
     </div>
     <div class="panel">
-      <h2 style="margin-top:0">백테스트 검증</h2>
-      <p class="muted">미국 S&amp;P500 현재 구성 종목 1962~2026, 한국 시총 3천억 이상 2000~2026. 2010년 이후 검증 구간 평균 R(손절폭 대비 수익 배수). 현재 상장 종목만 써서 생존 편향이 있어 규칙 비교용입니다.</p>
-      <div class="tw"><table>
-        <thead><tr><th>규칙</th><th class="r">미국</th><th class="r">한국</th></tr></thead>
-        <tbody>
-          <tr><td>이전 규칙 (목표가 청산)</td><td class="r">+0.35</td><td class="r">+0.29</td></tr>
-          <tr><td>+ 50일선 이탈 청산</td><td class="r">+0.35</td><td class="r">+0.74</td></tr>
-          <tr><td>+ 피벗 3% 이내만</td><td class="r">+0.47</td><td class="r">+0.95</td></tr>
-          <tr><td>+ 미국 지수 200일선 위만</td><td class="r">+0.57</td><td class="r">—</td></tr>
-          <tr><td>+ 한국 마지막 수축 8% 이하</td><td class="r">—</td><td class="r">+1.45</td></tr>
-        </tbody>
-      </table></div>
+      <h2 style="margin-top:0">검증 결과 요약</h2>
+      <ul class="rules">
+        <li>개별주 신호만으로는 미국·한국 모두 지수 보유를 이기지 못했습니다.</li>
+        <li>지수를 기본으로 두고 신호가 날 때만 개별주를 사면 지수와 비슷하거나 조금 나았습니다(위험 대비 성과는 비슷).</li>
+        <li>미국 신호 1건의 기대 성과는 손절폭의 약 0.2배입니다. 열 번 중 일곱 번은 작게 잃고, 가끔 크게 법니다.</li>
+        <li>2025년 이후는 성과가 약했습니다. 앞으로의 성적은 위 '실전 추적'에서 확인합니다.</li>
+      </ul>
+      <p class="muted" style="margin-top:6px">아래는 자세한 수치입니다. 'R'은 손절폭 대비 수익 배수입니다(손절 -8%짜리 거래에서 +16%면 +2R).</p>
       <h2>지수 대비 (계좌 단위, 2005~)</h2>
       <p class="muted">v4 규칙 신호를 계좌에 실제로 담았을 때 (리스크 1%, 종목당 25%, 일별 평가). 연 수익률 / 최대 낙폭. 한국 지수는 2007~.</p>
       <div class="tw"><table>
@@ -287,12 +298,25 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
         </tbody>
       </table></div>
       <p class="note" style="margin-top:8px">실제로 알 수 있던 값으로는 저평가 우위가 기간마다 뒤집혀 일관성이 없고, 적자 성장주가 오히려 좋았습니다. 미래 이익을 미리 알면 저평가가 확실히 좋으므로, 중요한 건 멀티플보다 '이익이 실제로 나오느냐'입니다. 그래서 적정주가는 표시만 하고 비중에는 반영하지 않습니다. 한국은 과거 공시 재무를 무료로 시점별로 받을 수 없어 검증하지 못했습니다.</p>
-      <p class="note" style="margin-top:8px">승률은 30~40%대. 작은 손실을 여러 번 내고 큰 추세에서 크게 버는 구조입니다. S&amp;P500 지수(1950~)는 200일선 아래 구간에서 60일 뒤 하위 10% 손실이 -10%로, 위 구간(-5%)의 두 배였습니다.</p>
+      <p class="note" style="margin-top:8px">S&amp;P500 지수(1950~)는 200일선 아래 구간에서 60일 뒤 하위 10% 손실이 -10%로, 위 구간(-5%)의 두 배였습니다. 지수 필터를 두는 이유입니다.</p>
+      <details class="more"><summary>초기 백테스트 (기록용 · 과대평가)</summary>
+        <p class="muted">현재 S&amp;P500·대형주만 써서 오른 종목만 담긴 결과라, 위 전 종목 재검증보다 약 두 배 좋게 나왔습니다. 규칙끼리 비교하는 용도로만 썼습니다.</p>
+        <div class="tw"><table>
+          <thead><tr><th>규칙 (2010~ 평균 R)</th><th class="r">미국</th><th class="r">한국</th></tr></thead>
+          <tbody>
+            <tr><td>목표가 청산</td><td class="r">+0.35</td><td class="r">+0.29</td></tr>
+            <tr><td>+ 50일선 이탈 청산</td><td class="r">+0.35</td><td class="r">+0.74</td></tr>
+            <tr><td>+ 피벗 3% 이내만</td><td class="r">+0.47</td><td class="r">+0.95</td></tr>
+            <tr><td>+ 미국 지수 200일선 위만</td><td class="r">+0.57</td><td class="r">—</td></tr>
+            <tr><td>+ 한국 마지막 수축 8% 이하</td><td class="r">—</td><td class="r">+1.45</td></tr>
+          </tbody>
+        </table></div>
+      </details>
     </div>
     <p class="muted">분석 보조 도구입니다. 매매 결정과 주문은 본인 판단으로 하세요.</p>
   </section>
 
-  <section class="view" id="account" role="tabpanel" aria-labelledby="t-account" hidden>
+  <section class="view" id="v-account" role="tabpanel" aria-labelledby="t-account" hidden>
     <div class="panel" style="display:flex;flex-direction:column;gap:12px">
       <h2 style="margin:0">계좌 금액</h2>
       <p class="muted" style="margin:0">이 폰의 브라우저에만 저장되고 서버로 보내지 않습니다. 입력하면 후보마다 매수 수량과 금액이 계산됩니다.</p>
@@ -313,6 +337,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
 (function () {
   const BUY = ['매수 검토', '매수 검토(거래량 확인)', '돌파 대기', '지수 약세 보류', '관찰'];
   const MID = ['수축 미완성', '베이스 미완성', '추격 금지'];
+  const TRADE = ['매수 검토', '매수 검토(거래량 확인)', '돌파 대기'];
   const MAX = { sc_sector: 30, sc_earn: 30, sc_market: 20, sc_retail: 20 };
   const LBL = { sc_sector: '섹터/테마', sc_earn: '실적', sc_market: '시장 환경', sc_retail: '개미 심리' };
   const NOTE = { sc_earn: 'earn_note', sc_retail: 'retail_note' };
@@ -329,7 +354,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
   const tabs = ['picks', 'alloc', 'market', 'rules', 'account'];
   function show(name) {
     if (!tabs.includes(name)) name = 'picks';
-    tabs.forEach((t) => { $(t).hidden = t !== name; $('t-' + t).setAttribute('aria-selected', String(t === name)); });
+    tabs.forEach((t) => { $('v-' + t).hidden = t !== name; $('t-' + t).setAttribute('aria-selected', String(t === name)); });
     if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
   }
   tabs.forEach((t) => $('t-' + t).addEventListener('click', () => show(t)));
@@ -408,7 +433,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     s.append(left, right);
     const kv = el('div', 'kv');
     const rr = (r.state || '').startsWith('돌파') ? r.rr_now : r.rr;
-    const sz = BUY.includes(r.action) ? sizing(r) : null;
+    const sz = TRADE.includes(r.action) ? sizing(r) : null;   // 보류·관찰 종목에는 수량을 보여주지 않음
     [['진입', px(r.plan_entry, kr)], ['손절', pct(-num(r.stop_pct))], ['손익비', isNaN(num(rr)) ? '—' : num(rr).toFixed(1)],
      sz ? ['수량', f0(sz.shares) + '주'] : ['신뢰도', isNaN(num(r.conf)) ? '—' : num(r.conf).toFixed(0)]].forEach(([a, b]) => {
       const x = el('div'); x.append(el('span', '', a), el('span', '', b)); kv.append(x);
@@ -435,7 +460,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
       add('수축 패턴', (r.contractions || []).map((v) => v + '%').join(' → ') || '—');
       add('등급 · RS', `${r.grade || '—'} · ${isNaN(num(r.rs)) ? '—' : num(r.rs).toFixed(0)}`);
       if (sz) add('계획', `${f0(sz.shares)}주 · ${f0(sz.amount)}원 · 최대 손실 ${f0(sz.loss)}원 (리스크 ${pct(r.risk_pct)})`);
-      else if (num(r.risk_pct) > 0) add('리스크', `계좌의 ${pct(r.risk_pct)} (계좌 탭에 금액 입력 시 수량 계산)`);
+      else if (TRADE.includes(r.action) && num(r.risk_pct) > 0) add('리스크', `계좌의 ${pct(r.risk_pct)} (계좌 탭에 금액 입력 시 수량 계산)`);
       body.append(dl);
       if (!isNaN(num(r.conf))) {
         const bars = el('div', 'bars');
@@ -542,7 +567,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
         box.append(ch, el('span', 'chip ' + (v.above50 ? 'ok' : 'bad'), v.above50 ? '50일선 위' : '50일선 아래'), el('span', 'chip ' + (v.above200 ? 'ok' : 'bad'), v.above200 ? '200일선 위' : '200일선 아래'));
       });
       const b = g.breadth;
-      $('br-' + m).textContent = `50일선 위 종목 ${(b.pct_above50 * 100).toFixed(0)}% · 신고가 ${b.new_highs} · 신저가 ${b.new_lows} · 시장 환경 점수 ${g.score}/15 (20일 등락률 기준)`;
+      $('br-' + m).textContent = `50일선 위 종목 ${(b.pct_above50 * 100).toFixed(0)}% · 신고가 ${b.new_highs} · 신저가 ${b.new_lows} · 신뢰도의 시장 환경 점수 ${(g.score * 20 / 15).toFixed(1)}/20`;
       const ol = $('sec-' + m); ol.replaceChildren(...(DATA.sectors[m] || []).map((s) => { const li = el('li', '', s.sector + ' '); li.append(el('span', 'muted', `RS ${(+s.mean).toFixed(0)} · ${s.count}종목`)); return li; }));
     });
     const rv = DATA.review;
