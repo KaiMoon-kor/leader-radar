@@ -96,6 +96,9 @@ input[type=text] { font: 16px var(--mono); padding: 10px 12px; border: 1px solid
 .stale { color: var(--warn); }
 .stack { display: flex; height: 22px; border-radius: 6px; overflow: hidden; background: var(--soft); }
 .stack > div { height: 100%; }
+.stack.lab { height: 30px; }
+.stack.lab > div { color: #fff; font-size: 11.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+details.panel > summary { cursor: pointer; }
 .legend { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; font-size: 13px; align-items: center; }
 .legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
 .ctl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: end; }
@@ -151,11 +154,9 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
   </section>
 
   <section class="view" id="v-alloc" role="tabpanel" aria-labelledby="t-alloc" hidden>
-    <p class="muted">지수를 기본으로 두고, 매수 신호가 나오면 그 금액만큼 지수에서 빼서 개별주를 사고, 청산하면 다시 지수로 돌리는 구조입니다. 계좌 금액은 계좌 탭에서 입력합니다.</p>
-    <div class="panel" id="pb">
-      <h2 style="margin-top:0">지금 국면과 할 일</h2>
-      <div id="pb-cards" style="display:flex;flex-direction:column;gap:10px"></div>
-      <details style="margin-top:8px"><summary class="muted">하락장 대응 원칙 전체 보기</summary>
+    <p class="muted">지금 국면에 맞춘 추천 포트폴리오입니다. 레버리지·보유 금액은 각 카드의 '자세히 · 설정'에서 바꿉니다.</p>
+    <div id="alloc-cards" style="display:flex;flex-direction:column;gap:12px"></div>
+    <details class="panel" id="pb"><summary><b>하락장 대응 원칙 · 근거</b></summary>
         <ul class="rules" style="margin:8px 0 0;padding-left:1.2em">
           <li><b>국면</b>: 지수가 200일선 위·50일선 위 = 🟢상승장, 200일선 위·50일선 아래 = 🟡조정, 200일선 아래 = 🔴하락장. 미국은 S&amp;P500(SPY), 한국은 코스피 기준, 전날 종가로 판정.</li>
           <li><b>🟡 조정</b>: 지수 비율은 그대로 둡니다(50일선 이탈로 줄이면 과거에 오히려 손해). 레버리지를 새로 늘리지 않고, 대피 자산을 살 수 있는지 미리 확인합니다.</li>
@@ -175,11 +176,9 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
           </tbody>
         </table></div>
         <p class="note" style="margin-top:6px">코스피 2배 + 하락장·짝수해 1~9월 채권+방어섹터: 최대낙폭 -26 / -32 (1배 계속 보유 -27 / -38). 과거 데이터 비교이며 투자자문이 아닙니다.</p>
-      </details>
-    </div>
-    <div id="alloc-cards" style="display:flex;flex-direction:column;gap:12px"></div>
-    <div class="panel">
-      <h2 style="margin-top:0">레버리지 비율별 과거 성과</h2>
+    </details>
+    <details class="panel">
+      <summary><b>레버리지 비율별 과거 성과</b></summary>
       <p class="muted">미국 2005~, 한국 2007~. 개별주는 v4 규칙, 리스크 1%. 2배 ETF 비용 연 1% 가정, 세금 제외.</p>
       <h2>미국</h2>
       <div class="tw"><table>
@@ -212,7 +211,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
         <li>한국: 개별주를 섞을 때 모든 비율에서 나아졌습니다(20년간 41건이라 운의 영향이 큼). 200일선 조건은 효과가 없었습니다.</li>
         <li>투자자문이 아닌 과거 데이터 비교입니다. 비율은 견딜 수 있는 최대 낙폭을 기준으로 직접 정하세요.</li>
       </ul>
-    </div>
+    </details>
   </section>
 
   <section class="view" id="v-market" role="tabpanel" aria-labelledby="t-market" hidden>
@@ -505,92 +504,89 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     return d;
   }
 
-  // 배분 (지수 기본 + 신호 시 개별주)
-  const ETF = { KR: ['KODEX 200 등 1배', 'KODEX 레버리지 등 2배', 'KOSPI'], US: ['SPY·VOO 등 1배', 'SSO 등 2배', 'SPY'] };
-  const COL = { stock: 'var(--accent)', one: '#7c93a6', two: 'var(--warn)', def: '#8a7fb8' };
+  // 배분: 국면별 추천 포트폴리오 (지수 기본 + 신호 시 개별주, 하락장엔 달러 방어 자산)
+  const ETF = { KR: ['코스피200 1배', '코스피200 2배', 'KOSPI'], US: ['S&P500 1배', 'S&P500 2배', 'SPY'] };
+  const COL = { stock: 'var(--accent)', one: '#5f7d95', two: '#c9822b', bond: '#5b4f9c', def: '#8c7fc4' };
   const STG = { '상승장': ['🟢', 'ok'], '조정': ['🟡', 'warn'], '하락장': ['🔴', 'bad'] };
-  function renderPlaybook() {
-    const pb = DATA.playbook; if (!pb) { $('pb').hidden = true; return; }
-    $('pb-cards').replaceChildren(...['KR', 'US'].map((m) => {
-      const g = pb.markets[m]; if (!g || !g.stage) return el('span');
-      const box = el('div');
-      const h = el('div'); h.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap';
-      h.append(el('b', '', m === 'KR' ? '한국' : '미국'), el('span', 'chip ' + STG[g.stage][1], `${STG[g.stage][0]} ${g.stage}`), el('span', 'muted', `${g.index} 기준`));
-      box.append(h);
-      const ul = el('ul', 'rules'); ul.style.cssText = 'margin:6px 0 0;padding-left:1.2em';
-      g.actions.forEach((a) => ul.append(el('li', '', a)));
-      box.append(ul);
-      if (m === 'KR' && pb.markets.US && pb.markets.US.stage === '하락장' && g.stage !== '하락장') box.append(el('p', 'note', '미국이 하락장입니다. 과거 미국 하락장 기간의 80%는 한국도 하락장이었습니다.'));
-      if (m === 'KR' && pb.even_year) box.append(el('p', 'note', '참고: 짝수해 1~9월은 과거 코스닥·코스피가 약했던 구간입니다 (규칙 아님).'));
-      if (g.stage === '하락장') box.append(el('p', 'note', pb.shelter_note));
-      return box;
-    }));
-  }
+  const TODO = {
+    '상승장': '정한 비율 유지 · 신호 나면 지수에서 빼서 개별주',
+    '조정': '비율 유지 · 레버리지 늘리지 않기 · 대피 자산 준비',
+    '하락장': '다음 날 지수 → 미국채+방어섹터 · 200일선 회복 시 복귀',
+  };
   function getAlloc() { try { return JSON.parse(localStorage.getItem('lr-alloc') || '{}'); } catch (e) { return {}; } }
   function setAlloc(a) { try { localStorage.setItem('lr-alloc', JSON.stringify(a)); } catch (e) {} }
   function renderAlloc() {
-    const acct = getAcct(), al = getAlloc();
+    const acct = getAcct(), al = getAlloc(), pb = DATA.playbook || { markets: {} };
     $('alloc-cards').replaceChildren(...['KR', 'US'].map((m) => {
-      const cfg = Object.assign({ L: 1, cond: false, stock: 0 }, al[m] || {});
-      if (!cfg.below) cfg.below = cfg.cond ? 'one' : 'keep';
+      const saved = al[m];
+      const cfg = Object.assign({ L: 1, stock: 0 }, saved || {});
+      if (!cfg.below) cfg.below = saved ? (cfg.cond ? 'one' : 'keep') : 'def';
       const A = acct[m] || 0;
-      const p = el('div', 'panel'); p.style.cssText = 'display:flex;flex-direction:column;gap:10px';
-      p.append(el('h2', '', m === 'KR' ? '한국 계좌' : '미국 계좌')); p.firstChild.style.margin = '0';
-      // 설정
+      const g = pb.markets[m] || {};
+      const idx = (((DATA.regime[m] || {}).index) || {})[ETF[m][2]] || {};
+      const above = idx.above200 !== false;
+      const st = g.stage || (above ? '상승장' : '하락장');
+      const shelter = cfg.below === 'def' && !above;
+      const Lw = cfg.below === 'one' && !above ? 1 : +cfg.L;
+      const T = A || 100;                                   // 금액 없으면 비율만
+      const S = A ? Math.min(cfg.stock || 0, A) : 0, I = T - S;
+      const dfn = shelter ? I : 0;
+      const two = shelter ? 0 : I * (Lw - 1), one = shelter ? 0 : I * (2 - Lw);
+      const segs = [['개별주', S, COL.stock], [ETF[m][0], one, COL.one], [ETF[m][1], two, COL.two],
+        ['미국 중기채', dfn / 2, COL.bond], ['미국 방어섹터', dfn / 2, COL.def]].filter((s) => s[1] > 0.0001);
+
+      const p = el('div', 'panel'); p.style.cssText = 'display:flex;flex-direction:column;gap:8px';
+      const h = el('div'); h.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+      const h2 = el('h2', '', m === 'KR' ? '한국' : '미국'); h2.style.margin = '0';
+      h.append(h2, el('span', 'chip ' + STG[st][1], `${STG[st][0]} ${st}`), el('span', 'muted', `${g.index || ETF[m][2]} 기준`));
+      p.append(h);
+      const bar = el('div', 'stack lab');
+      segs.forEach(([n, v, c]) => { const d = el('div', '', v / T >= 0.14 ? `${n} ${(100 * v / T).toFixed(0)}%` : ''); d.style.width = (100 * v / T) + '%'; d.style.background = c; d.title = n; bar.append(d); });
+      p.append(bar);
+      const lg = el('div', 'legend');
+      segs.forEach(([n, v, c]) => { const i = el('i'); i.style.background = c; lg.append(i, el('span', '', n), el('span', 'mono', (A ? `${f0(v)}원 · ` : '') + `${(100 * v / T).toFixed(0)}%`)); });
+      p.append(lg);
+      const todo = shelter || cfg.below === 'def' || st !== '하락장' ? TODO[st] : (cfg.below === 'one' ? '하락장: 레버리지만 1배로 (설정)' : '하락장이지만 설정대로 그대로 유지');
+      const td = el('p'); td.style.cssText = 'margin:0;font-size:14px'; td.append(el('b', '', '할 일 '), document.createTextNode(todo)); p.append(td);
+      const warn = [];
+      if (m === 'KR' && (pb.markets.US || {}).stage === '하락장' && st !== '하락장') warn.push('미국 하락장: 과거 80%는 한국도 하락장');
+      if (m === 'KR' && pb.even_year) warn.push('참고: 짝수해 1~9월 약세 구간');
+      if (!A) warn.push('계좌 탭에 금액을 넣으면 원 단위로 보입니다');
+      if (warn.length) p.append(el('p', 'note', warn.join(' · ')));
+
+      // 자세히 · 설정
+      const det = el('details'); det.append(el('summary', 'muted', '자세히 · 설정'));
+      const body = el('div'); body.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:8px';
+      if (g.actions && g.actions.length) { const ul = el('ul', 'rules'); ul.style.cssText = 'margin:0;padding-left:1.2em'; g.actions.forEach((a) => ul.append(el('li', '', a))); body.append(ul); }
+      if (st === '하락장' && pb.shelter_note) body.append(el('p', 'note', pb.shelter_note));
       const ctl = el('div', 'ctl');
       const lab1 = el('label', '', '지수 레버리지'); const sel = el('select');
       [1, 1.25, 1.5, 2].forEach((v) => { const o = el('option', '', v + '배'); o.value = v; if (+cfg.L === v) o.selected = true; sel.append(o); });
       lab1.append(sel);
       const lab2 = el('label', '', '지금 개별주 보유 금액 (원)'); const inp = el('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.value = cfg.stock ? f0(cfg.stock) : ''; inp.placeholder = '0'; lab2.append(inp);
       const lab3 = el('label', '', '지수가 200일선 아래면'); const cb = el('select');
-      [['def', '채권+방어섹터로 (하락장 대응)'], ['one', '1배로'], ['keep', '그대로']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; if (cfg.below === v) o.selected = true; cb.append(o); });
+      [['def', '미국채+방어섹터로 (추천)'], ['one', '1배로'], ['keep', '그대로']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; if (cfg.below === v) o.selected = true; cb.append(o); });
       lab3.append(cb);
       ctl.append(lab1, lab2, lab3);
       const save = () => { al[m] = { L: +sel.value, below: cb.value, stock: parseWon(inp.value) }; setAlloc(al); renderAlloc(); };
       sel.addEventListener('change', save); cb.addEventListener('change', save); inp.addEventListener('change', save);
-      p.append(ctl);
-      if (!A) { p.append(el('p', 'muted', '계좌 탭에 금액을 넣으면 배분이 계산됩니다.')); return p; }
-      const idx = (((DATA.regime[m] || {}).index) || {})[ETF[m][2]] || {};
-      const above = idx.above200 !== false;
-      const shelter = cfg.below === 'def' && !above;
-      const Lw = cfg.below === 'one' && !above ? 1 : +cfg.L;
-      const S = Math.min(cfg.stock || 0, A), I = A - S;
-      const dfn = shelter ? I : 0;
-      const two = shelter ? 0 : I * (Lw - 1), one = shelter ? 0 : I * (2 - Lw);
-      const expo = (S + one + 2 * two) / A;
-      const bar = el('div', 'stack');
-      [[S, COL.stock], [one, COL.one], [two, COL.two], [dfn / 2, COL.def], [dfn / 2, '#b3a8d9']].forEach(([v, c]) => { if (v > 0) { const d = el('div'); d.style.width = (100 * v / A) + '%'; d.style.background = c; bar.append(d); } });
-      p.append(bar);
-      const lg = el('div', 'legend');
-      const row = (c, name, v) => { const i = el('i'); i.style.background = c; lg.append(i, el('span', '', name), el('span', 'mono', `${f0(v)}원 · ${(100 * v / A).toFixed(0)}%`)); };
-      row(COL.stock, '개별주', S);
-      if (shelter) { row(COL.def, '미국 중기채 IEF', dfn / 2); row('#b3a8d9', '미국 방어섹터 XLP·XLU·XLV', dfn / 2); }
-      else { row(COL.one, ETF[m][0], one); row(COL.two, ETF[m][1], two); }
-      p.append(lg);
-      p.append(el('p', 'muted', `주식 시장 노출 ${(expo * 100).toFixed(0)}% · ${ETF[m][2]} ${above ? '200일선 위' : '200일선 아래'}` +
-        (shelter ? ' → 하락장 대응: 지수 대신 달러 방어 자산' : cfg.below === 'one' && !above && +cfg.L > 1 ? ' → 레버리지 해제(1배)' : '')));
-      // 신호
-      const sig = DATA.candidates.filter((r) => r.market === m && BUY.slice(0, 3).includes(r.action));
-      if (sig.length) {
-        const box = el('div'); box.append(el('b', '', '신호 체결 시 이동'));
-        let tot = 0;
-        sig.forEach((r) => {
-          const sz = sizing(r); if (!sz || !sz.shares) return;
-          tot += sz.amount;
-          box.append(el('p', 'note', `${r.action === '돌파 대기' ? '돌파하면' : '지금'} ${r.name}: 지수에서 ${f0(sz.amount)}원 매도 → ${f0(sz.shares)}주 매수 (진입 ${px(r.plan_entry, m === 'KR')}, 손절 ${px(r.stop, m === 'KR')})`));
-        });
-        if (tot) { box.append(el('p', 'muted', `모두 체결되면 개별주 ${f0(S + tot)}원 · 지수 ${f0(Math.max(I - tot, 0))}원. 지수는 위 레버리지 비율대로 줄입니다.`)); p.append(box); }
-      } else {
-        p.append(el('p', 'muted', shelter ? '지금은 매수 신호가 없어 개별주 외에는 방어 자산으로 둡니다.' : '지금은 매수 신호가 없어 전부 지수로 둡니다.'));
-      }
-      p.append(el('p', 'note', '청산(손절 또는 거래량 실린 50일선 이탈)하면 그 금액을 다시 지수로 돌립니다. ETF 이름은 예시입니다.'));
+      body.append(ctl);
+      const sig = A ? DATA.candidates.filter((r) => r.market === m && BUY.slice(0, 3).includes(r.action)) : [];
+      let tot = 0;
+      sig.forEach((r) => {
+        const sz = sizing(r); if (!sz || !sz.shares) return;
+        tot += sz.amount;
+        body.append(el('p', 'note', `${r.action === '돌파 대기' ? '돌파하면' : '지금'} ${r.name}: 지수에서 ${f0(sz.amount)}원 → ${f0(sz.shares)}주 (진입 ${px(r.plan_entry, m === 'KR')}, 손절 ${px(r.stop, m === 'KR')})`));
+      });
+      body.append(el('p', 'note', '신호가 나면 그 금액만큼 지수(하락장엔 방어 자산)에서 빼서 개별주를 사고, 청산하면 되돌립니다. 이름은 예시이며 국내 상장 ETF는 환노출형만.'));
+      det.append(body);
+      p.append(det);
       return p;
     }));
   }
 
   function render() {
     if (!DATA) return;
-    renderPlaybook();
     renderAlloc();
     const C = DATA.candidates;
     const buy = C.filter((r) => BUY.includes(r.action));
