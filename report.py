@@ -50,6 +50,47 @@ def chart_series(df, n=160):
             "s200": [None if np.isnan(x) else round(x, 2) for x in s200]}
 
 
+SEEN = Path(__file__).parent / "track" / "seen.json"
+SEEN_DAYS = 60
+SEEN_FIELDS = ["market", "symbol", "name", "sector", "rs", "state", "action", "grade", "pivot", "plan_entry", "stop",
+               "stop_pct", "target1", "rr", "rr_now", "conf", "fv", "fv_label"]
+
+
+def _plain(o):
+    return json.loads(json.dumps(o, default=lambda x: x.item() if hasattr(x, "item") else str(x)))
+
+
+def remember_and_dropped(out, prices, today):
+    """카드로 보였던 종목을 60일간 기억(track/seen.json). 오늘 후보에서 빠진 종목은 오늘 가격·차트로 갱신해 돌려준다.
+    사이트는 즐겨찾기(★)한 종목만 이 목록에서 꺼내 보여 준다."""
+    seen = json.loads(SEEN.read_text(encoding="utf-8")) if SEEN.exists() else {}
+    now = set()
+    for rec in out:
+        k = f"{rec['market']}:{rec['symbol']}"
+        now.add(k)
+        if rec["action"] != "손익비 부족":
+            seen[k] = {"last": today, "row": _plain({f: rec.get(f) for f in SEEN_FIELDS})}
+    cut = (dt.date.fromisoformat(today) - dt.timedelta(days=SEEN_DAYS)).isoformat()
+    seen = {k: v for k, v in seen.items() if v["last"] >= cut}
+    SEEN.parent.mkdir(exist_ok=True)
+    SEEN.write_text(json.dumps(seen, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    dropped = []
+    for k, v in seen.items():
+        if k in now:
+            continue
+        row = dict(v["row"])
+        row["prev_action"], row["last_seen"], row["action"] = row.get("action"), v["last"], "후보 제외"
+        p = prices.get(row["symbol"])
+        if p is not None and len(p) >= 50:
+            row["close"] = float(p["Close"].iloc[-1])
+            row["sma50_now"] = float(p["Close"].rolling(50).mean().iloc[-1])
+            row["chart"] = chart_series(p)
+            row["fresh"] = True
+        dropped.append(row)
+    print("즐겨찾기용 최근 후보(오늘 제외):", len(dropped))
+    return dropped
+
+
 def main():
     today = dt.date.today().isoformat()
     fx = D.usdkrw()
@@ -128,10 +169,11 @@ def main():
     order = {"매수 검토": 0, "매수 검토(거래량 확인)": 1, "돌파 대기": 2, "지수 약세 보류": 3, "관찰": 4,
              "수축 미완성": 5, "베이스 미완성": 6, "손익비 부족": 7, "추격 금지": 8}
     out.sort(key=lambda x: (order.get(x["action"], 9), -(x["conf"] or 0)))
+    dropped = remember_and_dropped(out, prices, today)
     payload = {"date": today, "fx": fx, "regime": regimes, "sectors": sectors,
                "account": {"KR": C.ACCOUNT_KRW_SLEEVE, "US": C.ACCOUNT_USD_SLEEVE_KRW},
                "rules": {"min_rr": C.MIN_RR, "max_stop": C.MAX_STOP_PCT, "risk": C.CONFIDENCE_RISK},
-               "candidates": out}
+               "candidates": out, "dropped": dropped}
     (RES / "latest.json").write_text(json.dumps(payload, ensure_ascii=False, default=str), encoding="utf-8")
     cols = ["market", "symbol", "name", "state", "action", "rr", "conf", "risk_pct", "close", "fv", "fv_label", "fv_note"]
     print(pd.DataFrame(out)[cols].to_string())

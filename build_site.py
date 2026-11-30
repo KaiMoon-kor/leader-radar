@@ -42,6 +42,12 @@ def main():
                   "kr_risk_mult": C.KR_RISK_MULT_BELOW_200},
         "candidates": rows,
     }
+    # 오늘 후보에서 빠진 최근 60일 후보: 별도 파일 (즐겨찾기 종목이 빠졌을 때만 폰이 내려받음)
+    dropped = [{**{k: r(c.get(k)) for k in KEEP if k in c},
+                **{k: c.get(k) for k in ("prev_action", "last_seen", "fresh", "chart")}}
+               for c in p.get("dropped", [])]
+    (OUT / "dropped.json").write_text(json.dumps(dropped, ensure_ascii=False, separators=(",", ":"), default=str),
+                                      encoding="utf-8")
     import playbook as PB
     st = PB.stages(reg)
     out["playbook"] = {"shelter": PB.SHELTER, "shelter_note": PB.SHELTER_NOTE, "even_year": PB.even_year_caution(),
