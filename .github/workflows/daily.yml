@@ -12,6 +12,10 @@ on:
         description: "KR(국장 마감) / US(미장 마감) / 비우면 시각으로 판단"
         required: false
         default: ""
+      notify:
+        description: "텔레그램 보내기 (no 면 사이트만 갱신)"
+        required: false
+        default: "yes"
 
 permissions:
   contents: write
@@ -73,6 +77,7 @@ jobs:
       - name: 공개용 데이터
         run: python build_site.py
       - name: 텔레그램 알림 (시크릿 등록 시)
+        if: inputs.notify != 'no'
         continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
