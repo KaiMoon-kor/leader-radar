@@ -152,7 +152,7 @@ footer { color: var(--muted); font-size: 13px; }
     <ol class="steps">
       <li><div><h3>주소를 열고 홈 화면에 추가</h3><p class="muted">아이폰은 사파리 공유 버튼 → '홈 화면에 추가', 안드로이드는 크롬 메뉴(⋮) → '홈 화면에 추가'. 앱처럼 아이콘이 생깁니다.</p></div></li>
       <li><div><h3>계좌 탭에 투자금 입력</h3><p class="muted">한국 주식용, 미국 주식용(원화로 환산한 금액)을 따로 넣습니다. 금액은 내 폰 브라우저에만 저장되고 어디에도 전송되지 않습니다.</p></div></li>
-      <li><div><h3>배분 탭에서 지수 비율 고르기</h3><p class="muted">평소에는 지수 ETF를 들고 있다가 신호가 날 때만 개별주로 옮기는 방식입니다. 지수 부분의 레버리지(1배~2배)를 직접 고릅니다.</p></div></li>
+      <li><div><h3>포트폴리오 탭에서 지수 비율 고르기</h3><p class="muted">평소에는 지수 ETF를 들고 있다가 신호가 날 때만 개별주로 옮기는 방식입니다. 지수 부분의 레버리지(1배~2배)를 직접 고릅니다.</p></div></li>
     </ol>
   </section>
 
@@ -212,9 +212,9 @@ footer { color: var(--muted); font-size: 13px; }
 
   <section>
     <h2>지수를 기본으로, 신호가 날 때만 개별주</h2>
-    <p>배분 탭은 계좌를 세 칸으로 나눠 보여 줍니다. 신호가 나오면 지수에서 그 금액만큼 빼서 개별주를 사고, 팔면 다시 지수로 돌아갑니다.</p>
+    <p>포트폴리오 탭은 지금 국면에 맞는 추천 비중을 막대로 보여 줍니다. 계좌 탭에 보유 종목을 종류별(개별주·지수·채권·방어섹터 등)로 적으면 지금 비중과 나란히 비교하고, 칸마다 얼마를 사고팔지 알려 줍니다. 신호가 나오면 지수에서 그 금액만큼 빼서 개별주를 사고, 팔면 다시 지수로 돌아갑니다.</p>
     <figure class="card">
-      <div class="stack" aria-label="배분 예시 막대: 개별주 15%, 지수 1배 42%, 지수 2배 43%">
+      <div class="stack" aria-label="포트폴리오 예시 막대: 개별주 15%, 지수 1배 42%, 지수 2배 43%">
         <div style="width:15%;background:var(--accent)">개별주</div>
         <div style="width:42%;background:var(--idx)">지수 1배</div>
         <div style="width:43%;background:var(--warn)">지수 2배</div>
@@ -237,7 +237,7 @@ footer { color: var(--muted); font-size: 13px; }
 
   <section>
     <h2>하락장이 오면</h2>
-    <p>배분 탭 맨 위에 지금 국면이 나오고, 국면이 바뀌면 텔레그램으로 알려 줍니다.</p>
+    <p>포트폴리오 탭 카드마다 지금 국면이 나오고, 국면이 바뀌면 텔레그램으로 알려 줍니다.</p>
     <div class="tw card">
       <table>
         <thead><tr><th>국면 (지수 기준)</th><th>할 일</th></tr></thead>

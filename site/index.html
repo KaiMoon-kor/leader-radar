@@ -46,8 +46,8 @@ h1 { font-size: 22px; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
 .lede { margin: 6px 0 0; font-size: 14px; }
 nav.tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 8px; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 10; }
-.seg { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--soft); border-radius: 10px; padding: 3px; gap: 3px; }
-.seg button { border: 0; background: transparent; color: var(--muted); font: 500 13px var(--sans); padding: 8px 4px; border-radius: 8px; cursor: pointer; }
+.seg { display: grid; grid-template-columns: 1fr 1.45fr 1fr 1.25fr 1fr; background: var(--soft); border-radius: 10px; padding: 3px; gap: 3px; }
+.seg button { border: 0; background: transparent; color: var(--muted); font: 500 13px var(--sans); padding: 8px 2px; white-space: nowrap; letter-spacing: -0.02em; border-radius: 8px; cursor: pointer; }
 .seg button[aria-selected="true"] { background: var(--panel); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 .seg button:focus-visible, .card summary:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 section.view { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
@@ -99,6 +99,12 @@ input[type=text] { font: 16px var(--mono); padding: 10px 12px; border: 1px solid
 .stack.lab { height: 30px; }
 .stack.lab > div { color: #fff; font-size: 11.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
 details.panel > summary { cursor: pointer; }
+.hlist { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.hrow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; position: relative; }
+.hrow .h-n { grid-column: 1 / -1; width: calc(100% - 36px); }
+.hrow input, .hrow select { min-width: 0; width: 100%; }
+.hdel { position: absolute; top: 12px; right: 8px; width: 28px; height: 28px; border: 0; border-radius: 6px; background: var(--soft); color: var(--muted); cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--accent); border: 1px dashed var(--accent); }
 .legend { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; font-size: 13px; align-items: center; }
 .legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
 .ctl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: end; }
@@ -119,7 +125,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
   <nav class="tabs" aria-label="화면">
     <div class="seg" role="tablist">
       <button role="tab" id="t-picks" aria-selected="true" aria-controls="v-picks">후보</button>
-      <button role="tab" id="t-alloc" aria-selected="false" aria-controls="v-alloc">배분</button>
+      <button role="tab" id="t-alloc" aria-selected="false" aria-controls="v-alloc">포트폴리오</button>
       <button role="tab" id="t-market" aria-selected="false" aria-controls="v-market">시장</button>
       <button role="tab" id="t-rules" aria-selected="false" aria-controls="v-rules">규칙·검증</button>
       <button role="tab" id="t-account" aria-selected="false" aria-controls="v-account">계좌</button>
@@ -154,7 +160,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
   </section>
 
   <section class="view" id="v-alloc" role="tabpanel" aria-labelledby="t-alloc" hidden>
-    <p class="muted">지금 국면에 맞춘 추천 포트폴리오입니다. 레버리지·보유 금액은 각 카드의 '자세히 · 설정'에서 바꿉니다.</p>
+    <p class="muted">지금 국면에 맞춘 추천 포트폴리오입니다. 계좌 탭에 보유 종목을 적으면 지금 비중과 비교해 칸마다 사고팔 금액이 나옵니다. 레버리지는 '자세히 · 설정'에서.</p>
     <div id="alloc-cards" style="display:flex;flex-direction:column;gap:12px"></div>
     <details class="panel" id="pb"><summary><b>하락장 대응 원칙 · 근거</b></summary>
         <ul class="rules" style="margin:8px 0 0;padding-left:1.2em">
@@ -349,6 +355,14 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
       <button class="btn" id="acc-save" type="button">저장</button>
       <p class="muted" id="acc-msg" style="margin:0"></p>
     </div>
+    <div class="panel" style="display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0">보유 종목</h2>
+      <p class="muted" style="margin:0">종류별로 나눠 적으면 포트폴리오 탭에서 지금 비중과 추천 비중을 비교해 줍니다. 금액은 원화 평가금액. 이 폰에만 저장됩니다.</p>
+      <div id="hold-KR"></div>
+      <div id="hold-US"></div>
+      <button class="btn" id="hold-save" type="button">보유 종목 저장</button>
+      <p class="muted" id="hold-msg" style="margin:0"></p>
+    </div>
     <div class="panel">
       <h2 style="margin-top:0">홈 화면에 추가</h2>
       <p class="muted" style="margin:0">아이폰: 사파리 공유 버튼 → 홈 화면에 추가. 안드로이드: 크롬 메뉴(⋮) → 홈 화면에 추가 또는 앱 설치.</p>
@@ -396,6 +410,49 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     $('acc-save').addEventListener('click', () => {
       const ok = setAcct({ KR: parseWon($('acc-kr').value), US: parseWon($('acc-us').value) });
       $('acc-msg').textContent = ok ? '저장했습니다. 후보 탭에 수량이 표시됩니다.' : '이 브라우저는 저장을 막고 있어 이번 화면에서만 적용됩니다.';
+      render();
+    });
+  }
+  // 보유 종목 (종류별, localStorage 'lr-holdings' = {KR:[{n,c,v}], US:[...]})
+  const CAT = [['stock', '개별주'], ['idx1', '지수 1배'], ['idx2', '지수 레버리지(2배)'], ['bond', '채권'], ['def', '방어섹터'], ['gold', '금'], ['cash', '현금·기타']];
+  const CATN = Object.fromEntries(CAT);
+  function getHold() { if (window.__hold) return window.__hold; try { return JSON.parse(localStorage.getItem('lr-holdings') || '{}'); } catch (e) { return {}; } }
+  function setHold(h) { try { localStorage.setItem('lr-holdings', JSON.stringify(h)); return true; } catch (e) { return false; } }
+  const holdSum = (rows) => (rows || []).reduce((s, r) => s + (r.v || 0), 0);
+  function holdRow(r) {
+    const row = el('div', 'hrow');
+    const n = el('input'); n.type = 'text'; n.placeholder = '이름 (예: IEF, 삼성전자)'; n.value = r.n || ''; n.className = 'h-n';
+    const c = el('select'); c.className = 'h-c';
+    CAT.forEach(([k, t]) => { const o = el('option', '', t); o.value = k; if ((r.c || 'stock') === k) o.selected = true; c.append(o); });
+    const v = el('input'); v.type = 'text'; v.inputMode = 'numeric'; v.placeholder = '금액(원)'; v.value = r.v ? f0(r.v) : ''; v.className = 'h-v';
+    v.addEventListener('blur', () => { const x = parseWon(v.value); v.value = x ? f0(x) : ''; });
+    const del = el('button', 'hdel', '✕'); del.type = 'button'; del.setAttribute('aria-label', '삭제');
+    del.addEventListener('click', () => row.remove());
+    row.append(n, c, v, del);
+    return row;
+  }
+  function initHold() {
+    const h = getHold();
+    ['KR', 'US'].forEach((m) => {
+      const box = $('hold-' + m); box.replaceChildren();
+      box.append(el('b', '', m === 'KR' ? '한국 계좌' : '미국 계좌'));
+      const list = el('div', 'hlist'); list.id = 'hl-' + m;
+      (h[m] && h[m].length ? h[m] : [{}]).forEach((r) => list.append(holdRow(r)));
+      const add = el('button', 'btn ghost', '+ 종목 추가'); add.type = 'button';
+      add.addEventListener('click', () => list.append(holdRow({})));
+      box.append(list, add);
+    });
+    $('hold-save').addEventListener('click', () => {
+      const h2 = {};
+      ['KR', 'US'].forEach((m) => {
+        h2[m] = [...$('hl-' + m).querySelectorAll('.hrow')].map((row) => ({
+          n: row.querySelector('.h-n').value.trim(), c: row.querySelector('.h-c').value, v: parseWon(row.querySelector('.h-v').value),
+        })).filter((r) => r.v > 0);
+      });
+      const ok = setHold(h2);
+      $('hold-msg').textContent = (ok ? '저장했습니다. ' : '저장이 막혀 이번 화면에서만 적용됩니다. ') +
+        `한국 ${f0(holdSum(h2.KR))}원 · 미국 ${f0(holdSum(h2.US))}원. 포트폴리오 탭에서 비교해 보세요.`;
+      window.__hold = h2;
       render();
     });
   }
@@ -504,9 +561,9 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     return d;
   }
 
-  // 배분: 국면별 추천 포트폴리오 (지수 기본 + 신호 시 개별주, 하락장엔 달러 방어 자산)
+  // 포트폴리오: 국면별 추천 vs 지금 보유 (지수 기본 + 신호 시 개별주, 하락장엔 달러 방어 자산)
   const ETF = { KR: ['코스피200 1배', '코스피200 2배', 'KOSPI'], US: ['S&P500 1배', 'S&P500 2배', 'SPY'] };
-  const COL = { stock: 'var(--accent)', one: '#5f7d95', two: '#c9822b', bond: '#5b4f9c', def: '#8c7fc4' };
+  const COL = { stock: 'var(--accent)', idx1: '#5f7d95', idx2: '#c9822b', bond: '#5b4f9c', def: '#8c7fc4', gold: '#b8962e', cash: '#9aa5ae' };
   const STG = { '상승장': ['🟢', 'ok'], '조정': ['🟡', 'warn'], '하락장': ['🔴', 'bad'] };
   const TODO = {
     '상승장': '정한 비율 유지 · 신호 나면 지수에서 빼서 개별주',
@@ -515,43 +572,60 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
   };
   function getAlloc() { try { return JSON.parse(localStorage.getItem('lr-alloc') || '{}'); } catch (e) { return {}; } }
   function setAlloc(a) { try { localStorage.setItem('lr-alloc', JSON.stringify(a)); } catch (e) {} }
+  function stackBar(mix, T) {
+    const bar = el('div', 'stack lab');
+    CAT.forEach(([k, n]) => { const v = mix[k] || 0; if (v / T < 0.0005) return;
+      const d = el('div', '', v / T >= (n.length > 4 ? 0.2 : 0.14) ? `${n.replace('(2배)', '')} ${(100 * v / T).toFixed(0)}%` : ''); d.style.width = (100 * v / T) + '%'; d.style.background = COL[k]; d.title = n; bar.append(d); });
+    return bar;
+  }
   function renderAlloc() {
-    const acct = getAcct(), al = getAlloc(), pb = DATA.playbook || { markets: {} };
+    const acct = getAcct(), al = getAlloc(), hold = getHold(), pb = DATA.playbook || { markets: {} };
     $('alloc-cards').replaceChildren(...['KR', 'US'].map((m) => {
       const saved = al[m];
       const cfg = Object.assign({ L: 1, stock: 0 }, saved || {});
       if (!cfg.below) cfg.below = saved ? (cfg.cond ? 'one' : 'keep') : 'def';
-      const A = acct[m] || 0;
+      const H = hold[m] || [], HS = holdSum(H);
+      const cur = {}; H.forEach((r) => { cur[r.c] = (cur[r.c] || 0) + r.v; });
+      const A = HS || acct[m] || 0;                         // 보유 종목 합계 우선, 없으면 계좌 금액
       const g = pb.markets[m] || {};
       const idx = (((DATA.regime[m] || {}).index) || {})[ETF[m][2]] || {};
       const above = idx.above200 !== false;
       const st = g.stage || (above ? '상승장' : '하락장');
       const shelter = cfg.below === 'def' && !above;
       const Lw = cfg.below === 'one' && !above ? 1 : +cfg.L;
-      const T = A || 100;                                   // 금액 없으면 비율만
-      const S = A ? Math.min(cfg.stock || 0, A) : 0, I = T - S;
-      const dfn = shelter ? I : 0;
-      const two = shelter ? 0 : I * (Lw - 1), one = shelter ? 0 : I * (2 - Lw);
-      const segs = [['개별주', S, COL.stock], [ETF[m][0], one, COL.one], [ETF[m][1], two, COL.two],
-        ['미국 중기채', dfn / 2, COL.bond], ['미국 방어섹터', dfn / 2, COL.def]].filter((s) => s[1] > 0.0001);
+      const T = A || 100;
+      const S = A ? Math.min(HS ? (cur.stock || 0) : (cfg.stock || 0), A) : 0, I = T - S;
+      const rec = { stock: S };
+      if (shelter) { rec.bond = I / 2; rec.def = I / 2; } else { rec.idx1 = I * (2 - Lw); rec.idx2 = I * (Lw - 1); }
 
       const p = el('div', 'panel'); p.style.cssText = 'display:flex;flex-direction:column;gap:8px';
       const h = el('div'); h.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap';
       const h2 = el('h2', '', m === 'KR' ? '한국' : '미국'); h2.style.margin = '0';
       h.append(h2, el('span', 'chip ' + STG[st][1], `${STG[st][0]} ${st}`), el('span', 'muted', `${g.index || ETF[m][2]} 기준`));
       p.append(h);
-      const bar = el('div', 'stack lab');
-      segs.forEach(([n, v, c]) => { const d = el('div', '', v / T >= 0.14 ? `${n} ${(100 * v / T).toFixed(0)}%` : ''); d.style.width = (100 * v / T) + '%'; d.style.background = c; d.title = n; bar.append(d); });
-      p.append(bar);
+      if (HS) { p.append(el('span', 'muted', '지금 보유')); p.append(stackBar(cur, T)); p.append(el('span', 'muted', '추천')); }
+      p.append(stackBar(rec, T));
+      // 범례 또는 조정 목록
       const lg = el('div', 'legend');
-      segs.forEach(([n, v, c]) => { const i = el('i'); i.style.background = c; lg.append(i, el('span', '', n), el('span', 'mono', (A ? `${f0(v)}원 · ` : '') + `${(100 * v / T).toFixed(0)}%`)); });
+      CAT.forEach(([k, n]) => {
+        const r = rec[k] || 0, c = cur[k] || 0;
+        if (r / T < 0.0005 && !(HS && c > 0)) return;
+        const i = el('i'); i.style.background = COL[k];
+        let txt;
+        if (HS) { const d = r - c; txt = Math.abs(d) < T * 0.01 ? '유지' : (d > 0 ? '+' : '−') + f0(Math.abs(d)) + '원'; }
+        else txt = (A ? `${f0(r)}원 · ` : '') + `${(100 * r / T).toFixed(0)}%`;
+        const s = el('span', 'mono', txt);
+        if (HS && txt !== '유지') s.style.color = txt.startsWith('+') ? 'var(--up)' : 'var(--down)';
+        lg.append(i, el('span', '', HS ? `${n} ${(100 * c / T).toFixed(0)}→${(100 * r / T).toFixed(0)}%` : n), s);
+      });
       p.append(lg);
       const todo = shelter || cfg.below === 'def' || st !== '하락장' ? TODO[st] : (cfg.below === 'one' ? '하락장: 레버리지만 1배로 (설정)' : '하락장이지만 설정대로 그대로 유지');
       const td = el('p'); td.style.cssText = 'margin:0;font-size:14px'; td.append(el('b', '', '할 일 '), document.createTextNode(todo)); p.append(td);
       const warn = [];
       if (m === 'KR' && (pb.markets.US || {}).stage === '하락장' && st !== '하락장') warn.push('미국 하락장: 과거 80%는 한국도 하락장');
       if (m === 'KR' && pb.even_year) warn.push('참고: 짝수해 1~9월 약세 구간');
-      if (!A) warn.push('계좌 탭에 금액을 넣으면 원 단위로 보입니다');
+      if (HS && (cur.gold || cur.cash)) warn.push('금·현금은 추천에 없어 다른 칸으로 옮기는 것으로 계산');
+      if (!A) warn.push('계좌 탭에 보유 종목이나 금액을 넣으면 원 단위로 보입니다');
       if (warn.length) p.append(el('p', 'note', warn.join(' · ')));
 
       // 자세히 · 설정
@@ -559,26 +633,26 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
       const body = el('div'); body.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:8px';
       if (g.actions && g.actions.length) { const ul = el('ul', 'rules'); ul.style.cssText = 'margin:0;padding-left:1.2em'; g.actions.forEach((a) => ul.append(el('li', '', a))); body.append(ul); }
       if (st === '하락장' && pb.shelter_note) body.append(el('p', 'note', pb.shelter_note));
+      if (HS) body.append(el('p', 'note', '보유: ' + H.map((r) => `${r.n || CATN[r.c]} ${f0(r.v)}원`).join(' · ')));
       const ctl = el('div', 'ctl');
       const lab1 = el('label', '', '지수 레버리지'); const sel = el('select');
       [1, 1.25, 1.5, 2].forEach((v) => { const o = el('option', '', v + '배'); o.value = v; if (+cfg.L === v) o.selected = true; sel.append(o); });
       lab1.append(sel);
-      const lab2 = el('label', '', '지금 개별주 보유 금액 (원)'); const inp = el('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.value = cfg.stock ? f0(cfg.stock) : ''; inp.placeholder = '0'; lab2.append(inp);
       const lab3 = el('label', '', '지수가 200일선 아래면'); const cb = el('select');
       [['def', '미국채+방어섹터로 (추천)'], ['one', '1배로'], ['keep', '그대로']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; if (cfg.below === v) o.selected = true; cb.append(o); });
       lab3.append(cb);
-      ctl.append(lab1, lab2, lab3);
-      const save = () => { al[m] = { L: +sel.value, below: cb.value, stock: parseWon(inp.value) }; setAlloc(al); renderAlloc(); };
-      sel.addEventListener('change', save); cb.addEventListener('change', save); inp.addEventListener('change', save);
+      ctl.append(lab1, lab3);
+      let inp = null;
+      if (!HS) { const lab2 = el('label', '', '지금 개별주 보유 금액 (원)'); inp = el('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.value = cfg.stock ? f0(cfg.stock) : ''; inp.placeholder = '0'; lab2.append(inp); ctl.append(lab2); }
+      const save = () => { al[m] = { L: +sel.value, below: cb.value, stock: inp ? parseWon(inp.value) : cfg.stock }; setAlloc(al); renderAlloc(); };
+      sel.addEventListener('change', save); cb.addEventListener('change', save); if (inp) inp.addEventListener('change', save);
       body.append(ctl);
       const sig = A ? DATA.candidates.filter((r) => r.market === m && BUY.slice(0, 3).includes(r.action)) : [];
-      let tot = 0;
       sig.forEach((r) => {
         const sz = sizing(r); if (!sz || !sz.shares) return;
-        tot += sz.amount;
         body.append(el('p', 'note', `${r.action === '돌파 대기' ? '돌파하면' : '지금'} ${r.name}: 지수에서 ${f0(sz.amount)}원 → ${f0(sz.shares)}주 (진입 ${px(r.plan_entry, m === 'KR')}, 손절 ${px(r.stop, m === 'KR')})`));
       });
-      body.append(el('p', 'note', '신호가 나면 그 금액만큼 지수(하락장엔 방어 자산)에서 빼서 개별주를 사고, 청산하면 되돌립니다. 이름은 예시이며 국내 상장 ETF는 환노출형만.'));
+      body.append(el('p', 'note', '개별주는 지금 보유 금액 그대로 두고 나머지를 추천 비율로 나눕니다. 신호가 나면 그 금액만큼 지수(하락장엔 방어 자산)에서 빼서 사고, 청산하면 되돌립니다. 이름은 예시이며 국내 상장 ETF는 환노출형만.'));
       det.append(body);
       p.append(det);
       return p;
@@ -645,6 +719,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
   }
 
   initAcct();
+  initHold();
   show(location.hash.slice(1) || 'picks');
   fetch('data/latest.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then((d) => { DATA = d; renderStatic(); render(); })
