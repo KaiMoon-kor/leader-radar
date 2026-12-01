@@ -32,12 +32,39 @@ def exit_sim(a, j, p, s, rule):
     return c[k], k
 
 
+def select_feats(a, i, idxc):
+    """후보 중 고르기용 지표 (bt_select.py). 모두 신호일 i 종가까지의 정보만 사용."""
+    c, h, v = a["c"], a["h"], a["v"]
+    lr = np.diff(np.log(c[i - 252:i + 1]))                 # 최근 252일 일간 로그수익
+    f = {"hi52p": c[i] / h[i - 251:i + 1].max(),             # George-Hwang 52주 고가 근접도
+         "max21": float(np.max(np.exp(lr[-21:]) - 1)),       # Bali 등 MAX (최근 한 달 최대 일간 상승)
+         "atrp": a["atrp"][i],                               # 변동성 (ADR 비슷)
+         "ret21": c[i] / c[i - 21] - 1,                      # 단기 반전
+         "vol_yr": v[i - 49:i + 1].mean() / max(v[i - 251:i + 1].mean(), 1e-9)}  # Lee-Swaminathan 거래량
+    form = lr[:-21]                                          # 12-1개월 형성 구간
+    ret = np.exp(form.sum()) - 1
+    f["fip"] = float(np.sign(ret) * ((form < 0).mean() - (form > 0).mean()))   # Da 등 정보 불연속성 (작을수록 꾸준)
+    y = np.log(c[i - 125:i + 1])
+    t = np.arange(126)
+    f["r2_126"] = float(np.corrcoef(t, y)[0, 1] ** 2)       # 추세 매끄러움 (Clenow)
+    ic = idxc[i - 252:i + 1] if idxc is not None else None
+    if ic is not None and np.isfinite(ic).all():
+        m = np.diff(np.log(ic))
+        b = np.cov(lr, m)[0, 1] / np.var(m, ddof=1)
+        res = lr - lr.mean() - b * (m - m.mean())
+        f["resid_mom"] = float(res[:-21].sum() / (res[:-21].std() * np.sqrt(len(res) - 21)))  # Blitz 잔차 모멘텀
+        rl = c[i - 251:i + 1] / idxc[i - 251:i + 1]
+        f["rsl_p"] = float(rl[-1] / rl.max())                # RS선 52주 고점 근접 (1 = RS선 신고가)
+    return f
+
+
 def run_stock(args):
     import analysis as A
-    sym, mkt, df, rs, regime = args
+    sym, mkt, df, rs, regime, idx_close = args
     x = indicators(df)
     a = {k: x[k].values for k in x.columns}
     dates = x.index
+    idxc = idx_close.reindex(dates).ffill().values
     n = len(x)
     wk = pd.Series(dates.isocalendar().week.values * 10000 + dates.year.values, index=dates)
     is_we = (wk != wk.shift(-1)).values
@@ -84,6 +111,7 @@ def run_stock(args):
             k0 -= 1
         vol_f["streak"] = i - k0 + 1
         vol_f["in60"] = sum(1 for k in range(i - 59, i + 1) if a["tt"][k] and rs.get(dates[k], 0) >= 80)
+        vol_f.update(select_feats(a, i, idxc))
         rec = {**vol_f, "contr2": tuple(b2["contractions"]) if b2 else (), "market": mkt, "sym": sym, "sig_date": dates[i], "entry_date": dates[j], "grade": A.grade(base),
                "rs": rsp, "dist": dist, "last_contr": base["contractions"][-1], "stop_pct": rr["stop_pct"],
                "rr_cap": rr["rr"], "rr_unc": (base["base_high"] - base["base_low"]) / (e - s),
@@ -129,7 +157,7 @@ def main():
         pct = raw.rank(axis=1, pct=True) * 100
         pct[cnt < 30] = np.nan
         del close, vol, dv, raw
-        jobs = [(s, mkt, df, pct[s].dropna().to_dict(), regime) for s, df in stocks.items()
+        jobs = [(s, mkt, df, pct[s].dropna().to_dict(), regime, c) for s, df in stocks.items()
                 if pct[s].max() >= 80]
         print(mkt, "종목", len(stocks), "RS80 경험", len(jobs), flush=True)
         with ProcessPoolExecutor(max_workers=8) as ex:
