@@ -46,8 +46,21 @@ def regime(idx: dict, prices: dict) -> dict:
 def screen(market: str) -> dict:
     if market == "kr":
         lst = D.kr_listing()
-        lst = lst[lst["Marcap"] >= C.KR_MIN_MCAP]
-        prices = D.kr_prices(lst["Code"].tolist())
+        mc = pd.to_numeric(lst["Marcap"], errors="coerce")
+        if mc.notna().mean() >= 0.5:
+            lst = lst[mc >= C.KR_MIN_MCAP]
+            prices = D.kr_prices(lst["Code"].tolist())
+        else:
+            # KRX 목록에 시세가 빈 날(종가 '-'): 전 종목 가격을 받고 시총 = 상장주식수 × 최근 종가로 계산
+            print("경고: KRX 목록 시가총액 없음 -> 상장주식수 × 종가로 계산")
+            prices = D.kr_prices(lst["Code"].tolist())
+            stocks = pd.to_numeric(lst.set_index("Code")["Stocks"], errors="coerce")
+            lst = lst.copy()
+            lst["Marcap"] = lst["Code"].map(lambda c: float(prices[c]["Close"].iloc[-1] * stocks.get(c, np.nan))
+                                            if c in prices else np.nan)
+            lst = lst[lst["Marcap"] >= C.KR_MIN_MCAP]
+            prices = {c: prices[c] for c in lst["Code"] if c in prices}
+            print("시총 필터 통과:", len(lst))
         idx = D.kr_index()
         meta = lst.set_index("Code")
         name = lambda s: meta.at[s, "Name"]
