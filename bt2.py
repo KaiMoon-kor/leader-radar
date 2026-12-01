@@ -78,6 +78,12 @@ def run_stock(args):
         up20 = np.diff(cc20) > 0
         vol_f["ud20"] = vv20[up20].sum() / vv20[~up20].sum() if vv20[~up20].sum() > 0 else np.nan
         vol_f["vmin10"] = vv[-10:].min() / vv.mean() if vv.mean() > 0 else np.nan          # 최근 10일 최저 거래량
+        # 후보 유지 기간: 추세 조건 + RS 80 을 연속으로 만족한 거래일 수, 최근 60일 중 만족 일수
+        k0 = i
+        while k0 - 1 >= 0 and a["tt"][k0 - 1] and rs.get(dates[k0 - 1], 0) >= 80:
+            k0 -= 1
+        vol_f["streak"] = i - k0 + 1
+        vol_f["in60"] = sum(1 for k in range(i - 59, i + 1) if a["tt"][k] and rs.get(dates[k], 0) >= 80)
         rec = {**vol_f, "contr2": tuple(b2["contractions"]) if b2 else (), "market": mkt, "sym": sym, "sig_date": dates[i], "entry_date": dates[j], "grade": A.grade(base),
                "rs": rsp, "dist": dist, "last_contr": base["contractions"][-1], "stop_pct": rr["stop_pct"],
                "rr_cap": rr["rr"], "rr_unc": (base["base_high"] - base["base_low"]) / (e - s),
