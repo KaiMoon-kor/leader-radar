@@ -182,7 +182,7 @@ def main():
                "candidates": out, "dropped": dropped}
     (RES / "latest.json").write_text(json.dumps(payload, ensure_ascii=False, default=str), encoding="utf-8")
     cols = ["market", "symbol", "name", "state", "action", "rr", "conf", "risk_pct", "close", "fv", "fv_label", "fv_note"]
-    print(pd.DataFrame(out)[cols].to_string())
+    print(pd.DataFrame(out).reindex(columns=cols).to_string())
 
 
 if __name__ == "__main__":
