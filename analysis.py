@@ -1,4 +1,6 @@
 """차트 분석: 추세 조건, 상대강도, 베이스/VCP, 돌파 상태, 손익비."""
+import json
+
 import numpy as np
 import pandas as pd
 
@@ -67,8 +69,11 @@ def zigzag(high: np.ndarray, low: np.ndarray, thr: float):
 def analyze_base(df: pd.DataFrame, lookback=130) -> dict | None:
     """가장 최근 베이스를 찾아 수축(contraction), 피벗, 손절 후보, 상태를 계산."""
     d = df.iloc[-lookback:]
-    return analyze_base_arr(d["High"].values, d["Low"].values, d["Close"].values,
-                            d["Volume"].values, atr_pct(df))
+    b = analyze_base_arr(d["High"].values, d["Low"].values, d["Close"].values,
+                         d["Volume"].values, atr_pct(df))
+    if b is not None:   # 차트 표시용: 베이스 고점부터의 지그재그 꼭짓점 [날짜(mm-dd), 가격, H/L]
+        b["base_pts"] = json.dumps([[d.index[i].strftime("%m-%d"), round(float(p), 2), t] for i, p, t in b.pop("_pts")])
+    return b
 
 
 def analyze_base_arr(h, l, c, v, atrp) -> dict | None:
@@ -136,6 +141,7 @@ def analyze_base_arr(h, l, c, v, atrp) -> dict | None:
         "tightening": bool(tightening), "is_vcp": bool(is_vcp), "dry_up": float(dry_up),
         "stop_low": float(stop_low), "state": state, "days_since_breakout": days_since,
         "breakout_vol": None if breakout_vol is None else float(breakout_vol),
+        "_pts": seq + ([tent] if tent[0] > seq[-1][0] else []),
     }
 
 

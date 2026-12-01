@@ -101,6 +101,12 @@ input[type=text] { font: 16px var(--mono); padding: 10px 12px; border: 1px solid
 details.panel > summary { cursor: pointer; }
 .star { flex: none; width: 30px; height: 30px; margin: -4px 0 0 -6px; border: 0; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; border-radius: 6px; }
 .star.on { color: #e0a800; }
+.mseg { display: flex; gap: 6px; margin: 0 0 14px; }
+.mseg button { flex: 1; min-height: 38px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--fg); font: 500 14px var(--sans); cursor: pointer; }
+.mseg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.mseg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chart .lg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.chart .lg i { display: inline-block; width: 14px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 2px solid; }
 .hlist { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
 .hrow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; position: relative; }
 .hrow .h-n { grid-column: 1 / -1; width: calc(100% - 36px); }
@@ -136,6 +142,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
 
   <section class="view" id="v-picks" role="tabpanel" aria-labelledby="t-picks">
     <p class="muted" id="acct-hint"></p>
+    <div class="mseg" id="mseg" role="group" aria-label="시장 선택"></div>
     <div id="fav-wrap" hidden>
       <h2 style="margin-top:0">★ 즐겨찾기</h2>
       <div id="fav" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px"></div>
@@ -150,7 +157,8 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
         <dt><span class="chip mute">관찰</span></dt><dd style="font-family:var(--sans)">모양이 아직 덜 만들어졌습니다. 지켜만 봅니다.</dd>
         <dt>진입 · 손절</dt><dd style="font-family:var(--sans)">살 가격과, 이 가격 아래로 내려가면 바로 파는 가격(진입가 대비 %).</dd>
         <dt>손익비</dt><dd style="font-family:var(--sans)">예상 수익 ÷ 예상 손실. 3 이상만 후보에 올립니다.</dd>
-        <dt>신뢰도</dt><dd style="font-family:var(--sans)">업종 분위기·실적·시장·수급 점수(100점). 높을수록 비중을 크게 잡습니다.</dd>
+        <dt>신뢰도</dt><dd style="font-family:var(--sans)">업종 강도·실적·시장·수급 점수(100점). 높을수록 비중을 크게 잡습니다.</dd>
+        <dt>차트</dt><dd style="font-family:var(--sans)">초록 점선 상자가 베이스, 주황 선이 수축(고점→저점)과 그 폭입니다. 거래량 칸의 점선은 50일 평균입니다.</dd>
         <dt>저평가 · 고평가</dt><dd style="font-family:var(--sans)">적정주가 대비 위치. 참고용이며 매수 판단에는 쓰지 않습니다.</dd>
       </dl>
       <p class="note"><a href="guide.html">사용법 전체 보기</a></p>
@@ -251,7 +259,9 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
         <li><b>한국 추가</b>: 마지막 수축 8% 이하만 매수.</li>
         <li><b>비중</b>: 신뢰도 80+ → 계좌의 2% 리스크, 60~79 → 1%, 40~59 → 0.5%, 40 미만 관망. 종목당 25% 이하.</li>
         <li><b>적정주가</b>: 적정 PER × 선행 EPS. 경기순환·금융주(한국 반도체 포함)는 적정 PBR × BPS. 그 밖의 업종에서 선행 적자이거나 선행 PER 100배 이상이면 산정하지 않음. 적정 멀티플은 한국은 자기 과거 3년 중앙값, 미국은 같은 업종 상위 8개 선행 멀티플 중앙값. 현재가 대비 +20% 이상 저평가, -20% 이하 고평가. 백테스트에서 효과가 확인되지 않아 매수 신호와 비중에는 반영하지 않는 참고 표시입니다.</li>
-        <li><b>신뢰도</b>: 섹터/테마 30 · 실적 30 · 시장 환경 20 · 개미 심리 20 (뉴스는 자동 갱신이 어려워 제외).</li>
+        <li><b>신뢰도</b>: 업종 강도 30 · 실적 30 · 시장 환경 20 · 개미 심리 20 (뉴스는 자동 갱신이 어려워 제외).</li>
+        <li><b>업종 강도 30</b> = 업종 순위 21 + 같은 업종 주도주 수 9. 업종 순위는 유동성 필터를 통과한 종목의 업종별 평균 RS를 줄 세운 백분위(100이 최강, 3종목 미만 업종은 0점). 주도주 수는 그 업종에서 RS 80 이상인 종목 수로 5개 이상이면 만점. 테마(AI·방산 등)는 따로 보지 않습니다.</li>
+        <li><b>베이스 · 수축</b>: 가격만으로 판정합니다(고점→저점 흔들림 폭). 거래량은 돌파일 거래량(50일 평균 1.5배 미만이면 '거래량 확인')과 50일선 청산에만 씁니다. 베이스 안 거래량 감소는 카드에 참고로만 표시합니다.</li>
       </ul>
     </div>
     <div class="panel">
@@ -383,7 +393,14 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
   const MID = ['수축 미완성', '베이스 미완성', '추격 금지'];
   const TRADE = ['매수 검토', '매수 검토(거래량 확인)', '돌파 대기'];
   const MAX = { sc_sector: 30, sc_earn: 30, sc_market: 20, sc_retail: 20 };
-  const LBL = { sc_sector: '섹터/테마', sc_earn: '실적', sc_market: '시장 환경', sc_retail: '개미 심리' };
+  const LBL = { sc_sector: '업종 강도', sc_earn: '실적', sc_market: '시장 환경', sc_retail: '개미 심리' };
+  // 업종 강도 30 = 업종 순위 21점 + 같은 업종 주도주 수 9점 (narrative.sector_score 와 같은 식)
+  function secNote(r) {
+    const rk = num(r.sector_rank), ld = num(r.sector_leaders) || 0;
+    const a = isNaN(rk) ? 0 : 21 * rk / 100, b = 9 * Math.min(ld / 5, 1);
+    return `'${r.sector || '—'}' 업종 순위 ${isNaN(rk) ? '없음(종목 3개 미만)' : rk.toFixed(0) + '/100'} → ${a.toFixed(1)}/21 · ` +
+      `같은 업종 RS 80+ 종목 ${ld}개 → ${b.toFixed(1)}/9 (5개 이상 만점)`;
+  }
   const NOTE = { sc_earn: 'earn_note', sc_retail: 'retail_note' };
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -474,8 +491,17 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
 
   // 차트
   function chart(box, r) {
-    const c = r.chart; const kr = r.market === 'KR';
+    let c = r.chart; const kr = r.market === 'KR';
     if (!c || !c.c || !window.d3) { box.append(el('p', 'empty', '차트 없음')); return; }
+    // 베이스가 있으면 베이스 시작 30일 전부터(최소 최근 90일) 확대해서 보여 줌
+    let pts = (r.base_pts || []).map(([dd, p, t]) => [c.d.lastIndexOf(dd), p, t]).filter((p) => p[0] >= 0);
+    if (pts.length >= 2) {
+      const s0 = Math.max(0, Math.min(pts[0][0] - 30, c.c.length - 90));
+      if (s0 > 0) {
+        const vfull = c.v; c = Object.fromEntries(Object.entries(c).map(([k, a]) => [k, a.slice(s0)]));
+        c.vfull = vfull; c.s0 = s0; pts = pts.map(([i, p, t]) => [i - s0, p, t]);
+      }
+    }
     const W = Math.max(300, box.clientWidth || 340), H = 260, volH = 40, m = { t: 8, r: 56, b: 18, l: 4 };
     const n = c.c.length;
     const x = d3.scaleBand().domain(d3.range(n)).range([m.l, W - m.r]).padding(0.2);
@@ -488,18 +514,51 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     const step = Math.ceil(n / 4);
     svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(d3.range(Math.ceil(step / 2), n - 5, step)).tickFormat((i) => c.d[i]).tickSize(0)).call((g) => g.select('.domain').remove());
     svg.append('g').selectAll('rect').data(c.v).join('rect').attr('x', (d, i) => x(i)).attr('width', x.bandwidth()).attr('y', (d) => yv(d)).attr('height', (d) => yv(0) - yv(d)).attr('fill', 'var(--line)');
+    // 거래량 50일 평균선 (베이스 안에서 거래량이 줄었는지 보는 기준)
+    const vf = c.vfull || c.v, o = c.s0 || 0;
+    const va = c.v.map((v, i) => i + o >= 49 ? [i, d3.mean(vf.slice(i + o - 49, i + o + 1))] : null).filter(Boolean);
+    svg.append('path').datum(va).attr('fill', 'none').attr('stroke', 'var(--muted)').attr('stroke-width', 1).attr('stroke-dasharray', '2 2')
+      .attr('d', d3.line().x((p) => x(p[0]) + x.bandwidth() / 2).y((p) => yv(p[1])));
+    // 베이스 영역 + 수축 지그재그 (서버가 준 꼭짓점 날짜를 차트 날짜에 맞춤)
+    const cx =(i) => x(i) + x.bandwidth() / 2;
+    if (pts.length >= 2) {
+      const i0 = pts[0][0], hi = pts[0][1], lo = d3.min(c.l.slice(i0));
+      svg.append('rect').attr('x', x(i0)).attr('width', x(n - 1) + x.bandwidth() - x(i0)).attr('y', y(hi)).attr('height', y(lo) - y(hi))
+        .attr('fill', 'var(--accent)').attr('fill-opacity', 0.07).attr('stroke', 'var(--accent)').attr('stroke-opacity', 0.45).attr('stroke-dasharray', '4 3');
+      svg.append('text').attr('x', x(i0) + 2).attr('y', Math.max(10, y(hi) - 4)).text(`베이스 ${n - i0}일 · 깊이 ${(100 * (hi - lo) / hi).toFixed(0)}%`).style('fill', 'var(--accent)').style('font-size', '10px');
+      svg.append('rect').attr('x', x(i0)).attr('width', x(n - 1) + x.bandwidth() - x(i0)).attr('y', H - m.b - volH).attr('height', volH).attr('fill', 'var(--accent)').attr('fill-opacity', 0.05);
+    }
     const up = (i) => c.c[i] >= c.o[i];
     const g = svg.append('g');
     g.selectAll('line').data(d3.range(n)).join('line').attr('x1', (i) => x(i) + x.bandwidth() / 2).attr('x2', (i) => x(i) + x.bandwidth() / 2).attr('y1', (i) => y(c.h[i])).attr('y2', (i) => y(c.l[i])).attr('stroke', (i) => up(i) ? 'var(--up)' : 'var(--down)');
     g.selectAll('rect').data(d3.range(n)).join('rect').attr('x', (i) => x(i)).attr('width', x.bandwidth()).attr('y', (i) => y(Math.max(c.o[i], c.c[i]))).attr('height', (i) => Math.max(1, Math.abs(y(c.o[i]) - y(c.c[i])))).attr('fill', (i) => up(i) ? 'var(--up)' : 'var(--down)');
     const line = (key, dash) => svg.append('path').datum(c[key].map((v, i) => [i, v]).filter((p) => p[1] !== null)).attr('fill', 'none').attr('stroke', 'var(--muted)').attr('stroke-width', 1.2).attr('stroke-dasharray', dash || null).attr('d', d3.line().x((p) => x(p[0]) + x.bandwidth() / 2).y((p) => y(p[1])));
     line('s50'); line('s200', '4 3');
+    if (pts.length >= 2) {
+      svg.append('path').datum(pts).attr('fill', 'none').attr('stroke', 'var(--warn)').attr('stroke-width', 1.6).attr('stroke-linejoin', 'round')
+        .attr('d', d3.line().x((p) => cx(p[0])).y((p) => y(p[1])));
+      let lx = -99, ly = -99;
+      pts.forEach((p, k) => {
+        if (p[2] !== 'L' || k === 0 || pts[k - 1][2] !== 'H') return;
+        const dep = (pts[k - 1][1] - p[1]) / pts[k - 1][1];
+        let ty = y(p[1]) + 12;
+        if (cx(p[0]) - lx < 26 && Math.abs(ty - ly) < 11) ty = ly + 11;   // 가까운 저점끼리 글자 겹침 방지
+        lx = cx(p[0]); ly = ty;
+        svg.append('text').attr('x', cx(p[0])).attr('y', ty).attr('text-anchor', 'middle').text(`-${(100 * dep).toFixed(0)}%`)
+          .style('fill', 'var(--warn)').style('font-size', '10px').style('font-weight', '700');
+      });
+    }
     [[num(r.plan_entry), '진입', 'var(--accent)'], [num(r.stop), '손절', 'var(--down)'], [num(r.target1), '목표', 'var(--up)']].forEach(([v, lab, col]) => {
       if (isNaN(v)) return;
       svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', col).attr('stroke-dasharray', lab === '목표' ? '3 3' : null);
       svg.append('text').attr('x', m.l + 2).attr('y', y(v) - 3).text(lab).style('fill', col);
     });
     const tip = el('div', 'tip'); tip.hidden = true; box.append(tip);
+    const lg = el('div', 'lg');
+    const li = (col, dash, t) => { const s = el('span'); const i = el('i'); i.style.borderColor = col; if (dash) i.style.borderTopStyle = 'dashed'; s.append(i, t); lg.append(s); };
+    if (pts.length >= 2) { li('var(--accent)', true, '베이스'); li('var(--warn)', false, '수축(고점→저점)'); }
+    li('var(--muted)', false, '50일선'); li('var(--muted)', true, '200일선 · 거래량 50일 평균');
+    box.append(lg);
     svg.append('rect').attr('x', m.l).attr('y', 0).attr('width', W - m.l - m.r).attr('height', H).attr('fill', 'transparent')
       .on('pointermove', (ev) => {
         const [mx] = d3.pointer(ev); const i = Math.max(0, Math.min(n - 1, Math.floor((mx - m.l) / x.step())));
@@ -582,7 +641,10 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
       } else if (r.fv_note) add('적정주가', r.fv_note);
       (r.dart || []).forEach((x) => add(`공시 ${x.tone}`, `${x.date} ${x.title}`));
       add('청산 기준', `50일선 ${px(r.sma50_now, kr)} 거래량 실린 종가 이탈 시`);
-      add('수축 패턴', (r.contractions || []).map((v) => v + '%').join(' → ') || '—');
+      add('수축 패턴', ((r.contractions || []).map((v) => '-' + v + '%').join(' → ') || '—') +
+        (isNaN(num(r.base_len)) ? '' : ` · 베이스 ${r.base_len}일, 깊이 ${pct(r.base_depth, 0)}`));
+      if (!isNaN(num(r.dry_up))) add('거래량', `${(r.state || '').startsWith('돌파') ? '돌파 직전' : '최근'} 10일이 50일 평균의 ${num(r.dry_up).toFixed(2)}배` +
+        (num(r.dry_up) < 0.8 ? ' · 마름' : '') + ' (참고용, 규칙에는 미반영)' + (isNaN(num(r.breakout_vol)) ? '' : ` · 돌파일 ${num(r.breakout_vol).toFixed(1)}배`));
       add('등급 · RS', `${r.grade || '—'} · ${isNaN(num(r.rs)) ? '—' : num(r.rs).toFixed(0)}`);
       if (sz) add('계획', `${f0(sz.shares)}주 · ${f0(sz.amount)}원 · 최대 손실 ${f0(sz.loss)}원 (리스크 ${pct(r.risk_pct)})`);
       else if (TRADE.includes(r.action) && num(r.risk_pct) > 0) add('리스크', `계좌의 ${pct(r.risk_pct)} (계좌 탭에 금액 입력 시 수량 계산)`);
@@ -595,6 +657,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
           const b = el('div', 'bar'); const t = el('div', 'track'); const f = el('div', 'fill'); f.style.width = (100 * num(r[k]) / MAX[k]) + '%'; f.style.opacity = '.7'; t.append(f);
           b.append(el('span', '', LBL[k]), t, el('span', 'mono', `${num(r[k]).toFixed(1)}/${MAX[k]}`)); bars.append(b);
           if (NOTE[k] && r[NOTE[k]]) bars.append(el('p', 'note', r[NOTE[k]]));
+          if (k === 'sc_sector') bars.append(el('p', 'note', secNote(r)));
         });
         if (num(r.sc_value)) bars.append(el('p', 'note', `밸류에이션 보정 ${num(r.sc_value) > 0 ? '+' : ''}${num(r.sc_value)}점 (${r.fv_label})`));
         body.append(bars);
@@ -711,10 +774,20 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
       DROPPED = [];
       fetch('data/dropped.json', { cache: 'no-cache' }).then((x) => x.ok ? x.json() : []).then((d) => { DROPPED = d || []; render(); }).catch(() => {});
     }
+    // 국장/미장 선택 (이 폰에 기억)
+    let mk = window.__mk || 'ALL'; if (!window.__mk) try { mk = localStorage.getItem('lr-mkt') || 'ALL'; } catch (e) {}
+    const inMk = (r) => mk === 'ALL' || r.market === mk;
+    const shownN = (m) => DATA.candidates.filter((r) => (m === 'ALL' || r.market === m) && r.action !== '손익비 부족').length;
+    $('mseg').replaceChildren(...[['ALL', '전체'], ['KR', '국장'], ['US', '미장']].map(([k, t]) => {
+      const b = el('button', '', `${t} ${shownN(k)}`); b.type = 'button'; b.setAttribute('aria-pressed', String(k === mk));
+      b.addEventListener('click', () => { window.__mk = k; try { localStorage.setItem('lr-mkt', k); } catch (e) {} render(); });
+      return b;
+    }));
+    const favs = fr.rows.filter(inMk);
     const favSet = new Set(fr.rows.map(favKey));
-    $('fav-wrap').hidden = !fr.rows.length;
-    $('fav').replaceChildren(...fr.rows.map((r) => card(r, false)));
-    const C = DATA.candidates.filter((r) => !favSet.has(favKey(r)));
+    $('fav-wrap').hidden = !favs.length;
+    $('fav').replaceChildren(...favs.map((r) => card(r, false)));
+    const C = DATA.candidates.filter((r) => !favSet.has(favKey(r)) && inMk(r));
     const buy = C.filter((r) => BUY.includes(r.action));
     const mid = C.filter((r) => MID.includes(r.action)).sort((a, b) => num(b.rs) - num(a.rs));
     const weak = C.filter((r) => r.action === '손익비 부족').sort((a, b) => num(b.rs) - num(a.rs));

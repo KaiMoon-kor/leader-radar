@@ -53,7 +53,8 @@ def chart_series(df, n=160):
 SEEN = Path(__file__).parent / "track" / "seen.json"
 SEEN_DAYS = 60
 SEEN_FIELDS = ["market", "symbol", "name", "sector", "rs", "state", "action", "grade", "pivot", "plan_entry", "stop",
-               "stop_pct", "target1", "rr", "rr_now", "conf", "fv", "fv_label"]
+               "stop_pct", "target1", "rr", "rr_now", "conf", "fv", "fv_label", "contractions", "base_depth",
+               "base_len", "dry_up", "base_pts", "sector_rank", "sector_leaders", "sc_sector"]
 
 
 def _plain(o):
@@ -164,6 +165,8 @@ def main():
         p = prices.get(r["symbol"])
         rec["sma50_now"] = float(p["Close"].rolling(50).mean().iloc[-1]) if p is not None and len(p) >= 50 else None
         rec["exit_rule"] = C.EXIT_RULE
+        bp = rec.get("base_pts")
+        rec["base_pts"] = json.loads(bp) if isinstance(bp, str) and bp.startswith("[") else None
         rec["chart"] = chart_series(prices[r["symbol"]]) if r["symbol"] in prices else None
         out.append(rec)
     order = {"매수 검토": 0, "매수 검토(거래량 확인)": 1, "돌파 대기": 2, "지수 약세 보류": 3, "관찰": 4,
