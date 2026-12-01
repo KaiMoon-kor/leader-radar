@@ -59,16 +59,28 @@ def kr_sectors():
     """WICS 업종 분류 {종목코드: 업종명} (wiseindex.com)."""
     import requests
 
+    import json
+    snap = Path(__file__).parent / "track" / "kr_sectors.json"   # 마지막 성공값 (커밋됨, 사이트 장애 대비)
+
+    def fallback(why):
+        print("WICS 업종 수신 실패:", why, "-> 저장된 이전 분류 사용")
+        return json.loads(snap.read_text(encoding="utf-8")) if snap.exists() else {}
+
     def load():
         H = {"User-Agent": "Mozilla/5.0"}
         day = None
         for back in range(1, 10):
             d = (dt.date.today() - dt.timedelta(days=back)).strftime("%Y%m%d")
-            r = requests.get(f"https://www.wiseindex.com/Index/GetIndexComponets?ceil_yn=0&dt={d}&sec_cd=G45",
-                             headers=H, timeout=20)
+            try:
+                r = requests.get(f"https://www.wiseindex.com/Index/GetIndexComponets?ceil_yn=0&dt={d}&sec_cd=G45",
+                                 headers=H, timeout=20)
+            except Exception as e:
+                return fallback(repr(e)[:100])
             if r.ok and r.json().get("list"):
                 day = d
                 break
+        if day is None:
+            return fallback("최근 9일 데이터 없음")
         out = {}
         for code in WICS_CODES:
             try:
@@ -79,6 +91,10 @@ def kr_sectors():
                     out[it["CMP_CD"]] = it["IDX_NM_KOR"].replace("WICS ", "")
             except Exception:
                 pass
+        if len(out) < 1000:
+            return fallback(f"분류 {len(out)}개뿐")
+        snap.parent.mkdir(exist_ok=True)
+        snap.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
         return out
     return _cached("kr_sectors", load)
 
