@@ -104,6 +104,8 @@ details.panel > summary { cursor: pointer; }
 .mseg { display: flex; gap: 6px; margin: 0 0 14px; }
 .mseg button { flex: 1; min-height: 38px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--fg); font: 500 14px var(--sans); cursor: pointer; }
 .mseg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.vfilt { display: flex; flex-direction: row; color: var(--fg); align-items: center; gap: 8px; min-height: 38px; margin: -6px 0 12px; font-size: 14px; cursor: pointer; }
+.vfilt input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
 .mseg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .chart .lg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--muted); margin-top: 2px; }
 .chart .lg i { display: inline-block; width: 14px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 2px solid; }
@@ -143,6 +145,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
   <section class="view" id="v-picks" role="tabpanel" aria-labelledby="t-picks">
     <p class="muted" id="acct-hint"></p>
     <div class="mseg" id="mseg" role="group" aria-label="시장 선택"></div>
+    <label class="vfilt"><input type="checkbox" id="vfilt"> 거래량 조용한 종목만 <span class="muted" id="vfilt-n"></span></label>
     <div id="fav-wrap" hidden>
       <h2 style="margin-top:0">★ 즐겨찾기</h2>
       <div id="fav" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px"></div>
@@ -262,6 +265,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
         <li><b>신뢰도</b>: 업종 강도 30 · 실적 30 · 시장 환경 20 · 개미 심리 20 (뉴스는 자동 갱신이 어려워 제외).</li>
         <li><b>업종 강도 30</b> = 업종 순위 21 + 같은 업종 주도주 수 9. 업종 순위는 유동성 필터를 통과한 종목의 업종별 평균 RS를 줄 세운 백분위(100이 최강, 3종목 미만 업종은 0점). 주도주 수는 그 업종에서 RS 80 이상인 종목 수로 5개 이상이면 만점. 테마(AI·방산 등)는 따로 보지 않습니다.</li>
         <li><b>베이스 · 수축</b>: 가격만으로 판정합니다(고점→저점 흔들림 폭). 거래량은 돌파일 거래량(50일 평균 1.5배 미만이면 '거래량 확인')과 50일선 청산에만 씁니다. 베이스 안 거래량 감소는 카드에 참고로만 표시합니다.</li>
+        <li><b>거래량 필터 (목록 표시용, 끌 수 있음)</b>: 최근 5일(돌파했으면 돌파 직전 5일) 평균 거래량이 50일 평균 이상인 종목은 후보 목록에서 숨깁니다. 2005년~ 미장 백테스트에서 거래가 약 40% 줄고 거래당 평균 R이 학습 +0.38→+0.43, 검증 +0.26→+0.45, 2025~ −0.04→+0.01로 세 구간 모두 나았습니다(차이는 오차 범위 안). 국장은 표본이 적어 미검증입니다. 매수 규칙(v4)과 실전 기록에는 반영하지 않습니다.</li>
       </ul>
     </div>
     <div class="panel">
@@ -644,7 +648,8 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
       add('수축 패턴', ((r.contractions || []).map((v) => '-' + v + '%').join(' → ') || '—') +
         (isNaN(num(r.base_len)) ? '' : ` · 베이스 ${r.base_len}일, 깊이 ${pct(r.base_depth, 0)}`));
       if (!isNaN(num(r.dry_up))) add('거래량', `${(r.state || '').startsWith('돌파') ? '돌파 직전' : '최근'} 10일이 50일 평균의 ${num(r.dry_up).toFixed(2)}배` +
-        (num(r.dry_up) < 0.8 ? ' · 마름' : '') + ' (참고용, 규칙에는 미반영)' + (isNaN(num(r.breakout_vol)) ? '' : ` · 돌파일 ${num(r.breakout_vol).toFixed(1)}배`));
+        (num(r.dry_up) < 0.8 ? ' · 마름' : '') + (isNaN(num(r.vol5)) ? '' : ` · 5일 ${num(r.vol5).toFixed(2)}배${num(r.vol5) < 1 ? ' (조용함)' : ' (필터에 걸림)'}`) +
+        (isNaN(num(r.breakout_vol)) ? '' : ` · 돌파일 ${num(r.breakout_vol).toFixed(1)}배`));
       add('등급 · RS', `${r.grade || '—'} · ${isNaN(num(r.rs)) ? '—' : num(r.rs).toFixed(0)}`);
       if (sz) add('계획', `${f0(sz.shares)}주 · ${f0(sz.amount)}원 · 최대 손실 ${f0(sz.loss)}원 (리스크 ${pct(r.risk_pct)})`);
       else if (TRADE.includes(r.action) && num(r.risk_pct) > 0) add('리스크', `계좌의 ${pct(r.risk_pct)} (계좌 탭에 금액 입력 시 수량 계산)`);
@@ -777,7 +782,14 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     // 국장/미장 선택 (이 폰에 기억)
     let mk = window.__mk || 'ALL'; if (!window.__mk) try { mk = localStorage.getItem('lr-mkt') || 'ALL'; } catch (e) {}
     const inMk = (r) => mk === 'ALL' || r.market === mk;
-    const shownN = (m) => DATA.candidates.filter((r) => (m === 'ALL' || r.market === m) && r.action !== '손익비 부족').length;
+    // 거래량 필터: 최근(돌파했으면 돌파 직전) 5일 거래량 < 50일 평균 (bt_vol.py). 값이 없는 옛 데이터는 통과. 기본 켜짐
+    let vf = window.__vf; if (vf === undefined) { vf = true; try { vf = localStorage.getItem('lr-vol') !== '0'; } catch (e) {} }
+    const quiet = (r) => !vf || r.vol5 == null || !(num(r.vol5) >= 1);
+    const vb = $('vfilt'); vb.checked = vf;
+    vb.onchange = () => { window.__vf = vb.checked; try { localStorage.setItem('lr-vol', vb.checked ? '1' : '0'); } catch (e) {} render(); };
+    const hid = DATA.candidates.filter((r) => inMk(r) && r.action !== '손익비 부족' && r.vol5 != null && num(r.vol5) >= 1).length;
+    $('vfilt-n').textContent = vf ? `· ${hid}개 숨김` : `· 켜면 ${hid}개 숨김`;
+    const shownN = (m) => DATA.candidates.filter((r) => (m === 'ALL' || r.market === m) && r.action !== '손익비 부족' && quiet(r)).length;
     $('mseg').replaceChildren(...[['ALL', '전체'], ['KR', '국장'], ['US', '미장']].map(([k, t]) => {
       const b = el('button', '', `${t} ${shownN(k)}`); b.type = 'button'; b.setAttribute('aria-pressed', String(k === mk));
       b.addEventListener('click', () => { window.__mk = k; try { localStorage.setItem('lr-mkt', k); } catch (e) {} render(); });
@@ -787,7 +799,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     const favSet = new Set(fr.rows.map(favKey));
     $('fav-wrap').hidden = !favs.length;
     $('fav').replaceChildren(...favs.map((r) => card(r, false)));
-    const C = DATA.candidates.filter((r) => !favSet.has(favKey(r)) && inMk(r));
+    const C = DATA.candidates.filter((r) => !favSet.has(favKey(r)) && inMk(r) && quiet(r));
     const buy = C.filter((r) => BUY.includes(r.action));
     const mid = C.filter((r) => MID.includes(r.action)).sort((a, b) => num(b.rs) - num(a.rs));
     const weak = C.filter((r) => r.action === '손익비 부족').sort((a, b) => num(b.rs) - num(a.rs));

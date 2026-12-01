@@ -54,7 +54,7 @@ SEEN = Path(__file__).parent / "track" / "seen.json"
 SEEN_DAYS = 60
 SEEN_FIELDS = ["market", "symbol", "name", "sector", "rs", "state", "action", "grade", "pivot", "plan_entry", "stop",
                "stop_pct", "target1", "rr", "rr_now", "conf", "fv", "fv_label", "contractions", "base_depth",
-               "base_len", "dry_up", "base_pts", "sector_rank", "sector_leaders", "sc_sector"]
+               "base_len", "dry_up", "vol5", "base_pts", "sector_rank", "sector_leaders", "sc_sector"]
 
 
 def _plain(o):

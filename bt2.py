@@ -69,11 +69,24 @@ def run_stock(args):
         p, j = fill
         if p <= s * 1.005:
             continue
-        rec = {"market": mkt, "sym": sym, "sig_date": dates[i], "entry_date": dates[j], "grade": A.grade(base),
+        b2 = A.analyze_base_arr(a["h"][sl], a["l"][sl], a["c"][sl], a["v"][sl], a["atrp"][i] * 2)  # 큰 파동만 (문턱 2배)
+        vv, cc = a["v"][i - 49:i + 1], a["c"][i - 50:i + 1]
+        up = np.diff(cc) > 0
+        vol_f = {f"vr{k}": vv[-k:].mean() / vv.mean() if vv.mean() > 0 else np.nan for k in (3, 5, 10, 20)}
+        vol_f["ud50"] = vv[up].sum() / vv[~up].sum() if vv[~up].sum() > 0 else np.nan     # 상승일/하락일 거래량
+        cc20, vv20 = cc[-21:], vv[-20:]
+        up20 = np.diff(cc20) > 0
+        vol_f["ud20"] = vv20[up20].sum() / vv20[~up20].sum() if vv20[~up20].sum() > 0 else np.nan
+        vol_f["vmin10"] = vv[-10:].min() / vv.mean() if vv.mean() > 0 else np.nan          # 최근 10일 최저 거래량
+        rec = {**vol_f, "contr2": tuple(b2["contractions"]) if b2 else (), "market": mkt, "sym": sym, "sig_date": dates[i], "entry_date": dates[j], "grade": A.grade(base),
                "rs": rsp, "dist": dist, "last_contr": base["contractions"][-1], "stop_pct": rr["stop_pct"],
                "rr_cap": rr["rr"], "rr_unc": (base["base_high"] - base["base_low"]) / (e - s),
                "capped": rr["resistance"] is not None, "regime": regime.asof(dates[i]),
-               "entry_px": p, "stop": s}
+               "entry_px": p, "stop": s,
+               # bt_vcp.py 용 베이스 세부값
+               "contr": tuple(base["contractions"]), "tight": base["tightening"], "is_vcp": base["is_vcp"],
+               "base_len": base["base_len"], "depth": base["base_depth"], "dry_up": base["dry_up"],
+               "bo_vol": a["v"][j] / a["vol50"][j] if a["vol50"][j] > 0 else np.nan}  # vol50 은 전일까지 평균
         last = j
         for rule in ("E1", "E5"):
             xp, k = exit_sim(a, j, p, s, rule)

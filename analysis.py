@@ -117,6 +117,10 @@ def analyze_base_arr(h, l, c, v, atrp) -> dict | None:
     vol50 = v[-50:].mean()
     pre = v[-10:] if broke_idx is None else v[max(0, broke_idx - 10):broke_idx]
     dry_up = pre.mean() / vol50 if vol50 > 0 else np.nan
+    # 거래량 필터(bt_vol.py 최적화): 최근(돌파했으면 돌파 직전) 5일 평균 ÷ 50일 평균 < 1.0
+    pre5 = v[-5:] if broke_idx is None else v[max(0, broke_idx - 5):broke_idx]
+    vol50b = vol50 if broke_idx is None else v[max(0, broke_idx - 50):broke_idx].mean()
+    vol5 = pre5.mean() / vol50b if len(pre5) and vol50b > 0 else np.nan
     is_vcp = (2 <= len(contractions) <= 6 and tightening and contractions[-1] <= 0.12
               and contractions[0] <= 0.40 and base_len >= 15)
     # 상태
@@ -138,7 +142,7 @@ def analyze_base_arr(h, l, c, v, atrp) -> dict | None:
         "pivot": float(pivot), "base_high": float(base_hi[1]), "base_low": float(base_lo),
         "base_depth": float(depth), "base_len": int(base_len),
         "contractions": [round(float(x) * 100, 1) for x in contractions],
-        "tightening": bool(tightening), "is_vcp": bool(is_vcp), "dry_up": float(dry_up),
+        "tightening": bool(tightening), "is_vcp": bool(is_vcp), "dry_up": float(dry_up), "vol5": float(vol5),
         "stop_low": float(stop_low), "state": state, "days_since_breakout": days_since,
         "breakout_vol": None if breakout_vol is None else float(breakout_vol),
         "_pts": seq + ([tent] if tent[0] > seq[-1][0] else []),
