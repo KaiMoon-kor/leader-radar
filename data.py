@@ -2,6 +2,7 @@
 import datetime as dt
 import pickle
 import re
+import time
 import warnings
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -28,7 +29,17 @@ def kr_listing():
     import FinanceDataReader as fdr
 
     def load():
-        df = fdr.StockListing("KRX")
+        for k in range(3):   # KRX 목록이 가끔 비어서 옴: 30초 간격 재시도
+            try:
+                df = fdr.StockListing("KRX")
+                if len(df) > 1000:
+                    break
+            except Exception as e:
+                print("KRX 목록 오류:", repr(e)[:120])
+            print(f"KRX 목록 재시도 {k + 1}")
+            time.sleep(30)
+        else:
+            raise RuntimeError("한국 종목 목록 수신 실패 - 이전 사이트 유지")
         df = df[df["Market"].isin(["KOSPI", "KOSDAQ", "KOSDAQ GLOBAL"])]
         df = df[df["Code"].str.endswith("0")]            # 우선주 제외
         df = df[~df["Name"].str.contains("스팩|리츠|ETN")]
@@ -82,8 +93,19 @@ def kr_prices(codes):
                 return c, d[["Open", "High", "Low", "Close", "Volume"]]
             except Exception:
                 return c, None
-        with ThreadPoolExecutor(8) as ex:
-            return {c: d for c, d in ex.map(one, codes) if d is not None and len(d) > 0}
+        out, todo = {}, list(codes)
+        for k, workers in enumerate([8, 4, 2]):   # 일시적 수신 실패(빈 응답·차단) 대비: 못 받은 종목만 최대 2번 더
+            if k:
+                print(f"한국 가격 재시도 {k}: {len(todo)}종목 ({len(out)}/{len(codes)} 받음)")
+                time.sleep(30)
+            with ThreadPoolExecutor(workers) as ex:
+                out.update({c: d for c, d in ex.map(one, todo) if d is not None and len(d) > 0})
+            todo = [c for c in codes if c not in out]
+            if len(todo) < 0.05 * len(codes):
+                break
+        if codes and len(out) < 0.5 * len(codes):
+            raise RuntimeError(f"한국 가격 수신 실패: {len(out)}/{len(codes)}종목 - 이전 사이트 유지")
+        return out
     return _cached("kr_prices", load)
 
 
