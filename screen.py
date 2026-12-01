@@ -107,7 +107,10 @@ def screen(market: str) -> dict:
     if market == "us" and len(df):
         caps = D.us_market_caps(df["symbol"].tolist())
         df["mcap"] = df["symbol"].map(caps)
-        df = df[df["mcap"].fillna(0) >= C.US_MIN_MCAP]
+        if df["mcap"].notna().mean() < 0.5:   # 야후 시총 조회 장애: 전부 지우지 말고 필터를 건너뜀 (거래대금 필터는 이미 통과)
+            print("경고: 시가총액 조회 실패", int(df["mcap"].isna().sum()), "/", len(df), "-> 시총 필터 생략")
+        else:
+            df = df[df["mcap"].fillna(0) >= C.US_MIN_MCAP]
     return {"regime": reg, "candidates": df, "sectors": sec_stat.sort_values("rank_pct", ascending=False)}
 
 

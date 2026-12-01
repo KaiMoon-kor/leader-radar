@@ -100,10 +100,13 @@ def main():
         p = RES / f"{today}_{m}_candidates.csv"
         if not p.exists():
             continue
-        df = pd.read_csv(p, dtype={"symbol": str})
-        df["contractions"] = df["contractions"].map(
-            lambda s: [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)\)?(?:,|\])", str(s))])
-        frames.append(df)
+        if p.stat().st_size > 10:   # 후보 0개면 빈 파일: 시장 환경·섹터만 반영
+            df = pd.read_csv(p, dtype={"symbol": str})
+            df["contractions"] = df["contractions"].map(
+                lambda s: [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)\)?(?:,|\])", str(s))])
+            frames.append(df)
+        else:
+            print(f"{m.upper()} 후보 0개")
         regimes[m.upper()] = json.loads((RES / f"{today}_{m}_regime.json").read_text(encoding="utf-8"))
         sectors[m.upper()] = pd.read_csv(RES / f"{today}_{m}_sectors.csv").head(10).to_dict("records")
     df = pd.concat(frames, ignore_index=True)
