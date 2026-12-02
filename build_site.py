@@ -29,6 +29,23 @@ US_ETF = ["SPY", "VOO", "IVV", "QQQ", "QQQM", "IWM", "DIA", "VTI", "SCHD", "SSO"
           "GLD", "IAU", "VEA", "VWO", "VUG", "VTV", "JEPI", "ARKK"]
 
 
+def sleeves():
+    """지수 배분 세 칸 목표 (playbook.sleeve_targets). 미국 시장 폭 급반등은 오늘 받은 미국 시세가 있을 때만."""
+    import datetime as dt
+    import data as D
+    import playbook as PB
+    ui, ki, vx = D.us_index(), D.kr_index(), D.vix()
+    thrust = None
+    if (D.CACHE / f"us_prices_{dt.date.today():%Y%m%d}.pkl").exists():
+        thrust = PB.thrust_series(D.us_prices([]))
+    s = PB.sleeve_targets(ui["SPY"]["Close"].dropna(), ki["KOSPI"]["Close"].dropna(), ki["KOSDAQ"]["Close"].dropna(),
+                          vx, thrust)
+    v = vx.dropna()
+    s["_vix"] = {"date": str(v.index[-1].date()), "vix": round(float(v["^VIX"].iloc[-1]), 2),
+                 "vix3m": round(float(v["^VIX3M"].iloc[-1]), 2)}
+    return s
+
+
 def price_table(fx):
     import math
     import pandas as pd
@@ -110,8 +127,13 @@ def main():
     import playbook as PB
     st = PB.stages(reg)
     out["playbook"] = {"shelter": PB.SHELTER, "shelter_note": PB.SHELTER_NOTE, "even_year": PB.even_year_caution(),
+                       "rebalance_due": PB.rebalance_due(),
                        "markets": {m: {"stage": s, "index": PB.MAIN[m][1], "actions": PB.actions(m, s)}
                                    for m, s in st.items()}}
+    try:                                              # 지수 배분 세 칸 (미국·코스피·코스닥)
+        out["playbook"]["sleeves"] = sleeves()
+    except Exception as e:
+        print("지수 배분 계산 실패:", repr(e)[:200])
     rv = ROOT / "results" / "review.json"
     if rv.exists():
         out["review"] = json.loads(rv.read_text(encoding="utf-8"))

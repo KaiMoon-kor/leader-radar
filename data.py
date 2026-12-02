@@ -216,6 +216,16 @@ def us_index():
     return _cached("us_index", load)
 
 
+def vix():
+    """VIX·VIX3M 종가 (지수 배분 규칙용). 장중이면 오늘 값은 뺀다."""
+    import yfinance as yf
+
+    def load():
+        d = yf.download(["^VIX", "^VIX3M"], start=START, auto_adjust=True, progress=False)["Close"]
+        return complete_bars(d.dropna(how="all"), "US")
+    return _cached("vix", load)
+
+
 def usdkrw():
     import FinanceDataReader as fdr
     return _cached("usdkrw", lambda: float(fdr.DataReader("USD/KRW", START)["Close"].dropna().iloc[-1]))

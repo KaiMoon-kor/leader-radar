@@ -1,27 +1,35 @@
-"""하락장 대응 플레이북 (2026-12-01 검증 기반, 매매 규칙 v4 와 별개인 '지수 부분' 배분 가이드).
+"""지수 배분 규칙 (2026-12-02 변경, 근거: bt_dip*.py, bt_kosdaq.py, bt_yearcycle.py, bt_final.py, bt_mkt_alloc.py).
 
-국면 판정 (전날 종가 기준, 미국=SPY / 한국=KOSPI):
-  상승장   : 지수 > 200일선 and > 50일선
-  조정     : 지수 > 200일선 but < 50일선   (횡보·조정, 아직 하락장 아님)
-  하락장   : 지수 < 200일선
+계좌를 미국 S&P500 · 코스피 · 코스닥 세 칸에 1/3씩 (매년 1월 첫 거래일에 다시 맞춤). 각 칸의 지수 부분:
 
-근거 (원화 기준 백테스트, bt_defensive2/3.py, bt_usd_shelter*.py, bt_base_cash.py):
-- 하락장에 지수(특히 레버리지)를 그대로 두는 것이 가장 나빴다. 미국 2배 '아래 1배' 최대낙폭 −39/−43% (05~14/15~24).
-- 원화 현금은 달러 상승 효과(미국 하락장 동안 달러/원 연 +17.5%)를 놓쳐 미국 쪽 낙폭이 오히려 컸다(−44%).
-- 대피 자산: 미국 중기채(IEF) 50% + 미국 방어섹터(필수소비재·유틸리티·헬스케어) 50% 가 가장 고르게 낙폭이 낮았다
-  (미국 −32/−36%, 코스피 −26/−32%). 금 포함 조합과 차이는 작음.
-- 미국 하락장 기간의 80% 는 코스피·코스닥도 하락장 → 한국 자금도 같은 달러 방어 자산으로.
-- 50일선 회복 시 일찍 복귀하는 방식은 2005~2024 에 더 나빴다 → 복귀는 200일선 회복 때만.
-- 코스닥 지수는 어떤 방식으로도 보유 가치가 낮았다 → 코스닥은 개별 주도주로만.
-- 짝수해(미국 중간선거·대선 = 한국 지방선거·총선) 코스닥·코스피 약세: 사후 발견이라 '참고'로만 표시.
+미국 S&P500 (SPY 종가 기준)
+  200일선 위            : 지수 전부. 홀수해 2배, 짝수해 1배
+  200일선 아래 (하락장) : 전부 대피 자산 (미국 중기채 IEF 50% + 방어섹터 XLP·XLU·XLV 50%)
+    VIX 30 이상 마감    : 지수 1/3 (1배)
+    1/3 이후 시장 폭 급반등(상승 종목 비율 10일 평균이 40% 아래 -> 10일 안에 61.5% 위) : 지수 전부
+코스피 (레버리지 없음)
+  200일선 위 : 지수 전부 / 아래 : 대피 -> VIX 30 이상 1/3 -> VIX < 0.95×VIX3M 이면 2/3 -> 회복 시 전부
+  짝수해 1~9월 : 위에서 정한 지수 비중의 절반만
+코스닥 (200일선·VIX 안 씀)
+  11~4월 보유, 5~10월 대피. 짝수해 1~9월 대피. 홀수해 2배 / 짝수해(11~12월) 1배
+
+판정은 매일 지수 기록에서 다시 계산 (상태 저장 없음). 종가 판정 -> 다음 거래일에 실행.
+코스피는 장 마감(15:30) 때 그날 미국 VIX 를 모르므로 한국 날짜보다 앞선 미국 VIX 를 쓴다.
 """
-from datetime import date
+from datetime import date, timedelta
+
+import numpy as np
+import pandas as pd
 
 STAGES = ("상승장", "조정", "하락장")
 EMOJI = {"상승장": "🟢", "조정": "🟡", "하락장": "🔴"}
 MAIN = {"US": ("SPY", "S&P500"), "KR": ("KOSPI", "코스피")}
 SHELTER = "미국 중기채(IEF) 50% + 미국 방어섹터(XLP·XLU·XLV) 50%"
 SHELTER_NOTE = "국내 상장 ETF로 대신할 때는 환노출형만. 이름에 (H)가 붙은 환헤지형은 달러 효과가 없어 제외."
+SLEEVES = {"US": "미국 S&P500", "KS": "코스피", "KQ": "코스닥"}
+PRODUCTS = {"US": ("S&P500 1배 (SPY·VOO)", "S&P500 2배 (SSO)"),
+            "KS": ("코스피200 1배 (KODEX 200)", "코스피200 2배 (KODEX 레버리지)"),
+            "KQ": ("코스닥150 1배 (KODEX 코스닥150)", "코스닥150 2배 (KODEX 코스닥150레버리지)")}
 
 
 def stage(info: dict):
@@ -45,39 +53,137 @@ def even_year_caution(d: date | None = None) -> bool:
     return d.year % 2 == 0 and d.month <= 9
 
 
+def next_day(d):
+    """판정일 다음 거래일(주말 건너뜀) — 실행일 기준 연·월 판단용."""
+    d = pd.Timestamp(d) + timedelta(days=1)
+    while d.weekday() >= 5:
+        d += timedelta(days=1)
+    return d
+
+
+def _episode(close):
+    """마지막 날이 200일선 아래면 이번 하락 구간 시작 위치, 위면 None."""
+    s200 = close.rolling(200, min_periods=150).mean()
+    above = (close > s200).values
+    if above[-1]:
+        return None
+    i = len(above) - 1
+    while i > 0 and not above[i - 1]:
+        i -= 1
+    return i
+
+
+def _index_part(close, vix, v3, use_s2, thrust=None):
+    """하락장 단계: (지수 비중, 단계 이름, 근거 dict)."""
+    e = _episode(close)
+    if e is None:
+        return 1.0, "평상시", {}
+    start = close.index[e]
+    v = vix.loc[vix.index >= start]
+    hit = v[v >= 30]
+    info = {"하락 시작": str(start.date())}
+    if hit.empty:
+        return 0.0, "대피", info
+    t1 = hit.index[0]
+    info["VIX 30"] = f"{t1.date()} ({hit.iloc[0]:.1f})"
+    if thrust is not None:
+        th = thrust.loc[thrust.index >= t1]
+        if th.any():
+            info["시장 폭 급반등"] = str(th[th].index[0].date())
+            return 1.0, "급반등 복귀", info
+    if use_s2:
+        after = pd.concat([vix, v3], axis=1, keys=["v", "v3"]).loc[lambda x: x.index >= t1].dropna()
+        ok = after[after["v"] < 0.95 * after["v3"]]
+        if not ok.empty:
+            info["공포 정상화"] = f"{ok.index[0].date()} (VIX {ok['v'].iloc[0]:.1f} < VIX3M {ok['v3'].iloc[0]:.1f}×0.95)"
+            return 2 / 3, "공포 매수 2", info
+    return 1 / 3, "공포 매수 1", info
+
+
+def thrust_series(prices: dict):
+    """미국 시장 폭 급반등 여부 (유동성 종목, 상승 비율 10일 지수이동평균)."""
+    c = pd.DataFrame({s: d["Close"] for s, d in prices.items() if len(d) > 60})
+    v = pd.DataFrame({s: d["Volume"] for s, d in prices.items() if len(d) > 60})
+    liq = (c * v).rolling(20).mean() >= 20e6
+    up, dn = ((c.diff() > 0) & liq).sum(axis=1), ((c.diff() < 0) & liq).sum(axis=1)
+    ema = (up / (up + dn).clip(lower=1)).ewm(span=10, adjust=False).mean()
+    return (ema > 0.615) & (ema.rolling(10).min() < 0.40)
+
+
+def sleeve_targets(spy, kospi, kosdaq, vix_df, thrust=None):
+    """세 칸의 목표 {i1: 지수1배, i2: 지수2배, sh: 대피} (칸 안 비율) + 설명."""
+    vix, v3 = vix_df["^VIX"].dropna(), vix_df["^VIX3M"].dropna()
+    out = {}
+    # 미국
+    d = next_day(spy.index[-1])
+    w, step, info = _index_part(spy, vix, v3, use_s2=False, thrust=thrust)
+    lev = 2.0 if (d.year % 2 == 1 and (step == "평상시" or step == "급반등 복귀")) else 1.0
+    out["US"] = dict(w=w, L=lev, step=step, info=info, asof=str(spy.index[-1].date()))
+    # 코스피: 한국 날짜보다 앞선 미국 VIX 만
+    kd = kospi.index[-1]
+    w, step, info = _index_part(kospi, vix.loc[vix.index < kd], v3.loc[v3.index < kd], use_s2=True)
+    d = next_day(kd)
+    half = d.year % 2 == 0 and d.month <= 9
+    if half and w > 0:
+        info["짝수해 1~9월"] = "지수 비중 절반"
+    out["KS"] = dict(w=w * (0.5 if half else 1.0), L=1.0, step=step, info=info, asof=str(kd.date()))
+    # 코스닥: 달력
+    qd = kosdaq.index[-1]
+    d = next_day(qd)
+    season = d.month in (11, 12, 1, 2, 3, 4)
+    even_block = d.year % 2 == 0 and d.month <= 9
+    hold = season and not even_block
+    why = ("11~4월 보유 기간" if hold else "짝수해 1~9월 대피" if even_block else "5~10월 대피")
+    out["KQ"] = dict(w=1.0 if hold else 0.0, L=2.0 if (hold and d.year % 2 == 1) else 1.0,
+                     step="보유" if hold else "대피", info={"달력": f"{d.year}년 {d.month}월 · {why}"}, asof=str(qd.date()))
+    for k, s in out.items():
+        s["target"] = {"i1": round(s["w"] * (2 - s["L"]), 4), "i2": round(s["w"] * (s["L"] - 1), 4),
+                       "sh": round(1 - s["w"], 4)}
+        s["name"] = SLEEVES[k]
+        s["products"] = PRODUCTS[k]
+        s["text"] = describe(k, s)
+    return out
+
+
+def describe(k, s):
+    t = s["target"]
+    parts = []
+    if t["i2"] > 0:
+        parts.append(f"지수 2배 {t['i2']:.0%}")
+    if t["i1"] > 0:
+        parts.append(f"지수 1배 {t['i1']:.0%}")
+    if t["sh"] > 0:
+        parts.append(f"대피 {t['sh']:.0%}")
+    return " · ".join(parts) or "—"
+
+
+def rebalance_due(today: date | None = None) -> bool:
+    """매년 1월 첫 거래일(근사: 1월 첫 평일)에 세 칸 1/3 재조정."""
+    d = today or date.today()
+    first = date(d.year, 1, 1)
+    while first.weekday() >= 5:
+        first += timedelta(days=1)
+    return d == first
+
+
 def actions(m: str, st: str) -> list[str]:
-    """현재 국면에서 해야 할 일 (사이트·텔레그램 공통)."""
+    """국면 설명 (사이트 '자세히'용). 실제 비중은 sleeve_targets."""
     if st == "하락장":
-        a = [f"지수 부분: 레버리지 ETF 전부 정리, 1배 지수도 → {SHELTER}",
-             "실행: 이탈 확인 다음 날 장중 한 번에 (종가 판정이라 미루지 않음)",
+        a = [f"지수 부분: 전부 {SHELTER} → VIX 30 이상이면 지수 1/3 다시 매수",
              "보유 개별주: 손절선·거래량 실린 50일선 이탈 규칙 그대로 (일괄 매도 안 함)"]
         a.append("신규 개별주: 매수 중단 (지수 약세 보류)" if m == "US" else "신규 개별주: 1회 리스크 절반")
-        if m == "KR":
-            a.append("코스닥 지수 상품은 보유하지 않음")
-        a.append(f"복귀: {MAIN[m][1]} 지수가 200일선 위로 올라오면 방어 자산 → 원래 지수 비율 (50일선 회복은 복귀 신호 아님)")
+        a.append(f"복귀: {MAIN[m][1]} 지수가 200일선 위로 올라오면 지수 전부"
+                 + (" (또는 시장 폭 급반등)" if m == "US" else ""))
         return a
     if st == "조정":
-        return ["아직 하락장 아님: 지수 비율 유지 (50일선 이탈로 줄이는 건 과거에 손해)",
-                "레버리지 새로 늘리지 않기, 보유 종목 손절선 다시 확인",
-                f"대피 준비: 증권 계좌에서 {SHELTER} 매수 가능 여부·환전 미리 확인"]
+        return ["200일선 위라 지수 유지 (50일선 이탈로 줄이는 건 과거에 손해)", "보유 종목 손절선 다시 확인"]
     if st == "상승장":
-        return ["지수 부분: 설정한 레버리지 비율 유지", "신규 개별주: 신호 나오면 지수에서 빼서 매수"]
+        return ["지수 유지", "신규 개별주: 신호 나오면 지수에서 빼서 매수"]
     return []
 
 
 def transition(m: str, prev: str | None, cur: str | None) -> list[str]:
-    """국면 전환 알림 (텔레그램). prev 없으면 첫 실행이라 알림 없음."""
+    """국면 전환 한 줄 알림 (텔레그램). 할 일은 지수 배분 변경 알림이 따로 알려준다."""
     if not prev or not cur or prev == cur:
         return []
-    name = MAIN[m][1]
-    head = f"🚨 <b>{name} {prev} → {cur}</b>"
-    if cur == "하락장":
-        kind = "급락형(상승장에서 바로 200일선 이탈): 다음 날 갭 하락이 있어도 계획대로 한 번에 교체" if prev == "상승장" \
-            else "조정이 하락장으로 이어짐: 준비해 둔 대로 교체"
-        return [head, kind] + [f"• {x}" for x in actions(m, cur)]
-    if prev == "하락장":
-        return [head, f"• 방어 자산 → {name} 지수 (설정한 레버리지 비율로 복귀)",
-                "• 신규 개별주 정상 재개" if m == "US" else "• 개별주 리스크 정상(1회 1%)로 복귀"]
-    if cur == "조정":
-        return [head] + [f"• {x}" for x in actions(m, cur)]
-    return [head, "• 50일선 회복: 지수 비율 그대로, 정상 운용"]
+    return [f"🚨 <b>{MAIN[m][1]} {prev} → {cur}</b>"]

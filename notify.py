@@ -56,52 +56,88 @@ def cand(r):
     return f"{head}\n  {' · '.join(bits)}\n  <i>{e(' · '.join(tag))}</i>"
 
 
-US_LEV = {"QLD", "SSO", "TQQQ", "UPRO", "SPXL", "SOXL", "TNA", "UDOW", "USD", "ROM"}
+US_LEV = {"QLD", "SSO", "TQQQ", "UPRO", "SPXL"}          # S&P500·나스닥100 레버리지만 (업종·소형주 레버리지는 지수 칸 아님)
 US_IDX = {"SPY", "VOO", "IVV", "SPLG", "QQQ", "QQQM", "IWM", "DIA", "VTI", "RSP"}
 SHELTER_SYMS = {"IEF", "XLP", "XLU", "XLV"}
 
 
 def etf_kind(h):
-    """보유 종목이 지수 ETF 인지: ('lev'|'idx'|'shelter'|None, 따라갈 시장 'US'|'KR')."""
+    """보유 종목이 지수 ETF 인지: ('lev'|'idx'|'shelter'|None, 지수 칸 'US'|'KS'|'KQ'|None).
+    지수 ETF 는 개별주 청산 규칙(손절·50일선) 대신 지수 배분 규칙을 따른다."""
     s, n = str(h.get("symbol", "")).upper(), str(h.get("name", ""))
     if s in US_LEV:
         return "lev", "US"
     if s in US_IDX:
         return "idx", "US"
     if s in SHELTER_SYMS:
-        return "shelter", "US"
+        return "shelter", None
     if "인버스" in n:
         return None, None
     us_like = any(k in n for k in ("S&P", "나스닥", "미국"))
-    if any(k in n for k in ("레버리지", "2X", "2x")):
-        return "lev", "US" if us_like else "KR"
+    kq = "코스닥" in n
+    lev = any(k in n for k in ("레버리지", "2X", "2x"))
+    if lev and (us_like or kq or "200" in n or "코스피" in n or n.endswith("레버리지")):
+        return "lev", "US" if us_like else "KQ" if kq else "KS"
+    if kq and "150" in n:
+        return "idx", "KQ"
     if any(k in n for k in ("S&P500", "나스닥100", "코스피", " 200")) or n.endswith("200"):
-        return "idx", "US" if us_like else "KR"
+        return "idx", "US" if us_like else "KS"
     return None, None
 
 
-def todo_block(m, d, hs, st):
-    """오늘 할 일 (보유 종목 + 국면 + 신규 신호). 짧게."""
+def index_lines(m, sleeves, prev):
+    """지수 배분 칸 상태 (미국 메시지: 미국 / 한국 메시지: 코스피·코스닥). 바뀐 날은 🔄."""
+    import playbook as PB
+    out = []
+    for k in (("US",) if m == "US" else ("KS", "KQ")):
+        s = sleeves.get(k)
+        if not s:
+            continue
+        p = (prev or {}).get(k)
+        changed = p is not None and any(abs(p.get(x, 0) - s["target"][x]) > 1e-6 for x in ("i1", "i2", "sh"))
+        why = " · ".join(f"{a} {b}" for a, b in s["info"].items())
+        if changed:
+            old = PB.describe(k, {"target": p})
+            out.append(f"🔄 <b>{e(s['name'])} 지수 변경</b>: {e(old)} → <b>{e(s['text'])}</b>")
+            out.append(f"   {e(s['step'])}{(' · ' + e(why)) if why else ''}")
+        else:
+            out.append(f"📊 {e(s['name'])} 지수: {e(s['text'])} ({e(s['step'])})")
+    return out
+
+
+def todo_block(m, d, hs, st, sleeves=None, prev=None):
+    """오늘 할 일 (지수 배분 + 보유 종목 + 신규 신호). 짧게."""
+    import playbook as PB
     out, done = [], set()
-    for h in hs:                                         # 1) 보유 종목 매도
+    if PB.rebalance_due():
+        out.append("🗓 <b>오늘 연 1회 리밸런싱</b>: 미국 · 코스피 · 코스닥 1/3씩 다시 맞추기")
+    if sleeves:
+        out += index_lines(m, sleeves, prev)
+    for h in hs:                                         # 보유 지수 ETF: 목표와 다른 형태면 교체 안내
+        kind, k = etf_kind(h)
+        if kind is None:
+            continue
+        done.add(h.get("symbol"))
+        s = (sleeves or {}).get(k) if k else None
+        if not s:
+            continue
+        t = s["target"]
+        nm = short(h["name"], 16)
+        if t["sh"] >= 0.999:
+            out.append(f"🔄 {e(nm)} → 대피 자산 (IEF 50% + XLP·XLU·XLV 50%)")
+        elif kind == "lev" and t["i2"] == 0:
+            out.append(f"🔄 {e(nm)} → {e(s['products'][0])} 로 교체 (지금 목표는 1배)")
+        elif kind == "idx" and t["i2"] > 0 and t["i1"] == 0:
+            out.append(f"🔄 {e(nm)} → {e(s['products'][1])} 로 교체 (지금 목표는 2배)")
+    for h in hs:                                         # 개별주 매도 (지수 ETF 는 위 규칙만)
+        if h.get("symbol") in done:
+            continue
         if h.get("level") == 2:
             when = "내일 시가 매도" if "다음 날" in str(h.get("status")) else "매도"
             why = "손절선 이탈" if "손절" in str(h.get("status")) else "거래량 실린 50일선 이탈"
             out.append(f"🔴 {when}: <b>{e(short(h['name'], 14))}</b> ({why})")
             done.add(h.get("symbol"))
-    swap, back = [], []                                  # 2) 국면에 따른 지수 ETF 교체
-    for h in hs:
-        kind, follow = etf_kind(h)
-        if kind in ("lev", "idx") and st.get(follow) == "하락장" and h.get("symbol") not in done:
-            swap.append(short(h["name"], 14))
-            done.add(h.get("symbol"))
-        if kind == "shelter" and st.get("US") != "하락장":
-            back.append(short(h["name"], 10))
-    if swap:
-        out.append(f"🔄 교체 (하락장): {e(', '.join(swap))} → IEF 50% + XLP·XLU·XLV 50%")
-    if back:
-        out.append(f"🔄 복귀 검토: {e(', '.join(back))} → 원래 지수 비율 (지수 200일선 위)")
-    held = {str(h.get("symbol")) for h in hs}            # 3) 신규 매수 주문 (이미 보유한 종목 제외)
+    held = {str(h.get("symbol")) for h in hs}            # 신규 매수 주문 (이미 보유한 종목 제외)
     buys = [r for r in d["candidates"] if r["market"] == m and r["action"] in BUY and str(r["symbol"]) not in held]
     buys.sort(key=lambda r: (BUY.index(r["action"]), -(r.get("ev") or 0), -(r.get("cz") or 0)))
     kr = m == "KR"
@@ -225,21 +261,21 @@ def build(m=None):
     prev_st = (state.get("stage") or {}).get(m)
     if prev_st is None and ik in state and not state[ik]:          # 예전 형식(200일선 위/아래 bool) 이어받기
         prev_st = "하락장"
+    sleeves = (d.get("playbook") or {}).get("sleeves") or {}
+    prev_targets = state.get("sleeves") or {}
     if cur:
         alert = PB.transition(m, prev_st, cur)
         if alert:
             lines += [""] + alert
-        elif cur == "하락장":
-            lines.append(f"🛡 하락장 대응 중: 지수 부분은 {PB.SHELTER}")
         state.setdefault("stage", {})[m] = cur
         state[ik] = bool(above)
-        sp.parent.mkdir(exist_ok=True)
-        sp.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
-    if m == "KR" and st.get("US") == "하락장" and cur != "하락장":
-        lines.append("⚠️ 미국이 하락장: 과거 미국 하락장 기간의 80%는 한국도 하락장이었습니다. 대피 준비 확인")
-    if m == "KR" and PB.even_year_caution():
-        lines.append("<i>참고: 짝수해 1~9월은 과거 코스닥·코스피가 약했던 구간 (사후 발견, 규칙 아님)</i>")
-    lines += todo_block(m, d, hs, st)
+    lines += todo_block(m, d, hs, st, sleeves, prev_targets)
+    if sleeves:                                          # 오늘 목표를 기억 (다음 알림에서 바뀐 것만 🔄)
+        for k in (("US",) if m == "US" else ("KS", "KQ")):
+            if k in sleeves:
+                state.setdefault("sleeves", {})[k] = sleeves[k]["target"]
+    sp.parent.mkdir(exist_ok=True)
+    sp.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
     lines += holding_block(hs)
     tb, snap = track_block(m)
     lines += tb
