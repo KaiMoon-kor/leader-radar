@@ -3,6 +3,7 @@ name: 주도주 레이더 일일 갱신
 on:
   schedule:
     # GitHub 예약 실행은 몇 시간 늦거나 아예 빠지는 일이 잦다 -> 백업을 여러 번 둔다 (이미 보냈으면 건너뜀)
+    # 세션은 실행 시각이 아니라 '가장 최근에 마감한 장'으로 정하므로 늦게 돌아도 맞는 알림이 간다 (session.py)
     - cron: "40 7 * * 1-5"    # 한국 16:40 (한국 장 마감 후)
     - cron: "17 9 * * 1-5"    # 백업 18:17
     - cron: "23 10 * * 1-5"   # 백업 19:23
@@ -52,7 +53,7 @@ jobs:
     env:
       PYTHONIOENCODING: utf-8
       TZ: Asia/Seoul
-      FORCE_SESSION: ${{ inputs.session }}
+      FORCE_SESSION: ${{ inputs.session || needs.check.outputs.session }}   # check 단계에서 정한 세션을 그대로 (실행 중 마감 시각이 지나도 흔들리지 않게)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
