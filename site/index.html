@@ -165,6 +165,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
   .dg-arr { flex-direction: row; gap: 6px; max-width: none; min-width: 0; padding: 4px 0 4px 14px; justify-content: flex-start; text-align: left; }
   .dg-arr::after { content: "↓"; order: -1; }
 }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; }
 </style>
 </head>
 <body>
@@ -221,8 +222,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
   </section>
 
   <section class="view" id="v-alloc" role="tabpanel" aria-labelledby="t-alloc" hidden>
-    <p class="muted">규칙이 정한 지수 배분입니다. 계좌 탭에 보유 종목을 적으면 지금 비중과 비교해 칸마다 사고팔 금액이 나옵니다.</p>
-    <div id="alloc-cards" style="display:flex;flex-direction:column;gap:12px"></div>
+        <div id="alloc-cards" style="display:flex;flex-direction:column;gap:12px"></div>
     <details class="panel" id="pb"><summary><b>지수 배분 규칙 · 근거</b></summary>
         <ul class="rules" style="margin:8px 0 0;padding-left:1.2em">
           <li><b>세 칸 1/3씩</b>: 미국 S&amp;P500 · 코스피 · 코스닥. 매년 1월 첫 거래일에 다시 맞춤. 비중을 '최적화'한 것(2005~14 기준)은 그 뒤 구간에서 1/3씩보다 못했습니다.</li>
@@ -262,70 +262,69 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
   <section class="view" id="v-rules" role="tabpanel" aria-labelledby="t-rules" hidden>
     <div class="panel">
       <h2 style="margin-top:0">규칙 한눈에</h2>
-      <h3 style="margin:4px 0">1. 지수 배분 (계좌의 기본)</h3>
-      <div class="dg" role="group" aria-label="계좌 구조: 미국 S&P500, 코스피, 코스닥 1/3씩과 각 칸에 담는 자산">
-  <div class="dg-key"><span><i class="dg-sw k1"></i>지수 1배</span><span><i class="dg-sw k2"></i>지수 2배</span><span><i class="dg-sw ksh"></i>대피 자산</span></div>
+      <h3 style="margin:4px 0">계좌</h3>
+<div class="dg" role="group" aria-label="계좌 구조: 미국, 코스피, 코스닥 1/3씩과 각 칸의 티커">
   <div class="dg-acct">
-    <div class="dg-slot"><b>🇺🇸 미국 S&amp;P500</b><span class="third">계좌의 1/3 · 미국 계좌</span>
-      <span class="dg-asset"><i class="dg-sw k1"></i>SPY · VOO (짝수해)</span>
-      <span class="dg-asset"><i class="dg-sw k2"></i>SSO (홀수해)</span>
-      <span class="dg-asset"><i class="dg-sw ksh"></i>하락장: IEF + XLP·XLU·XLV</span></div>
-    <div class="dg-slot"><b>🇰🇷 코스피</b><span class="third">계좌의 1/3 · 한국 계좌</span>
-      <span class="dg-asset"><i class="dg-sw k1"></i>KODEX 200 (레버리지 없음)</span>
-      <span class="dg-asset"><i class="dg-sw ksh"></i>하락장: IEF + XLP·XLU·XLV</span></div>
-    <div class="dg-slot"><b>🇰🇷 코스닥</b><span class="third">계좌의 1/3 · 한국 계좌</span>
-      <span class="dg-asset"><i class="dg-sw k2"></i>KODEX 코스닥150레버리지 (홀수해)</span>
-      <span class="dg-asset"><i class="dg-sw k1"></i>KODEX 코스닥150 (짝수해 11~12월)</span>
-      <span class="dg-asset"><i class="dg-sw ksh"></i>5~10월: IEF + XLP·XLU·XLV</span></div>
+    <div class="dg-slot"><b>🇺🇸 미국 1/3</b>
+      <span class="dg-asset"><i class="dg-sw k2"></i>SSO</span>
+      <span class="dg-asset"><i class="dg-sw k1"></i>SPY</span>
+      <span class="dg-asset"><i class="dg-sw ksh"></i>IEF · XLP · XLU · XLV</span></div>
+    <div class="dg-slot"><b>🇰🇷 코스피 1/3</b>
+      <span class="dg-asset"><i class="dg-sw k1"></i>069500</span>
+      <span class="dg-asset"><i class="dg-sw ksh"></i>IEF · XLP · XLU · XLV</span></div>
+    <div class="dg-slot"><b>🇰🇷 코스닥 1/3</b>
+      <span class="dg-asset"><i class="dg-sw k2"></i>233740</span>
+      <span class="dg-asset"><i class="dg-sw k1"></i>229200</span>
+      <span class="dg-asset"><i class="dg-sw ksh"></i>IEF · XLP · XLU · XLV</span></div>
   </div>
-  <div class="dg-under">주도주는 신호가 날 때 <b>그 시장 칸의 지수에서 빼서</b> 사고, 팔면 같은 칸 지수로 돌려놓습니다. 대피 자산은 미국 중기채 IEF 50% + 미국 방어섹터 XLP(필수소비재)·XLU(유틸리티)·XLV(헬스케어) 50%입니다. 국내 상장 ETF로 대신할 때는 환노출형만 쓰고, 매년 1월 첫 거래일에 세 칸을 1/3씩 다시 맞춥니다.</div>
+  <div class="dg-key"><span><i class="dg-sw k1"></i>1배</span><span><i class="dg-sw k2"></i>2배</span><span><i class="dg-sw ksh"></i>대피</span></div>
 </div>
+      <h3 style="margin:10px 0 4px">지수</h3>
 <div class="dg" role="group" aria-label="칸별 지수 규칙 흐름도">
-  <div class="dg-key"><span><i class="dg-sw k1"></i>지수 1배</span><span><i class="dg-sw k2"></i>지수 2배</span><span><i class="dg-sw ksh"></i>대피 (IEF + XLP·XLU·XLV)</span></div>
-  <b>🇺🇸 미국 S&amp;P500</b>
+  <b>🇺🇸 미국</b>
   <div class="dg-flow">
-    <div class="dg-node"><span class="tg">200일선 위</span><b>지수 전부</b><div class="dg-mix"><i class="k2" style="width:100%"></i></div><small>홀수해 SSO 2배 · 짝수해 SPY 1배</small></div>
+    <div class="dg-node"><span class="tg">200일선 위</span><b>SSO 100%</b><div class="dg-mix"><i class="k2" style="width:100%"></i></div><small>짝수해 SPY</small></div>
     <div class="dg-arr x">200일선 이탈</div>
-    <div class="dg-node"><span class="tg">하락장</span><b>전부 대피</b><div class="dg-mix"><i class="ksh" style="width:100%"></i></div><small>다음 날 한 번에</small></div>
-    <div class="dg-arr">VIX 30 이상</div>
-    <div class="dg-node"><span class="tg">공포 매수</span><b>SPY 1/3</b><div class="dg-mix"><i class="k1" style="width:33.3%"></i><i class="ksh" style="width:66.7%"></i></div><small>더 빠져도 팔지 않음</small></div>
+    <div class="dg-node"><span class="tg">하락장</span><b>IEF · XLP · XLU · XLV</b><div class="dg-mix"><i class="ksh" style="width:100%"></i></div></div>
+    <div class="dg-arr">VIX ≥ 30</div>
+    <div class="dg-node"><span class="tg">공포 매수</span><b>SPY 33%</b><div class="dg-mix"><i class="k1" style="width:33.3%"></i><i class="ksh" style="width:66.7%"></i></div></div>
     <div class="dg-arr">시장 폭 급반등<br>· 200일선 회복</div>
-    <div class="dg-node"><span class="tg">복귀</span><b>지수 전부</b><div class="dg-mix"><i class="k2" style="width:100%"></i></div><small>평소 배수로</small></div>
+    <div class="dg-node"><span class="tg">복귀</span><b>SSO 100%</b><div class="dg-mix"><i class="k2" style="width:100%"></i></div><small>짝수해 SPY</small></div>
   </div>
   <b>🇰🇷 코스피</b>
   <div class="dg-flow">
-    <div class="dg-node"><span class="tg">200일선 위</span><b>KODEX 200 전부</b><div class="dg-mix"><i class="k1" style="width:100%"></i></div><small>레버리지 없음</small></div>
+    <div class="dg-node"><span class="tg">200일선 위</span><b>069500 100%</b><div class="dg-mix"><i class="k1" style="width:100%"></i></div></div>
     <div class="dg-arr x">200일선 이탈</div>
-    <div class="dg-node"><span class="tg">하락장</span><b>전부 대피</b><div class="dg-mix"><i class="ksh" style="width:100%"></i></div><small>달러 자산으로</small></div>
-    <div class="dg-arr">VIX 30 이상</div>
-    <div class="dg-node"><span class="tg">공포 매수 1</span><b>KODEX 200 1/3</b><div class="dg-mix"><i class="k1" style="width:33.3%"></i><i class="ksh" style="width:66.7%"></i></div><small>미국 VIX 전날 값</small></div>
-    <div class="dg-arr">공포 꺾임<br>VIX &lt; VIX3M×0.95</div>
-    <div class="dg-node"><span class="tg">공포 매수 2</span><b>KODEX 200 2/3</b><div class="dg-mix"><i class="k1" style="width:66.7%"></i><i class="ksh" style="width:33.3%"></i></div><small>&nbsp;</small></div>
+    <div class="dg-node"><span class="tg">하락장</span><b>IEF · XLP · XLU · XLV</b><div class="dg-mix"><i class="ksh" style="width:100%"></i></div></div>
+    <div class="dg-arr">VIX ≥ 30</div>
+    <div class="dg-node"><span class="tg">공포 매수 1</span><b>069500 33%</b><div class="dg-mix"><i class="k1" style="width:33.3%"></i><i class="ksh" style="width:66.7%"></i></div></div>
+    <div class="dg-arr">VIX &lt; VIX3M×0.95</div>
+    <div class="dg-node"><span class="tg">공포 매수 2</span><b>069500 67%</b><div class="dg-mix"><i class="k1" style="width:66.7%"></i><i class="ksh" style="width:33.3%"></i></div></div>
     <div class="dg-arr">200일선 회복</div>
-    <div class="dg-node"><span class="tg">복귀</span><b>전부</b><div class="dg-mix"><i class="k1" style="width:100%"></i></div><small>&nbsp;</small></div>
+    <div class="dg-node"><span class="tg">복귀</span><b>069500 100%</b><div class="dg-mix"><i class="k1" style="width:100%"></i></div></div>
   </div>
-  <div class="dg-over"><b>짝수해 1~9월</b>: 위 흐름 어디든 지수 비중을 <b>절반만</b> (나머지 대피).</div>
-  <b>🇰🇷 코스닥 (달력만)</b>
-  <div class="dg-calw"><div class="dg-cal" role="table" aria-label="코스닥 월별 보유 형태">
+  <div class="dg-over">짝수해 1~9월: 069500 비중 × ½</div>
+  <b>🇰🇷 코스닥</b>
+  <div class="dg-calw"><div class="dg-cal" role="table" aria-label="코스닥 월별 티커">
     <span></span><span class="h">1</span><span class="h">2</span><span class="h">3</span><span class="h">4</span><span class="h">5</span><span class="h">6</span><span class="h">7</span><span class="h">8</span><span class="h">9</span><span class="h">10</span><span class="h">11</span><span class="h">12</span>
     <span class="y">홀수해</span><span class="c k2">2배</span><span class="c k2">2배</span><span class="c k2">2배</span><span class="c k2">2배</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c k2">2배</span><span class="c k2">2배</span>
     <span class="y">짝수해</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c k1">1배</span><span class="c k1">1배</span>
   </div></div>
-  <span class="dg-note">2배 = KODEX 코스닥150레버리지, 1배 = KODEX 코스닥150. 매달 첫 거래일에 바꿉니다. 200일선·VIX는 보지 않습니다.</span>
+  <div class="dg-key"><span><i class="dg-sw k2"></i>2배 233740</span><span><i class="dg-sw k1"></i>1배 229200</span><span><i class="dg-sw ksh"></i>대피 IEF · XLP · XLU · XLV</span></div>
 </div>
-      <h3 style="margin:10px 0 4px">2. 주도주 사고팔기 (신호가 날 때만)</h3>
-      <div class="dg" role="group" aria-label="주도주 사고파는 흐름">
+      <h3 style="margin:10px 0 4px">주도주</h3>
+<div class="dg" role="group" aria-label="주도주 사고파는 흐름">
   <div class="dg-flow">
-    <div class="dg-node"><span class="tg">신호</span><b>매수 검토 · 돌파 대기</b><small>후보 탭 · 텔레그램 🛒</small></div>
-    <div class="dg-arr">진입가 감시 주문<br>(5거래일)</div>
-    <div class="dg-node"><span class="tg">매수</span><b>지수에서 빼서 삼</b><small>수량은 앱이 계산 (한 번 틀려도 계좌의 1%)<br>시가가 진입가 +3% 넘게 뜨면 그날 패스</small></div>
-    <div class="dg-arr">바로</div>
-    <div class="dg-node"><span class="tg">보유</span><b>손절가 매도 주문</b><small>목표가에서 미리 팔지 않음</small></div>
-    <div class="dg-arr x">손절가 이탈<br>· 거래량 실린 50일선 이탈</div>
-    <div class="dg-node"><span class="tg">매도</span><b>판 돈은 그 칸 지수로</b><small>텔레그램 🔴</small></div>
+    <div class="dg-node"><span class="tg">신호</span><b>매수 검토 · 돌파 대기</b></div>
+    <div class="dg-arr">진입가 감시 주문<br>5거래일</div>
+    <div class="dg-node"><span class="tg">매수</span><b>지수에서 빼서</b><small>리스크 1%</small></div>
+    <div class="dg-arr">즉시</div>
+    <div class="dg-node"><span class="tg">보유</span><b>손절가 매도 주문</b></div>
+    <div class="dg-arr x">손절가 이탈<br>· 50일선 이탈(거래량)</div>
+    <div class="dg-node"><span class="tg">매도</span><b>그 칸 지수로</b></div>
   </div>
-  <span class="dg-note">미국 S&amp;P500이 200일선 아래면 미국 신규 매수는 쉬고, 코스피가 200일선 아래면 한국 종목은 0.5%만 겁니다. 지수 ETF에는 이 매도 규칙을 쓰지 않습니다.</span>
 </div>
+      <p class="note" style="margin-top:6px">세 칸 1/3씩, 매년 1월 첫 거래일에 다시 맞춤. 할 일은 포트폴리오 탭과 텔레그램 '오늘 할 일'에. 미국 S&amp;P500이 200일선 아래면 미국 신규 매수 쉼, 코스피가 200일선 아래면 한국 종목 리스크 0.5%. 지수 ETF에는 주도주 매도 규칙을 쓰지 않습니다. 티커: SPY·SSO = S&amp;P500 1·2배, 069500 = KODEX 200, 229200·233740 = 코스닥150 1·2배, IEF = 미국 중기채, XLP·XLU·XLV = 미국 방어섹터.</p>
       <details class="more"><summary>주도주를 고르는 자세한 기준</summary>
         <ul class="rules" style="margin-top:6px">
           <li><b>주도주</b>: 종가 &gt; 50일 &gt; 150·200일선, 200일선 상승, 52주 고가 −25% 이내, 저가 +30% 이상, 시장 안 상대강도(RS) 상위 20%.</li>
@@ -762,94 +761,120 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
       const d = el('div', '', v / T >= (n.length > 4 ? 0.2 : 0.14) ? `${n.replace('(2배)', '')} ${(100 * v / T).toFixed(0)}%` : ''); d.style.width = (100 * v / T) + '%'; d.style.background = COL[k]; d.title = n; bar.append(d); });
     return bar;
   }
-  // 지수 배분 (playbook.sleeve_targets): 미국·코스피·코스닥 1/3씩, 칸마다 규칙이 정한 지수 1배·2배·대피 비율
-  const SLV = { US: ['US', '🇺🇸 미국 S&P500', 'idx1', 'idx2'], KS: ['KR', '🇰🇷 코스피', 'idx1', 'idx2'], KQ: ['KR', '🇰🇷 코스닥', 'kq1', 'kq2'] };
+  // 지수 배분 (playbook.sleeve_targets): 미국·코스피·코스닥 1/3씩. 화면은 전체 계좌 → 미국 계좌 → 한국 계좌 → 규칙 상태 순 (두괄식)
+  const TK = { US: { i1: 'SPY', i2: 'SSO' }, KS: { i1: '069500', i2: '122630' }, KQ: { i1: '229200', i2: '233740' } };
+  const TKN = { SPY: 'S&P500 1배', SSO: 'S&P500 2배', '069500': 'KODEX 200', '122630': 'KODEX 레버리지', '229200': 'KODEX 코스닥150',
+    '233740': 'KODEX 코스닥150레버리지', IEF: '미국 중기채', XLP: '필수소비재', XLU: '유틸리티', XLV: '헬스케어' };
+  const SHM = [['IEF', 0.5], ['XLP', 1 / 6], ['XLU', 1 / 6], ['XLV', 1 / 6]];
+  const TCOL = { SPY: '#5f7d95', '069500': '#5f7d95', SSO: '#c9822b', '122630': '#c9822b', '229200': '#3f9a8f', '233740': '#d7a24a',
+    IEF: '#5b4f9c', XLP: '#8c7fc4', XLU: '#9d91cf', XLV: '#7a6db8' };
+  const SLN = { US: '🇺🇸 미국 S&P500', KS: '🇰🇷 코스피', KQ: '🇰🇷 코스닥' };
   const STEPC = { '평상시': 'ok', '보유': 'ok', '급반등 복귀': 'ok', '공포 매수 1': 'warn', '공포 매수 2': 'warn', '대피': 'bad' };
+  const addTo = (o, k, v, c) => { if (!(v > 0)) return; o[k] = o[k] || { v: 0, c }; o[k].v += v; };
+  // 지금 보유 → 티커별 (계좌 탭 보유 종목. 이름은 종가표에서 티커로 바꿈)
+  function curTickers(m, hold) {
+    const o = {};
+    (hold[m] || []).forEach((r) => {
+      const hit = findPrice(r.n, m); const k = hit ? hit.sym : (r.n || CATN[r.c] || '기타');
+      addTo(o, k, r.v, r.c === 'stock' ? 'stock' : (TCOL[k] ? k : r.c));
+    });
+    return o;
+  }
+  // 추천 → 티커별. 개별주는 지금 금액 그대로, 나머지를 칸 규칙 비율로
+  function recTickers(m, SV, A, cur) {
+    const o = {}, keys = m === 'US' ? ['US'] : ['KS', 'KQ'];
+    let stock = 0;
+    Object.entries(cur).forEach(([k, x]) => { if (x.c === 'stock') { addTo(o, k, x.v, 'stock'); stock += x.v; } });
+    keys.forEach((k, j) => {
+      const s = SV[k]; if (!s) return;
+      const I = Math.max(0, A / keys.length - (j === 0 ? stock : 0));
+      addTo(o, TK[k].i1, I * s.target.i1, TK[k].i1); addTo(o, TK[k].i2, I * s.target.i2, TK[k].i2);
+      SHM.forEach(([t, f]) => addTo(o, t, I * s.target.sh * f, t));
+    });
+    return o;
+  }
+  const colOf = (k, x) => TCOL[k] || (x.c === 'stock' ? 'var(--accent)' : COL[x.c] || '#9aa5ae');
+  function tickBar(o, T) {
+    const bar = el('div', 'stack lab'); bar.setAttribute('role', 'img');
+    const items = Object.entries(o).sort((a, b) => b[1].v - a[1].v);
+    bar.setAttribute('aria-label', items.map(([k, x]) => `${k} ${(100 * x.v / T).toFixed(0)}%`).join(', '));
+    items.forEach(([k, x]) => {
+      const w = x.v / T; if (w < 0.002) return;
+      const d = el('div', '', w >= 0.09 ? `${k} ${(100 * w).toFixed(0)}%` : ''); d.style.width = (100 * w) + '%'; d.style.background = colOf(k, x); d.title = `${k} ${TKN[k] || ''}`; bar.append(d);
+    });
+    return bar;
+  }
+  const fk = (v) => Math.abs(v) >= 1e5 ? (v / 1e4).toLocaleString('ko-KR', { maximumFractionDigits: 0 }) + '만' : f0(v);   // 폰 폭에 맞게 만원 단위
+  function diffTable(cur, rec, T, hasCur) {
+    const keys = [...new Set([...Object.keys(rec), ...Object.keys(cur)])].sort((a, b) => ((rec[b] || cur[b]).v) - ((rec[a] || cur[a]).v));
+    const tb = el('tbody');
+    keys.forEach((k) => {
+      const c = (cur[k] || {}).v || 0, r = (rec[k] || {}).v || 0, d = r - c;
+      const tr = el('tr'); const sw = el('i'); sw.className = 'sw'; sw.style.background = colOf(k, rec[k] || cur[k]);
+      const td0 = el('td'); td0.append(sw, document.createTextNode(' ' + k));
+      tr.append(td0);
+      if (hasCur) tr.append(el('td', 'r', fk(c)));
+      tr.append(el('td', 'r', hasCur || T > 300 ? fk(r) : `${(100 * r / T).toFixed(0)}%`));
+      if (hasCur) { const td = el('td', 'r', Math.abs(d) < T * 0.005 ? '유지' : (d > 0 ? '+' : '−') + fk(Math.abs(d))); if (Math.abs(d) >= T * 0.005) td.style.color = d > 0 ? 'var(--up)' : 'var(--down)'; tr.append(td); }
+      tb.append(tr);
+    });
+    const th = el('thead'); const h = el('tr'); h.append(el('th', '', '티커'));
+    if (hasCur) h.append(el('th', 'r', '현재'));
+    h.append(el('th', 'r', '추천'));
+    if (hasCur) h.append(el('th', 'r', '사고팔기'));
+    th.append(h);
+    const t = el('table'); t.append(th, tb); const w = el('div', 'tw'); w.append(t); return w;
+  }
+  function acctCard(title, cur, rec, T, hasCur, sub) {
+    const p = el('div', 'panel'); p.style.cssText = 'display:flex;flex-direction:column;gap:8px';
+    const h = el('div'); h.style.cssText = 'display:flex;gap:8px;align-items:baseline;flex-wrap:wrap';
+    h.append(el('h2', '', title)); if (sub) h.append(el('span', 'muted', sub)); p.append(h);
+    if (hasCur) { p.append(el('span', 'muted', '현재')); p.append(tickBar(cur, T)); }
+    p.append(el('span', 'muted', '추천')); p.append(tickBar(rec, T));
+    p.append(diffTable(cur, rec, T, hasCur));
+    return p;
+  }
   function renderAlloc() {
     const acct = getAcct(), hold = getHold(), pb = DATA.playbook || { markets: {} }, SV = pb.sleeves;
     if (!SV) { $('alloc-cards').replaceChildren(el('p', 'muted', '지수 배분 데이터를 다음 갱신 때부터 보여 줍니다.')); return; }
-    const HSm = { KR: holdSum(hold.KR), US: holdSum(hold.US) };
-    const useHold = HSm.KR + HSm.US > 0;
-    const total = useHold ? HSm.KR + HSm.US : (acct.KR || 0) + (acct.US || 0);
-    const T = total || 300;
-    const top = el('div', 'panel'); top.style.cssText = 'display:flex;flex-direction:column;gap:6px';
-    top.append(el('h2', '', '세 시장 1/3씩'));
-    top.append(el('p', 'muted', `계좌 전체를 미국 S&P500 · 코스피 · 코스닥에 1/3씩 나누고 매년 1월 첫 거래일에 다시 맞춥니다 (한국 계좌 2/3 · 미국 계좌 1/3). 각 칸 안에서 지수 1배·2배·대피 비율은 아래 규칙이 매일 정합니다.` +
-      (total ? ` 지금 계좌 ${f0(total)}원 기준 한 칸 ${f0(total / 3)}원.` : ' 계좌 탭에 금액이나 보유 종목을 넣으면 원 단위로 보입니다.')));
-    if (pb.rebalance_due) top.append(el('p', '', '🗓 오늘은 연 1회 리밸런싱 날입니다: 세 칸을 1/3씩 다시 맞추세요.'));
-    if (useHold) {
-      const gap = HSm.KR - total * 2 / 3;
-      top.append(el('p', 'note', `계좌 간 비율: 한국 ${(100 * HSm.KR / total).toFixed(0)}% · 미국 ${(100 * HSm.US / total).toFixed(0)}% (목표 67 · 33)` +
-        (Math.abs(gap) > total * 0.1 ? ` · 1월 리밸런싱 때 ${gap > 0 ? '한국 → 미국' : '미국 → 한국'} ${f0(Math.abs(gap))}원` : '')));
-    }
-    const sleeveCard = (k) => {
-      const s = SV[k]; if (!s) return null;
-      const [, name, c1, c2] = SLV[k];
-      const box = el('div'); box.style.cssText = 'display:flex;flex-direction:column;gap:4px';
+    const HS = { KR: holdSum(hold.KR), US: holdSum(hold.US) };
+    const hasCur = HS.KR + HS.US > 0;
+    const total = hasCur ? HS.KR + HS.US : (acct.KR || 0) + (acct.US || 0);
+    const T = total || 300;                                        // 금액이 없으면 비율만 (300 = 세 칸 100씩)
+    const cur = { US: hasCur ? curTickers('US', hold) : {}, KR: hasCur ? curTickers('KR', hold) : {} };
+    const rec = { US: recTickers('US', SV, T / 3, cur.US), KR: recTickers('KR', SV, T * 2 / 3, cur.KR) };
+    const merge = (a, b) => { const o = {}; [a, b].forEach((x) => Object.entries(x).forEach(([k, y]) => addTo(o, k, y.v, y.c))); return o; };
+    const cards = [];
+    if (pb.rebalance_due) cards.push(el('p', 'panel', '🗓 오늘은 연 1회 리밸런싱 날입니다: 전체 계좌를 추천대로 맞추세요.'));
+    cards.push(acctCard('전체 계좌', merge(cur.US, cur.KR), merge(rec.US, rec.KR), T, hasCur,
+      total ? `${f0(total)}원 · 미국 · 코스피 · 코스닥 1/3씩` : '비율 · 계좌 탭에 보유 종목을 넣으면 원 단위'));
+    cards.push(acctCard('미국 계좌', cur.US, rec.US, hasCur ? Math.max(HS.US, T / 3) : T / 3, hasCur, total ? `목표 ${f0(T / 3)}원 (1/3)` : '1/3'));
+    cards.push(acctCard('한국 계좌', cur.KR, rec.KR, hasCur ? Math.max(HS.KR, T * 2 / 3) : T * 2 / 3, hasCur, total ? `목표 ${f0(T * 2 / 3)}원 (2/3)` : '2/3'));
+    // 규칙 상태 (아래)
+    const st = el('div', 'panel'); st.style.cssText = 'display:flex;flex-direction:column;gap:8px';
+    st.append(el('h2', '', '오늘 규칙 상태'));
+    ['US', 'KS', 'KQ'].forEach((k) => {
+      const s = SV[k]; if (!s) return;
+      const row = el('div'); row.style.cssText = 'display:flex;flex-direction:column;gap:2px';
       const h = el('div'); h.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap';
-      h.append(el('b', '', name), el('span', 'chip ' + (STEPC[s.step] || 'mute'), s.step), el('span', 'mono', s.text));
-      box.append(h);
+      h.append(el('b', '', SLN[k]), el('span', 'chip ' + (STEPC[s.step] || 'mute'), s.step), el('span', 'mono', s.text));
+      row.append(h);
       const why = Object.entries(s.info || {}).map(([a, b]) => `${a} ${b}`).join(' · ');
-      if (why) box.append(el('span', 'note', why));
-      box.append(el('span', 'note', `상품: ${s.products[0]}${s.target.i2 > 0 ? ' / ' + s.products[1] : ''}`));
-      return box;
-    };
-    const cards = ['US', 'KR'].map((m) => {
-      const H = hold[m] || [], HS = HSm[m];
-      const cur = {}; H.forEach((r) => { cur[r.c] = (cur[r.c] || 0) + r.v; });
-      const keys = m === 'US' ? ['US'] : ['KS', 'KQ'];
-      const A = total ? total * keys.length / 3 : T * keys.length / 3;   // 이 계좌의 목표 금액
-      const stock = useHold ? Math.min(cur.stock || 0, A) : 0;
-      const rec = { stock };
-      keys.forEach((k, j) => {
-        const s = SV[k]; if (!s) return;
-        const [, , c1, c2] = SLV[k];
-        const I = Math.max(0, A / keys.length - (j === 0 ? stock : 0));   // 개별주는 그 시장 첫 칸(미국·코스피)에서 뺌
-        rec[c1] = (rec[c1] || 0) + I * s.target.i1; rec[c2] = (rec[c2] || 0) + I * s.target.i2;
-        rec.bond = (rec.bond || 0) + I * s.target.sh / 2; rec.def = (rec.def || 0) + I * s.target.sh / 2;
-      });
-      const Tm = Math.max(A, HS || 0) || 100;
-      const p = el('div', 'panel'); p.style.cssText = 'display:flex;flex-direction:column;gap:8px';
-      p.append(el('h2', '', m === 'KR' ? '한국 계좌' : '미국 계좌'));
-      keys.forEach((k) => { const c = sleeveCard(k); if (c) p.append(c); });
-      if (HS) { p.append(el('span', 'muted', '지금 보유')); p.append(stackBar(cur, Tm)); p.append(el('span', 'muted', '추천')); }
-      p.append(stackBar(rec, Tm));
-      // 범례 또는 조정 목록
-      const lg = el('div', 'legend');
-      CAT.forEach(([k, n]) => {
-        const r = rec[k] || 0, c = cur[k] || 0;
-        if (r / Tm < 0.0005 && !(HS && c > 0)) return;
-        const i = el('i'); i.style.background = COL[k];
-        let txt;
-        if (HS) { const d = r - c; txt = Math.abs(d) < Tm * 0.01 ? '유지' : (d > 0 ? '+' : '−') + f0(Math.abs(d)) + '원'; }
-        else txt = (total ? `${f0(r)}원 · ` : '') + `${(100 * r / Tm).toFixed(0)}%`;
-        const s = el('span', 'mono', txt);
-        if (HS && txt !== '유지') s.style.color = txt.startsWith('+') ? 'var(--up)' : 'var(--down)';
-        lg.append(i, el('span', '', HS ? `${n} ${(100 * c / Tm).toFixed(0)}→${(100 * r / Tm).toFixed(0)}%` : n), s);
-      });
-      p.append(lg);
-      const warn = [];
-      if (HS && (cur.gold || cur.cash)) warn.push('금·현금은 규칙에 없어 다른 칸으로 옮기는 것으로 계산');
-      if (!total) warn.push('계좌 탭에 보유 종목이나 금액을 넣으면 원 단위로 보입니다 (지금은 비율만)');
-      if (warn.length) p.append(el('p', 'note', warn.join(' · ')));
-
-      const det = el('details'); det.append(el('summary', 'muted', '자세히'));
-      const body = el('div'); body.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:8px';
-      const g = pb.markets[m] || {};
-      if (g.actions && g.actions.length) { const ul = el('ul', 'rules'); ul.style.cssText = 'margin:0;padding-left:1.2em'; g.actions.forEach((a) => ul.append(el('li', '', a))); body.append(ul); }
-      if (pb.shelter_note) body.append(el('p', 'note', '대피 자산: ' + pb.shelter + '. ' + pb.shelter_note));
-      if (HS) body.append(el('p', 'note', '보유: ' + H.map((r) => `${r.n || CATN[r.c]} ${f0(r.v)}원`).join(' · ')));
-      const sig = total ? DATA.candidates.filter((r) => r.market === m && BUY.slice(0, 3).includes(r.action)) : [];
-      sig.forEach((r) => {
-        const sz = sizing(r); if (!sz || !sz.shares) return;
-        body.append(el('p', 'note', `${r.action === '돌파 대기' ? '돌파하면' : '지금'} ${r.name}: 지수에서 ${f0(sz.amount)}원 → ${f0(sz.shares)}주 (진입 ${px(r.plan_entry, m === 'KR')}, 손절 ${px(r.stop, m === 'KR')})`));
-      });
-      body.append(el('p', 'note', '개별주는 지금 보유 금액 그대로 두고(미국 칸·코스피 칸에서 뺌) 나머지를 규칙 비율로 나눕니다. 신호가 나면 그 금액만큼 지수(대피 중이면 대피 자산)에서 빼서 사고, 청산하면 되돌립니다. 지수 ETF에는 개별주 손절·50일선 규칙을 쓰지 않습니다.'));
-      det.append(body);
-      p.append(det);
-      return p;
+      if (why) row.append(el('span', 'note', why));
+      st.append(row);
     });
-    $('alloc-cards').replaceChildren(top, ...cards);
+    const leg = el('details', 'more'); leg.append(el('summary', '', '티커 뜻'));
+    leg.append(el('p', 'note', Object.entries(TKN).map(([k, v]) => `${k} ${v}`).join(' · ') + '. 대피 자산은 IEF 50% + XLP·XLU·XLV 50%. 국내 상장 ETF로 대신할 때는 환노출형만.'));
+    st.append(leg);
+    if (hasCur) {
+      const g = HS.KR - total * 2 / 3;
+      if (Math.abs(g) > total * 0.1) st.append(el('p', 'note', `계좌 간 비율이 목표(한국 2/3 · 미국 1/3)에서 ${f0(Math.abs(g))}원 벗어났습니다. 1월 리밸런싱 때 ${g > 0 ? '한국 → 미국' : '미국 → 한국'}으로 옮기세요.`));
+    }
+    const sig = total ? DATA.candidates.filter((r) => BUY.slice(0, 3).includes(r.action)) : [];
+    const lines = sig.map((r) => { const sz = sizing(r); return sz && sz.shares ? `${r.symbol}: ${f0(sz.amount)}원 (${f0(sz.shares)}주)` : null; }).filter(Boolean);
+    if (lines.length) st.append(el('p', 'note', '신호가 나면 그 시장 지수에서 빼서 삼: ' + lines.join(' · ')));
+    cards.push(st);
+    $('alloc-cards').replaceChildren(...cards);
   }
 
   function render() {
@@ -944,7 +969,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     .then((d) => { DATA = d; renderStatic(); render(); })
     .catch(() => { $('lede').textContent = '데이터를 불러오지 못했습니다. 잠시 후 다시 열어 주세요.'; });
   fetch('data/prices.json', { cache: 'no-cache' }).then((r) => r.ok ? r.json() : null)
-    .then((p) => { if (!p) return; PRICES = p; if (refreshHoldValues() && DATA) render(); }).catch(() => {});
+    .then((p) => { if (!p) return; PRICES = p; refreshHoldValues(); if (DATA) render(); }).catch(() => {});   // 보유 종목 이름을 티커로 맞추려 항상 다시 그림
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>

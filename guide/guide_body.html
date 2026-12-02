@@ -134,102 +134,153 @@ footer { color: var(--muted); font-size: 13px; }
   <header>
     <span class="kicker">LEADER RADAR · 사용 설명서</span>
     <h1>주도주 레이더 사용법</h1>
-    <p class="lead">계좌의 기본은 지수입니다. 미국·코스피·코스닥 지수를 규칙대로 들고 있다가, 시장보다 강한 주도주가 '살 자리'에 오면 그때만 일부를 옮겨 삽니다. 할 일은 매일 앱과 텔레그램에 정리되어 나옵니다.</p>
-    <a class="cta" href="https://kaimoon-kor.github.io/leader-radar/">주도주 레이더 열기 →</a>
-    <span class="url">kaimoon-kor.github.io/leader-radar</span>
+    <p class="lead">지수 세 칸을 규칙대로 들고, 주도주는 신호 때만 삽니다. 할 일은 매일 텔레그램 '오늘 할 일'에 나옵니다.</p>
+    <a class="cta" href="https://kaimoon-kor.github.io/leader-radar/#alloc">내 포트폴리오 보기 →</a>
   </header>
 
   <section>
-    <h2>한눈에</h2>
+    <h2>1. 계좌는 이렇게 생겼습니다</h2>
     <div class="card">
-<div class="dg" role="group" aria-label="계좌 구조: 미국 S&P500, 코스피, 코스닥 1/3씩과 각 칸에 담는 자산">
-  <div class="dg-key"><span><i class="dg-sw k1"></i>지수 1배</span><span><i class="dg-sw k2"></i>지수 2배</span><span><i class="dg-sw ksh"></i>대피 자산</span></div>
+<div class="dg" role="group" aria-label="계좌 구조: 미국, 코스피, 코스닥 1/3씩과 각 칸의 티커">
   <div class="dg-acct">
-    <div class="dg-slot"><b>🇺🇸 미국 S&amp;P500</b><span class="third">계좌의 1/3 · 미국 계좌</span>
-      <span class="dg-asset"><i class="dg-sw k1"></i>SPY · VOO (짝수해)</span>
-      <span class="dg-asset"><i class="dg-sw k2"></i>SSO (홀수해)</span>
-      <span class="dg-asset"><i class="dg-sw ksh"></i>하락장: IEF + XLP·XLU·XLV</span></div>
-    <div class="dg-slot"><b>🇰🇷 코스피</b><span class="third">계좌의 1/3 · 한국 계좌</span>
-      <span class="dg-asset"><i class="dg-sw k1"></i>KODEX 200 (레버리지 없음)</span>
-      <span class="dg-asset"><i class="dg-sw ksh"></i>하락장: IEF + XLP·XLU·XLV</span></div>
-    <div class="dg-slot"><b>🇰🇷 코스닥</b><span class="third">계좌의 1/3 · 한국 계좌</span>
-      <span class="dg-asset"><i class="dg-sw k2"></i>KODEX 코스닥150레버리지 (홀수해)</span>
-      <span class="dg-asset"><i class="dg-sw k1"></i>KODEX 코스닥150 (짝수해 11~12월)</span>
-      <span class="dg-asset"><i class="dg-sw ksh"></i>5~10월: IEF + XLP·XLU·XLV</span></div>
+    <div class="dg-slot"><b>🇺🇸 미국 1/3</b>
+      <span class="dg-asset"><i class="dg-sw k2"></i>SSO</span>
+      <span class="dg-asset"><i class="dg-sw k1"></i>SPY</span>
+      <span class="dg-asset"><i class="dg-sw ksh"></i>IEF · XLP · XLU · XLV</span></div>
+    <div class="dg-slot"><b>🇰🇷 코스피 1/3</b>
+      <span class="dg-asset"><i class="dg-sw k1"></i>069500</span>
+      <span class="dg-asset"><i class="dg-sw ksh"></i>IEF · XLP · XLU · XLV</span></div>
+    <div class="dg-slot"><b>🇰🇷 코스닥 1/3</b>
+      <span class="dg-asset"><i class="dg-sw k2"></i>233740</span>
+      <span class="dg-asset"><i class="dg-sw k1"></i>229200</span>
+      <span class="dg-asset"><i class="dg-sw ksh"></i>IEF · XLP · XLU · XLV</span></div>
   </div>
-  <div class="dg-under">주도주는 신호가 날 때 <b>그 시장 칸의 지수에서 빼서</b> 사고, 팔면 같은 칸 지수로 돌려놓습니다. 대피 자산은 미국 중기채 IEF 50% + 미국 방어섹터 XLP(필수소비재)·XLU(유틸리티)·XLV(헬스케어) 50%입니다. 국내 상장 ETF로 대신할 때는 환노출형만 쓰고, 매년 1월 첫 거래일에 세 칸을 1/3씩 다시 맞춥니다.</div>
+  <div class="dg-key"><span><i class="dg-sw k1"></i>1배</span><span><i class="dg-sw k2"></i>2배</span><span><i class="dg-sw ksh"></i>대피</span></div>
 </div>
     </div>
+    <p class="muted">세 칸을 1/3씩. 칸 안의 비율은 규칙이 매일 정하고, 매년 1월 첫 거래일에 1/3씩 다시 맞춥니다. 주도주는 그 칸 지수에서 빼서 삽니다.</p>
+  </section>
+
+  <section>
+    <h2>2. 매일 할 일</h2>
+    <div class="card">
+      <dl class="labels">
+        <dt>🔄</dt><dd><b>지수 변경</b> — 바뀐 비율로 맞춤</dd>
+        <dt>🔴</dt><dd><b>매도</b> — 표시된 주도주 팔기</dd>
+        <dt>🛒</dt><dd><b>매수 주문</b> — 진입가로 감시 주문 (시가 상한 넘으면 패스)</dd>
+        <dt>👀</dt><dd><b>관찰</b> — 아직 팔지 않음</dd>
+        <dt>📊</dt><dd><b>변경 없음</b> — 할 일 없음</dd>
+        <dt>🗓</dt><dd><b>리밸런싱</b> — 1월 첫 거래일만, 세 칸 1/3씩</dd>
+      </dl>
+    </div>
+    <p class="muted">갱신: 평일 <span class="num">16:40</span>(한국 장 마감), 다음 날 <span class="num">07:30</span>(미국 장 마감). 텔레그램 맨 위부터 처리하면 됩니다.</p>
+  </section>
+
+  <section>
+    <h2>3. 지수 규칙</h2>
+    <div class="card">
+<div class="dg" role="group" aria-label="칸별 지수 규칙 흐름도">
+  <b>🇺🇸 미국</b>
+  <div class="dg-flow">
+    <div class="dg-node"><span class="tg">200일선 위</span><b>SSO 100%</b><div class="dg-mix"><i class="k2" style="width:100%"></i></div><small>짝수해 SPY</small></div>
+    <div class="dg-arr x">200일선 이탈</div>
+    <div class="dg-node"><span class="tg">하락장</span><b>IEF · XLP · XLU · XLV</b><div class="dg-mix"><i class="ksh" style="width:100%"></i></div></div>
+    <div class="dg-arr">VIX ≥ 30</div>
+    <div class="dg-node"><span class="tg">공포 매수</span><b>SPY 33%</b><div class="dg-mix"><i class="k1" style="width:33.3%"></i><i class="ksh" style="width:66.7%"></i></div></div>
+    <div class="dg-arr">시장 폭 급반등<br>· 200일선 회복</div>
+    <div class="dg-node"><span class="tg">복귀</span><b>SSO 100%</b><div class="dg-mix"><i class="k2" style="width:100%"></i></div><small>짝수해 SPY</small></div>
+  </div>
+  <b>🇰🇷 코스피</b>
+  <div class="dg-flow">
+    <div class="dg-node"><span class="tg">200일선 위</span><b>069500 100%</b><div class="dg-mix"><i class="k1" style="width:100%"></i></div></div>
+    <div class="dg-arr x">200일선 이탈</div>
+    <div class="dg-node"><span class="tg">하락장</span><b>IEF · XLP · XLU · XLV</b><div class="dg-mix"><i class="ksh" style="width:100%"></i></div></div>
+    <div class="dg-arr">VIX ≥ 30</div>
+    <div class="dg-node"><span class="tg">공포 매수 1</span><b>069500 33%</b><div class="dg-mix"><i class="k1" style="width:33.3%"></i><i class="ksh" style="width:66.7%"></i></div></div>
+    <div class="dg-arr">VIX &lt; VIX3M×0.95</div>
+    <div class="dg-node"><span class="tg">공포 매수 2</span><b>069500 67%</b><div class="dg-mix"><i class="k1" style="width:66.7%"></i><i class="ksh" style="width:33.3%"></i></div></div>
+    <div class="dg-arr">200일선 회복</div>
+    <div class="dg-node"><span class="tg">복귀</span><b>069500 100%</b><div class="dg-mix"><i class="k1" style="width:100%"></i></div></div>
+  </div>
+  <div class="dg-over">짝수해 1~9월: 069500 비중 × ½</div>
+  <b>🇰🇷 코스닥</b>
+  <div class="dg-calw"><div class="dg-cal" role="table" aria-label="코스닥 월별 티커">
+    <span></span><span class="h">1</span><span class="h">2</span><span class="h">3</span><span class="h">4</span><span class="h">5</span><span class="h">6</span><span class="h">7</span><span class="h">8</span><span class="h">9</span><span class="h">10</span><span class="h">11</span><span class="h">12</span>
+    <span class="y">홀수해</span><span class="c k2">2배</span><span class="c k2">2배</span><span class="c k2">2배</span><span class="c k2">2배</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c k2">2배</span><span class="c k2">2배</span>
+    <span class="y">짝수해</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c k1">1배</span><span class="c k1">1배</span>
+  </div></div>
+  <div class="dg-key"><span><i class="dg-sw k2"></i>2배 233740</span><span><i class="dg-sw k1"></i>1배 229200</span><span><i class="dg-sw ksh"></i>대피 IEF · XLP · XLU · XLV</span></div>
+</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. 주도주 규칙</h2>
+    <div class="card">
+<div class="dg" role="group" aria-label="주도주 사고파는 흐름">
+  <div class="dg-flow">
+    <div class="dg-node"><span class="tg">신호</span><b>매수 검토 · 돌파 대기</b></div>
+    <div class="dg-arr">진입가 감시 주문<br>5거래일</div>
+    <div class="dg-node"><span class="tg">매수</span><b>지수에서 빼서</b><small>리스크 1%</small></div>
+    <div class="dg-arr">즉시</div>
+    <div class="dg-node"><span class="tg">보유</span><b>손절가 매도 주문</b></div>
+    <div class="dg-arr x">손절가 이탈<br>· 50일선 이탈(거래량)</div>
+    <div class="dg-node"><span class="tg">매도</span><b>그 칸 지수로</b></div>
+  </div>
+</div>
+    </div>
+    <p class="muted">미국 S&amp;P500이 200일선 아래면 미국 신규 매수는 쉽니다. 코스피가 200일선 아래면 한국 종목은 리스크 0.5%. 지수 ETF에는 이 매도 규칙을 쓰지 않습니다.</p>
   </section>
 
   <section>
     <h2>처음 한 번 설정</h2>
     <ol class="steps">
-      <li><div><h3>홈 화면에 추가</h3><p class="muted">아이폰은 사파리 공유 버튼 → '홈 화면에 추가', 안드로이드는 크롬 메뉴(⋮) → '홈 화면에 추가'.</p></div></li>
-      <li><div><h3>계좌 탭에 보유 종목 입력</h3><p class="muted">종목(이름·코드·티커)과 수량을 넣으면 최근 종가로 금액이 자동으로 들어갑니다. 종류(개별주·지수 1배·지수 2배·코스닥150·채권·방어섹터)도 골라 주세요. 내 폰에만 저장되고 서버로 보내지 않습니다.</p></div></li>
-      <li><div><h3>포트폴리오 탭에서 차이만큼 맞추기</h3><p class="muted">지금 보유와 추천을 나란히 보여 주고, 칸마다 '+얼마 / −얼마'로 사고팔 금액이 나옵니다. 그대로 맞추면 시작 준비 끝.</p></div></li>
+      <li><div><h3>홈 화면에 추가</h3><p class="muted">아이폰: 사파리 공유 → 홈 화면에 추가. 안드로이드: 크롬 ⋮ → 홈 화면에 추가.</p></div></li>
+      <li><div><h3>계좌 탭에 보유 종목 · 수량 입력</h3><p class="muted">티커나 이름을 쓰면 금액이 자동으로 들어갑니다. 내 폰에만 저장됩니다.</p></div></li>
+      <li><div><h3>포트폴리오 탭의 '사고팔기'대로 맞추기</h3><p class="muted">전체 계좌 → 미국 계좌 → 한국 계좌 순서로, 티커마다 +/− 금액이 나옵니다.</p></div></li>
     </ol>
   </section>
 
   <section>
-    <h2>매일 할 일</h2>
-    <p>평일 두 번 자동으로 갱신됩니다. <b class="num">16:40</b> 한국 장 마감, 다음 날 <b class="num">07:30</b> 미국 장 마감. 텔레그램 맨 위 <b>✅ 오늘 할 일</b>만 위에서부터 처리하면 됩니다.</p>
-    <div class="card">
-      <dl class="labels">
-        <dt>🔄 지수 변경</dt><dd>칸의 목표가 바뀐 날만 나옵니다. 예: "코스피 지수 변경: 대피 100% → 지수 1배 33% · 대피 67%". 다음 거래일에 그 비율로 맞춥니다.</dd>
-        <dt>📊 지수</dt><dd>지금 목표 (변경 없음). 할 일 없음.</dd>
-        <dt>🔴 매도</dt><dd>보유 주도주가 손절선을 깼거나, 거래량 실린 날 50일선 아래로 마감. 표시대로 팝니다.</dd>
-        <dt>🛒 매수 주문</dt><dd>진입가로 감시 주문을 겁니다(5거래일 유효). '시가 ○○↑면 패스'는 시가가 그보다 높게 시작하면 그날은 사지 말라는 뜻.</dd>
-        <dt>👀 관찰</dt><dd>50일선 아래지만 거래량이 적은 보유 종목. 아직 팔지 않습니다.</dd>
-        <dt>🗓 리밸런싱</dt><dd>1월 첫 거래일에만. 세 칸을 1/3씩 다시 맞춥니다.</dd>
+    <h2>설명</h2>
+    <details><summary>티커 뜻</summary>
+      <dl class="labels" style="margin-top:6px">
+        <dt class="num">SPY · SSO</dt><dd>S&amp;P500 1배 · 2배</dd>
+        <dt class="num">069500</dt><dd>KODEX 200 (코스피200 1배)</dd>
+        <dt class="num">229200 · 233740</dt><dd>KODEX 코스닥150 · 코스닥150레버리지</dd>
+        <dt class="num">IEF</dt><dd>미국 중기채 (대피 자산의 50%)</dd>
+        <dt class="num">XLP · XLU · XLV</dt><dd>미국 필수소비재 · 유틸리티 · 헬스케어 (대피 자산의 50%, 1/6씩)</dd>
       </dl>
-    </div>
-    <details><summary>매수 후 꼭 할 것 (손절 주문)</summary>
-      <ol class="steps" style="margin-top:6px">
-        <li><div><h3>사자마자 손절 주문</h3><p class="muted">카드의 손절가로 '이 가격 이하면 매도' 주문을 걸어 둡니다. 손절은 협상하지 않습니다.</p></div></li>
-        <li><div><h3>50일선이 거래량과 함께 깨지면 판다</h3><p class="muted">목표가에서 미리 팔지 않고 추세가 꺾일 때까지 들고 갑니다. 판 돈은 다시 그 시장의 지수로.</p></div></li>
-      </ol>
+      <p class="muted">국내 상장 ETF로 대신할 때는 이름에 (H)가 없는 환노출형을 고르세요.</p>
     </details>
-  </section>
-
-  <section>
-    <h2>지수 배분 규칙</h2>
-    <div class="card">
-<div class="dg" role="group" aria-label="칸별 지수 규칙 흐름도">
-  <div class="dg-key"><span><i class="dg-sw k1"></i>지수 1배</span><span><i class="dg-sw k2"></i>지수 2배</span><span><i class="dg-sw ksh"></i>대피 (IEF + XLP·XLU·XLV)</span></div>
-  <b>🇺🇸 미국 S&amp;P500</b>
-  <div class="dg-flow">
-    <div class="dg-node"><span class="tg">200일선 위</span><b>지수 전부</b><div class="dg-mix"><i class="k2" style="width:100%"></i></div><small>홀수해 SSO 2배 · 짝수해 SPY 1배</small></div>
-    <div class="dg-arr x">200일선 이탈</div>
-    <div class="dg-node"><span class="tg">하락장</span><b>전부 대피</b><div class="dg-mix"><i class="ksh" style="width:100%"></i></div><small>다음 날 한 번에</small></div>
-    <div class="dg-arr">VIX 30 이상</div>
-    <div class="dg-node"><span class="tg">공포 매수</span><b>SPY 1/3</b><div class="dg-mix"><i class="k1" style="width:33.3%"></i><i class="ksh" style="width:66.7%"></i></div><small>더 빠져도 팔지 않음</small></div>
-    <div class="dg-arr">시장 폭 급반등<br>· 200일선 회복</div>
-    <div class="dg-node"><span class="tg">복귀</span><b>지수 전부</b><div class="dg-mix"><i class="k2" style="width:100%"></i></div><small>평소 배수로</small></div>
-  </div>
-  <b>🇰🇷 코스피</b>
-  <div class="dg-flow">
-    <div class="dg-node"><span class="tg">200일선 위</span><b>KODEX 200 전부</b><div class="dg-mix"><i class="k1" style="width:100%"></i></div><small>레버리지 없음</small></div>
-    <div class="dg-arr x">200일선 이탈</div>
-    <div class="dg-node"><span class="tg">하락장</span><b>전부 대피</b><div class="dg-mix"><i class="ksh" style="width:100%"></i></div><small>달러 자산으로</small></div>
-    <div class="dg-arr">VIX 30 이상</div>
-    <div class="dg-node"><span class="tg">공포 매수 1</span><b>KODEX 200 1/3</b><div class="dg-mix"><i class="k1" style="width:33.3%"></i><i class="ksh" style="width:66.7%"></i></div><small>미국 VIX 전날 값</small></div>
-    <div class="dg-arr">공포 꺾임<br>VIX &lt; VIX3M×0.95</div>
-    <div class="dg-node"><span class="tg">공포 매수 2</span><b>KODEX 200 2/3</b><div class="dg-mix"><i class="k1" style="width:66.7%"></i><i class="ksh" style="width:33.3%"></i></div><small>&nbsp;</small></div>
-    <div class="dg-arr">200일선 회복</div>
-    <div class="dg-node"><span class="tg">복귀</span><b>전부</b><div class="dg-mix"><i class="k1" style="width:100%"></i></div><small>&nbsp;</small></div>
-  </div>
-  <div class="dg-over"><b>짝수해 1~9월</b>: 위 흐름 어디든 지수 비중을 <b>절반만</b> (나머지 대피).</div>
-  <b>🇰🇷 코스닥 (달력만)</b>
-  <div class="dg-calw"><div class="dg-cal" role="table" aria-label="코스닥 월별 보유 형태">
-    <span></span><span class="h">1</span><span class="h">2</span><span class="h">3</span><span class="h">4</span><span class="h">5</span><span class="h">6</span><span class="h">7</span><span class="h">8</span><span class="h">9</span><span class="h">10</span><span class="h">11</span><span class="h">12</span>
-    <span class="y">홀수해</span><span class="c k2">2배</span><span class="c k2">2배</span><span class="c k2">2배</span><span class="c k2">2배</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c k2">2배</span><span class="c k2">2배</span>
-    <span class="y">짝수해</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c k1">1배</span><span class="c k1">1배</span>
-  </div></div>
-  <span class="dg-note">2배 = KODEX 코스닥150레버리지, 1배 = KODEX 코스닥150. 매달 첫 거래일에 바꿉니다. 200일선·VIX는 보지 않습니다.</span>
-</div>
-    </div>
-    <details><summary>왜 이렇게 하나 (근거와 성과)</summary>
+    <details><summary>주도주 카드 읽는 법</summary>
+      <figure class="card" style="margin-top:6px">
+        <div class="mock" aria-label="종목 카드 예시">
+          <div><div class="nm">예시전자</div><div class="tk">KR · 000000 · 반도체</div></div>
+          <div class="chips"><span class="chip warn">돌파 대기</span></div>
+          <div class="kv">
+            <div><span>진입</span><span>52,100</span></div>
+            <div><span>손절</span><span>-7.5%</span></div>
+            <div><span>손익비</span><span>3.4</span></div>
+            <div><span>수량</span><span>72주</span></div>
+          </div>
+        </div>
+        <div class="callouts">
+          <b>진입</b><span>이 가격으로 감시 주문</span>
+          <b>손절</b><span>여기까지 내려가면 팜</span>
+          <b>손익비</b><span>예상 수익 ÷ 예상 손실 (3 이상만)</span>
+          <b>수량</b><span>한 번 틀려도 계좌의 1%만 잃는 수량</span>
+        </div>
+      </figure>
+      <dl class="labels" style="margin-top:8px">
+        <dt><span class="chip ok">매수 검토</span></dt><dd>이미 진입가 위. 다음 거래일 시가가 시가 상한 이하면 삼.</dd>
+        <dt><span class="chip warn">돌파 대기</span></dt><dd>진입가 3% 이내. 감시 주문.</dd>
+        <dt><span class="chip bad">기대값 낮음</span></dt><dd>과거 평균 성과 0. 안 삼.</dd>
+        <dt><span class="chip bad">지수 약세 보류</span></dt><dd>미국 하락장이라 쉼.</dd>
+        <dt><span class="chip mute">관찰 · 추격 금지</span></dt><dd>모양이 덜 됐거나 이미 많이 오름.</dd>
+      </dl>
+    </details>
+    <details><summary>지수 규칙의 근거와 성과</summary>
       <div class="tw" style="margin-top:6px"><table>
         <thead><tr><th>원화 연수익 (최대 낙폭)</th><th class="r">지수 보유</th><th class="r">이전 규칙</th><th class="r">현재 규칙</th></tr></thead>
         <tbody>
@@ -240,110 +291,39 @@ footer { color: var(--muted); font-size: 13px; }
         </tbody>
       </table></div>
       <ul class="plain" style="margin-top:8px">
-        <li><b>200일선 아래 대피</b>: 지수가 200일선 아래일 때 급락 위험이 두 배였습니다. 원화 현금 대신 달러 자산인 이유는 미국 하락장 기간의 80%가 한국도 하락장이었고, 그동안 달러가 연 17% 넘게 올랐기 때문입니다.</li>
-        <li><b>VIX 30에 나눠 사기</b>: 공포가 클수록 이후 수익이 높았다는 연구(Bollerslev 등)와 같고, 3개 지수 × 3개 구간 모두 120일 수익이 평소의 약 2배였습니다. 더 빠질 확률도 30~40%라 나눠 삽니다.</li>
-        <li><b>코스닥 계절성</b>: 11~4월 강세, 5~10월 약세는 37개국 중 36개국에서 확인된 'Sell in May' 효과와 같습니다. 코스닥에서는 200일선·VIX가 오히려 성과를 낮췄습니다.</li>
-        <li><b>홀수·짝수 해</b>: 짝수해(미국 중간선거·대선, 한국 지방선거·총선)가 약했습니다. 반복 횟수가 적어 코스피는 절반만, 나머지는 레버리지 배수에만 씁니다.</li>
-        <li><b>1/3씩</b>: 2005~14년에 '최적'이었던 비중은 그 뒤에 1/3씩보다 못했습니다. 리밸런싱은 1년에 한 번이면 매일 하는 것과 성과가 거의 같습니다.</li>
-        <li>세금·상장폐지 종목·ETF 추적 오차는 빠져 있습니다. 미국 ETF를 팔면 연 250만 원 넘는 차익에 22% 양도세가 붙습니다.</li>
+        <li><b>200일선 아래 대피</b>: 이때 급락 위험이 두 배였습니다. 원화 현금 대신 달러 자산인 이유는 미국 하락장의 80%가 한국도 하락장이었고 그동안 달러가 올랐기 때문입니다.</li>
+        <li><b>VIX 30에 나눠 사기</b>: 공포가 클수록 이후 수익이 높았습니다(연구와 3개 지수 × 3개 구간 모두). 더 빠질 확률도 30~40%라 나눠 삽니다.</li>
+        <li><b>코스닥 달력</b>: 11~4월 강세 · 5~10월 약세는 37개국 중 36개국에서 확인된 'Sell in May'와 같습니다. 코스닥은 200일선·VIX가 오히려 성과를 낮췄습니다.</li>
+        <li><b>홀수·짝수 해</b>: 짝수해(선거가 있는 해)가 약했습니다. 반복 횟수가 적어 코스피는 절반만, 나머지는 레버리지 배수에만 씁니다.</li>
+        <li><b>1/3씩 · 연 1회</b>: '최적' 비중은 표본 밖에서 1/3씩보다 못했고, 1년에 한 번 맞춰도 매일 맞추는 것과 거의 같았습니다.</li>
       </ul>
     </details>
-  </section>
-
-  <section>
-    <h2>주도주 사고파는 흐름</h2>
-    <div class="card">
-<div class="dg" role="group" aria-label="주도주 사고파는 흐름">
-  <div class="dg-flow">
-    <div class="dg-node"><span class="tg">신호</span><b>매수 검토 · 돌파 대기</b><small>후보 탭 · 텔레그램 🛒</small></div>
-    <div class="dg-arr">진입가 감시 주문<br>(5거래일)</div>
-    <div class="dg-node"><span class="tg">매수</span><b>지수에서 빼서 삼</b><small>수량은 앱이 계산 (한 번 틀려도 계좌의 1%)<br>시가가 진입가 +3% 넘게 뜨면 그날 패스</small></div>
-    <div class="dg-arr">바로</div>
-    <div class="dg-node"><span class="tg">보유</span><b>손절가 매도 주문</b><small>목표가에서 미리 팔지 않음</small></div>
-    <div class="dg-arr x">손절가 이탈<br>· 거래량 실린 50일선 이탈</div>
-    <div class="dg-node"><span class="tg">매도</span><b>판 돈은 그 칸 지수로</b><small>텔레그램 🔴</small></div>
-  </div>
-  <span class="dg-note">미국 S&amp;P500이 200일선 아래면 미국 신규 매수는 쉬고, 코스피가 200일선 아래면 한국 종목은 0.5%만 겁니다. 지수 ETF에는 이 매도 규칙을 쓰지 않습니다.</span>
-</div>
-    </div>
-    <h3>카드 읽는 법</h3>
-    <figure class="card">
-      <div class="mock" aria-label="종목 카드 예시">
-        <div><div class="nm">예시전자</div><div class="tk">KR · 000000 · 반도체</div></div>
-        <div class="chips"><span class="chip warn">돌파 대기</span></div>
-        <div class="kv">
-          <div><span>진입</span><span>52,100</span></div>
-          <div><span>손절</span><span>-7.5%</span></div>
-          <div><span>손익비</span><span>3.4</span></div>
-          <div><span>수량</span><span>72주</span></div>
-        </div>
-      </div>
-      <div class="callouts">
-        <b>진입</b><span>이 가격으로 감시 주문.</span>
-        <b>손절</b><span>여기까지 내려가면 바로 팝니다.</span>
-        <b>손익비</b><span>예상 수익 ÷ 예상 손실. 3 이상만 나옵니다.</span>
-        <b>수량</b><span>계좌 금액을 넣으면 계산됩니다 (한 번 틀려도 계좌의 1%만 잃게).</span>
-      </div>
-      <figcaption>카드를 누르면 차트, 시가 상한, 청산 기준, 기대값 근거가 펼쳐집니다. 예시 종목입니다.</figcaption>
-    </figure>
-    <dl class="labels">
-      <dt><span class="chip ok">매수 검토</span></dt><dd>이미 진입가를 넘음. 다음 거래일 시가가 시가 상한 이하면 삽니다.</dd>
-      <dt><span class="chip warn">돌파 대기</span></dt><dd>진입가 3% 이내. 감시 주문을 걸어 둡니다.</dd>
-      <dt><span class="chip bad">기대값 낮음</span></dt><dd>과거 평균 성과가 0이었던 모양. 사지 않습니다.</dd>
-      <dt><span class="chip bad">지수 약세 보류</span></dt><dd>미국 S&amp;P500이 200일선 아래라 쉽니다.</dd>
-      <dt><span class="chip mute">관찰 · 추격 금지</span></dt><dd>아직 모양이 덜 됐거나 이미 너무 올랐습니다.</dd>
-    </dl>
-    <details><summary>주도주는 어떻게 고르나 (그림과 자세한 기준)</summary>
-      <figure style="margin-top:8px">
-        <div class="fig">
-          <svg viewBox="0 0 360 230" role="img" aria-label="베이스 돌파 그림: 오른 뒤 흔들림이 줄어드는 구간을 거쳐 진입가를 돌파하고, 손절가는 마지막 저점 아래, 50일선이 아래에서 받쳐 주는 모습">
-            <path d="M10 196 C 70 172, 110 132, 160 122 S 260 112, 350 92" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/>
-            <text x="66" y="194" class="t-muted">50일선</text>
-            <line x1="90" y1="62" x2="350" y2="62" stroke="var(--accent)" stroke-width="1.5"/>
-            <text x="92" y="56" class="t-acc">진입가 (쉬던 구간의 꼭대기)</text>
-            <line x1="248" y1="104" x2="350" y2="104" stroke="var(--down)" stroke-width="1.5"/>
-            <text x="300" y="120" class="t-down">손절가</text>
-            <polyline points="10,186 40,160 70,118 92,64 120,126 150,70 175,108 200,68 222,92 242,66 262,80 280,63 300,40 325,26 350,14" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round"/>
-            <text x="104" y="144" class="t-muted">-20%</text>
-            <text x="164" y="124" class="t-muted">-12%</text>
-            <text x="214" y="108" class="t-muted">-6%</text>
-            <text x="254" y="96" class="t-muted">-3%</text>
-            <circle cx="292" cy="52" r="5" fill="var(--up)"/>
-            <text x="300" y="56" class="t-up">돌파!</text>
-          </svg>
-        </div>
-        <figcaption>크게 오른 뒤 옆으로 쉬며 흔들림이 줄어들다가(-20% → -3%), 쉬던 구간의 꼭대기를 뚫는 순간이 진입 시점입니다.</figcaption>
-      </figure>
-      <ul class="plain" style="margin-top:8px">
-        <li><b>주도주 조건</b>: 종가 &gt; 50일 &gt; 150·200일선, 200일선 상승, 52주 고가 −25% 이내, 시장 안 상대강도 상위 20%.</li>
-        <li><b>베이스·수축</b>: 평소 흔들림(ATR)의 1.5배·최소 4% 이상 빠졌다 반등해야 수축 한 번으로 셉니다. A·B 등급만 후보.</li>
-        <li><b>손절가</b>: 마지막 수축 저점과 진입가 −8% 중 가까운 값. <b>손익비</b> 3 이상.</li>
-        <li><b>기대값 필터 (미국)</b>: 마지막 눌림이 평소 흔들림의 1.77배 미만이면 손절이 노이즈에 걸리기 쉬워 과거 평균 0R. 이상이면 +0.41R. 판단 기준은 승률이 아니라 이 기대값입니다.</li>
-        <li><b>한국 추가</b>: 마지막 수축 8% 이하만. 코스피가 200일선 아래면 리스크 절반(0.5%).</li>
-        <li><b>거래량 조용한 종목만</b>(후보 탭 체크): 목록을 줄이는 표시용 필터. 매수 규칙과는 무관합니다.</li>
-        <li>적정주가·실적·수급 메모는 효과가 확인되지 않아 참고로만 보여 줍니다.</li>
+    <details><summary>주도주를 고르는 기준</summary>
+      <ul class="plain" style="margin-top:6px">
+        <li><b>주도주</b>: 종가 &gt; 50일 &gt; 150·200일선, 200일선 상승, 52주 고가 −25% 이내, 상대강도 상위 20%.</li>
+        <li><b>베이스</b>: 크게 오른 뒤 흔들림이 줄며 쉬는 구간. 진입가 = 마지막 흔들림 고점 +0.2%.</li>
+        <li><b>손절가</b>: 마지막 흔들림 저점과 진입가 −8% 중 가까운 값. 손익비 3 이상만.</li>
+        <li><b>기대값 필터(미국)</b>: 마지막 눌림이 평소 흔들림의 1.77배 미만이면 과거 평균 0R이라 안 삼. 이상이면 +0.41R.</li>
+        <li><b>한국</b>: 마지막 흔들림 8% 이하만.</li>
+        <li>적정주가 · 실적 · 수급 메모는 참고 표시만.</li>
       </ul>
     </details>
-  </section>
-
-  <section class="warnbox">
-    <h2>꼭 알아야 할 것</h2>
-    <ul class="plain">
-      <li>주도주 매매는 열 번 중 6~7번 작게 잃고 가끔 크게 버는 구조입니다. <b>손절을 지키지 않으면 무너집니다.</b></li>
-      <li>성과의 큰 부분은 지수 배분에서 나옵니다. 신호가 없는 날이 많고, 그때는 지수만 들고 기다리면 됩니다.</li>
-      <li>과거 수치는 세금·상장폐지 종목이 빠져 실제보다 좋게 나왔을 수 있고, 2배 상품의 실제 낙폭은 더 클 수 있습니다.</li>
-      <li>모든 추천은 '규칙·검증' 탭의 실전 추적에 그대로 쌓입니다.</li>
-      <li>분석 보조 도구이며 투자 권유가 아닙니다. 매매 결정과 책임은 본인에게 있습니다.</li>
-    </ul>
-  </section>
-
-  <section>
-    <h2>자주 묻는 질문</h2>
-    <details><summary>신호가 하나도 없어요.</summary><p>시장이 약할 때는 대부분 '지수 약세 보류'나 '관찰'로 나옵니다. 정상입니다. 지수 배분대로 들고 기다리면 됩니다.</p></details>
-    <details><summary>2배 상품이 부담돼요.</summary><p>규칙상 2배를 쓰는 곳은 미국(200일선 위 홀수해)과 코스닥(홀수해 11~4월)뿐입니다. 낙폭을 견디기 어렵다면 1배로 들어도 됩니다. 수익은 줄지만 낙폭도 줄어듭니다.</p></details>
-    <details><summary>계좌 금액을 넣으면 안전한가요?</summary><p>입력한 금액과 보유 종목은 내 폰 브라우저 안에만 저장되고 서버로 보내지 않습니다. 브라우저 데이터를 지우면 다시 넣어야 합니다.</p></details>
-    <details><summary>텔레그램 알림도 받을 수 있나요?</summary><p>지금 텔레그램 알림은 운영자 개인 보유 종목이 함께 나가서 운영자에게만 갑니다. 같은 내용은 앱의 포트폴리오·후보 탭에서 볼 수 있습니다.</p></details>
-    <details><summary>숫자가 어제와 같아요.</summary><p>휴장일이거나 자동 갱신이 늦어지는 경우입니다. 앱 맨 위 기준일을 확인하세요.</p></details>
+    <details><summary>꼭 알아야 할 것</summary>
+      <ul class="plain" style="margin-top:6px">
+        <li>주도주 매매는 열 번 중 6~7번 작게 잃고 가끔 크게 법니다. 손절을 안 지키면 무너집니다.</li>
+        <li>세금·상장폐지 종목은 빠져 있어 실제는 더 낮을 수 있고, 2배 상품의 실제 낙폭은 더 클 수 있습니다. 미국 ETF 매도 차익은 연 250만 원 넘으면 22% 양도세.</li>
+        <li>모든 추천은 '규칙·검증' 탭 실전 추적에 쌓입니다.</li>
+        <li>분석 보조 도구이며 투자 권유가 아닙니다. 결정과 책임은 본인에게 있습니다.</li>
+      </ul>
+    </details>
+    <details><summary>자주 묻는 질문</summary>
+      <dl class="labels" style="margin-top:6px">
+        <dt>신호가 없어요</dt><dd>약한 시장에선 정상입니다. 지수 배분대로 들고 기다리면 됩니다.</dd>
+        <dt>2배가 부담돼요</dt><dd>SSO·233740 대신 SPY·229200(1배)으로 들어도 됩니다. 수익과 낙폭이 함께 줄어듭니다.</dd>
+        <dt>입력한 금액은 안전한가요</dt><dd>내 폰 브라우저에만 저장되고 서버로 보내지 않습니다.</dd>
+        <dt>숫자가 어제와 같아요</dt><dd>휴장일이거나 갱신이 늦은 경우입니다. 맨 위 기준일을 확인하세요.</dd>
+      </dl>
+    </details>
   </section>
 
   <footer>주도주 레이더 · 데이터: Yahoo Finance, FinanceDataReader, 네이버 증권, DART · 매일 자동 갱신</footer>
