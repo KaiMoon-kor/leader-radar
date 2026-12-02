@@ -215,7 +215,8 @@ def main():
     r.raise_for_status()
     if snap:
         (ROOT / "track" / "last_status.json").write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
-    if os.environ.get("GITHUB_EVENT_NAME") == "schedule":   # 수동 테스트는 정규 발송을 막지 않음
+    # 실제로 보냈으면 수동 실행이어도 기록 -> 백업 예약이 같은 알림을 다시 보내지 않음 (테스트는 notify=no 로)
+    if os.environ.get("GITHUB_ACTIONS") == "true":
         S.mark(S.current()[1])
 
 
