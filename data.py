@@ -161,9 +161,24 @@ def kr_prices(codes):
 
 def kr_index():
     import FinanceDataReader as fdr
-    return _cached("kr_index", lambda: {
-        "KOSPI": complete_bars(fdr.DataReader("KS11", START), "KR"),
-        "KOSDAQ": complete_bars(fdr.DataReader("KQ11", START), "KR")})
+    def load():
+        # FinanceDataReader 지수는 하루 늦게 갱신될 때가 있어, 그 뒤 날짜는 야후(^KS11·^KQ11)로 채운다
+        out = {}
+        for name, code, ysym in (("KOSPI", "KS11", "^KS11"), ("KOSDAQ", "KQ11", "^KQ11")):
+            d = fdr.DataReader(code, START)[["Open", "High", "Low", "Close", "Volume"]]
+            try:
+                import yfinance as yf
+                y = yf.download(ysym, start=(d.index[-1] - pd.Timedelta(days=7)).strftime("%Y-%m-%d"),
+                                auto_adjust=True, progress=False, multi_level_index=False)
+                y = y[["Open", "High", "Low", "Close", "Volume"]].dropna(subset=["Close"])
+                y = y[y.index > d.index[-1]]
+                if len(y):
+                    d = pd.concat([d, y])
+            except Exception as e:
+                print("코스피·코스닥 지수 보충 실패:", repr(e)[:100])
+            out[name] = complete_bars(d, "KR")
+        return out
+    return _cached("kr_index", load)
 
 
 # ---------------- 미국 ----------------
