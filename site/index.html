@@ -177,6 +177,14 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
 .rule3 { table-layout: fixed; width: 100%; }
 .rule3 th { white-space: nowrap; color: var(--accent); font-weight: 700; width: 3.2em; } .rule3 td, .rule3 th { font-size: 14px; padding: 7px 6px; }
 .rule3 td { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.stack.gbar .grp + .grp { border-left: 3px solid var(--fg); }
+.stack.lab.gbar { height: 46px; }
+.stack.gbar .grp > div, .stack.gbar .glab { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.4); overflow: hidden; }
+.stack.gbar .snm { font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.stack.gbar .spc { font-size: 12.5px; font-weight: 700; font-family: var(--mono); white-space: nowrap; }
+.gsum { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; color: var(--muted); }
+.gsum b { color: var(--fg); font-weight: 700; }
+table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5px; padding: 5px 6px; }
 </style>
 </head>
 <body>
@@ -434,10 +442,10 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     if (!PRICES || !q) return null;
     const raw = String(q).trim(), up = raw.toUpperCase(), nn = normName(raw);
     const order = pref === 'US' ? ['US', 'KR'] : ['KR', 'US'];
-    for (const m of order) { const t = PRICES[m] || {}; if (t[up]) return { m, sym: up, name: t[up][0], px: t[up][1] }; if (t[raw]) return { m, sym: raw, name: t[raw][0], px: t[raw][1] }; }
+    for (const m of order) { const t = PRICES[m] || {}; if (t[up]) return { m, sym: up, name: t[up][0], px: t[up][1], mk: t[up][2] }; if (t[raw]) return { m, sym: raw, name: t[raw][0], px: t[raw][1], mk: t[raw][2] }; }
     for (const m of order) {   // 이름으로: 정확히 같은 이름, 없으면 그 글자로 시작하는 종목이 하나뿐일 때
       const t = PRICES[m] || {}; const hit = []; let exact = null;
-      for (const [s, [nm, px]] of Object.entries(t)) { const k = normName(nm); if (k === nn) { exact = { m, sym: s, name: nm, px }; break; } if (nn.length >= 2 && k.startsWith(nn)) hit.push({ m, sym: s, name: nm, px }); }
+      for (const [s, [nm, px, mk]] of Object.entries(t)) { const k = normName(nm); if (k === nn) { exact = { m, sym: s, name: nm, px, mk }; break; } if (nn.length >= 2 && k.startsWith(nn)) hit.push({ m, sym: s, name: nm, px, mk }); }
       if (exact) return exact;
       if (hit.length === 1) return hit[0];
     }
@@ -712,79 +720,123 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     return bar;
   }
   // 지수 배분 (playbook.sleeve_targets): 미국·코스피·코스닥 1/3씩. 화면은 전체 계좌 → 미국 계좌 → 한국 계좌 → 규칙 상태 순 (두괄식)
+  // 막대는 시장별(굵은 선) — 대피 자산도 그 시장 몫 안에 들어감. 칸 안은 종류별 색 (지수 1배·2배·채권·방어섹터·개별주)
   const TK = { US: { i1: 'SPY', i2: 'SSO' }, KS: { i1: '069500', i2: '122630' }, KQ: { i1: '229200', i2: '233740' } };
   const TKN = { SPY: 'S&P500 1배', SSO: 'S&P500 2배', '069500': 'KODEX 200', '122630': 'KODEX 레버리지', '229200': 'KODEX 코스닥150',
     '233740': 'KODEX 코스닥150레버리지', IEF: '미국 중기채', XLP: '필수소비재', XLU: '유틸리티', XLV: '헬스케어' };
   const SHM = [['IEF', 0.5], ['XLP', 1 / 6], ['XLU', 1 / 6], ['XLV', 1 / 6]];
-  const TCOL = { SPY: '#5f7d95', '069500': '#5f7d95', SSO: '#c9822b', '122630': '#c9822b', '229200': '#3f9a8f', '233740': '#d7a24a',
-    IEF: '#5b4f9c', XLP: '#8c7fc4', XLU: '#9d91cf', XLV: '#7a6db8' };
-  const SLN = { US: '🇺🇸 미국 S&P500', KS: '🇰🇷 코스피', KQ: '🇰🇷 코스닥' };
-  const STEPC = { '평상시': 'ok', '보유': 'ok', '급반등 복귀': 'ok', '공포 매수 1': 'warn', '공포 매수 2': 'warn', '대피': 'bad' };
-  const addTo = (o, k, v, c, n) => { if (!(v > 0)) return; o[k] = o[k] || { v: 0, c, n: n || TKN[k] || '' }; o[k].v += v; };
-  // 개별주는 그림에서 '개별주' 한 덩어리로, 종목끼리는 초록 계열 색과 가는 선으로만 구분
-  const SHADES = ['#1f7a5a', '#3aa27b', '#155f45', '#5cbf98', '#2b8a66', '#0f4d38', '#7dd1ae'];
+  const MKN = { US: '미국', KS: '코스피', KQ: '코스닥' };
+  const MORD = ['US', 'KS', 'KQ', 'ETC'];
+  const IDXN = { SPY: 'S&P500', VOO: 'S&P500', IVV: 'S&P500', SPLG: 'S&P500', '360750': 'S&P500', SSO: 'S&P500 2배', UPRO: 'S&P500 3배',
+    QQQ: '나스닥100', QQQM: '나스닥100', QLD: '나스닥100 2배', TQQQ: '나스닥100 3배', '069500': '코스피', '102110': '코스피', '122630': '코스피 2배',
+    '229200': '코스닥', '233740': '코스닥 2배', IEF: '미국채', XLP: '필수소비재', XLU: '유틸리티', XLV: '헬스케어' };
+  const IDXM = { SPY: 'US', VOO: 'US', IVV: 'US', SPLG: 'US', '360750': 'US', SSO: 'US', UPRO: 'US', QQQ: 'US', QQQM: 'US', QLD: 'US', TQQQ: 'US',
+    '069500': 'KS', '102110': 'KS', '122630': 'KS', '229200': 'KQ', '233740': 'KQ' };
+  const LEV2 = new Set(['SSO', 'UPRO', 'QLD', 'TQQQ', '122630', '233740']);
+  // 종류(색): 지수 1배 파랑 · 지수 2배 남색 · 채권 보라 · 방어섹터 주황 · 개별주 초록
+  const TYC = { '지수 1배': '#3a78c2', '지수 2배': '#1b3f78', '채권': '#7b4fc0', '방어섹터': '#d0862a', '개별주': '#2e9160', '기타': '#8a949c' };
+  const TYORD = ['지수 1배', '지수 2배', '채권', '방어섹터', '개별주', '기타'];
+  const SHADES = ['#2e9160', '#1d6b45', '#4fb07f', '#155536', '#6cc497', '#247d52', '#0f4529'];
   let SHADE = {};
   const shadeOf = (k) => (SHADE[k] = SHADE[k] || SHADES[Object.keys(SHADE).length % SHADES.length]);
-  // 지금 보유 → 티커별 (계좌 탭 보유 종목. 이름은 종가표에서 티커로 바꿈)
-  function curTickers(m, hold) {
+  const DEFC = { XLP: '#d0862a', XLU: '#b06a14', XLV: '#e6a650' };
+  const SLN = { US: '🇺🇸 미국 S&P500', KS: '🇰🇷 코스피', KQ: '🇰🇷 코스닥' };
+  const STEPC = { '평상시': 'ok', '보유': 'ok', '급반등 복귀': 'ok', '공포 매수 1': 'warn', '공포 매수 2': 'warn', '대피': 'bad' };
+  const base = (k) => k.split('@')[0];                       // 대피 자산은 'IEF@KS' 처럼 시장별로 따로 셈
+  const typeOf = (k, x) => {
+    const b = base(k);
+    if (x.c === 'stock') return '개별주';
+    if (b === 'IEF' || x.c === 'bond') return '채권';
+    if (['XLP', 'XLU', 'XLV'].includes(b) || x.c === 'def') return '방어섹터';
+    if (IDXN[b] || ['idx1', 'idx2', 'kq1', 'kq2'].includes(x.c)) return (LEV2.has(b) || x.c === 'idx2' || x.c === 'kq2') ? '지수 2배' : '지수 1배';
+    return '기타';
+  };
+  const nameOf = (k, x) => IDXN[base(k)] || x.n || base(k);
+  const colOf = (k, x) => { const t = typeOf(k, x); return t === '개별주' ? shadeOf(base(k)) : t === '방어섹터' ? (DEFC[base(k)] || TYC[t]) : TYC[t]; };
+  const pctS = (v, T) => `${(100 * v / T).toFixed(0)}%`;
+  const addTo = (o, k, v, c, n, mk) => { if (!(v > 0)) return; o[k] = o[k] || { v: 0, c, n: n || TKN[base(k)] || '', mk }; o[k].v += v; };
+  // 지금 보유 → 시장·티커별. 한국 계좌의 대피 자산은 추천 대피 비율대로 코스피·코스닥 몫에 나눔
+  function curTickers(m, hold, SV) {
     const o = {};
+    const shW = m === 'US' ? { US: 1 } : (() => {
+      const a = (SV.KS ? SV.KS.target.sh : 0), b = (SV.KQ ? SV.KQ.target.sh : 0);
+      return a + b > 0 ? { KS: a / (a + b), KQ: b / (a + b) } : { KS: 0.5, KQ: 0.5 };
+    })();
     (hold[m] || []).forEach((r) => {
       const hit = findPrice(r.n, m); const k = hit ? hit.sym : (r.n || CATN[r.c] || '기타');
-      addTo(o, k, r.v, r.c === 'stock' ? 'stock' : (TCOL[k] ? k : r.c), hit ? hit.name : (r.n || ''));
+      const x = { c: r.c }; const t = typeOf(k, x);
+      if (t === '채권' || t === '방어섹터') { Object.entries(shW).forEach(([mk, f]) => addTo(o, `${k}@${mk}`, r.v * f, r.c, hit ? hit.name : r.n, mk)); return; }
+      let mk = IDXM[k] || (m === 'US' ? 'US' : (r.c === 'kq1' || r.c === 'kq2') ? 'KQ' : 'KS');
+      if (r.c === 'stock') mk = m === 'US' ? 'US' : (hit && hit.mk) || 'KS';
+      addTo(o, k, r.v, r.c, hit ? hit.name : (r.n || ''), mk);
     });
     return o;
   }
-  // 추천 → 티커별. 개별주는 지금 금액 그대로, 나머지를 칸 규칙 비율로
-  function recTickers(m, SV, A, cur) {
-    const o = {}, keys = m === 'US' ? ['US'] : ['KS', 'KQ'];
-    let stock = 0;
-    Object.entries(cur).forEach(([k, x]) => { if (x.c === 'stock') { addTo(o, k, x.v, 'stock', x.n); stock += x.v; } });
-    keys.forEach((k, j) => {
+  // 추천 → 시장·티커별. 개별주는 지금 금액 그대로 그 시장 몫에서 빼고, 나머지를 칸 규칙 비율로
+  function recTickers(m, SV, T, cur) {
+    const o = {}, keys = m === 'US' ? ['US'] : ['KS', 'KQ'], stock = {};
+    Object.entries(cur).forEach(([k, x]) => { if (x.c === 'stock') { addTo(o, k, x.v, 'stock', x.n, x.mk); stock[x.mk] = (stock[x.mk] || 0) + x.v; } });
+    keys.forEach((k) => {
       const s = SV[k]; if (!s) return;
-      const I = Math.max(0, A / keys.length - (j === 0 ? stock : 0));
-      addTo(o, TK[k].i1, I * s.target.i1, TK[k].i1); addTo(o, TK[k].i2, I * s.target.i2, TK[k].i2);
-      SHM.forEach(([t, f]) => addTo(o, t, I * s.target.sh * f, t));
+      const I = Math.max(0, T / 3 - (stock[k] || 0));
+      addTo(o, TK[k].i1, I * s.target.i1, k === 'KQ' ? 'kq1' : 'idx1', '', k); addTo(o, TK[k].i2, I * s.target.i2, k === 'KQ' ? 'kq2' : 'idx2', '', k);
+      SHM.forEach(([t, f]) => addTo(o, `${t}@${k}`, I * s.target.sh * f, t === 'IEF' ? 'bond' : 'def', '', k));
     });
     return o;
   }
-  const colOf = (k, x) => x.c === 'stock' ? shadeOf(k) : TCOL[k] || COL[x.c] || '#9aa5ae';
+  function byMarket(o) {
+    const g = {};
+    Object.entries(o).forEach(([k, x]) => { const n = x.mk || 'ETC'; (g[n] = g[n] || { v: 0, items: [] }).items.push([k, x]); g[n].v += x.v; });
+    Object.values(g).forEach((y) => y.items.sort((a, b) => (TYORD.indexOf(typeOf(...a)) - TYORD.indexOf(typeOf(...b))) || b[1].v - a[1].v));
+    return MORD.filter((n) => g[n] && g[n].v > 0).map((n) => [n, g[n]]);
+  }
   function tickBar(o, T) {
-    const bar = el('div', 'stack lab'); bar.setAttribute('role', 'img');
-    const items = Object.entries(o).sort((a, b) => b[1].v - a[1].v);
-    const stocks = items.filter(([, x]) => x.c === 'stock'), rest = items.filter(([, x]) => x.c !== 'stock');
-    const sv = stocks.reduce((s, [, x]) => s + x.v, 0);
-    bar.setAttribute('aria-label', (sv ? [`개별주 ${(100 * sv / T).toFixed(0)}%`] : []).concat(rest.map(([k, x]) => `${k} ${(100 * x.v / T).toFixed(0)}%`)).join(', '));
-    if (sv / T >= 0.002) {                                   // 개별주 한 덩어리 (안에서 종목마다 색·선만 다름)
-      const g = el('div', 'grp'); g.style.width = (100 * sv / T) + '%';
-      stocks.forEach(([k, x]) => { const d = el('div'); d.style.width = (100 * x.v / sv) + '%'; d.style.background = colOf(k, x); d.title = `${k} ${x.n || ''}`; g.append(d); });
-      if (sv / T >= 0.09) g.append(el('span', 'glab', `개별주 ${(100 * sv / T).toFixed(0)}%`));
+    const wrap = el('div'); wrap.style.cssText = 'display:flex;flex-direction:column;gap:4px';
+    const bar = el('div', 'stack lab gbar'); bar.setAttribute('role', 'img');
+    const G = byMarket(o);
+    bar.setAttribute('aria-label', G.map(([n, y]) => `${MKN[n] || '기타'} ${pctS(y.v, T)}`).join(', '));
+    G.forEach(([n, y]) => {
+      if (y.v / T < 0.002) return;
+      const g = el('div', 'grp'); g.style.width = (100 * y.v / T) + '%';
+      y.items.forEach(([k, x]) => { const d = el('div'); d.style.width = (100 * x.v / y.v) + '%'; d.style.background = colOf(k, x); d.title = `${nameOf(k, x)} ${pctS(x.v, T)}`; g.append(d); });
+      const gl = el('span', 'glab'); gl.append(el('span', 'snm', MKN[n] || '기타'), el('span', 'spc', pctS(y.v, T)));
+      if (y.v / T >= 0.07) g.append(gl);
       bar.append(g);
-    }
-    rest.forEach(([k, x]) => {
-      const w = x.v / T; if (w < 0.002) return;
-      const d = el('div', '', w >= 0.09 ? `${k} ${(100 * w).toFixed(0)}%` : ''); d.style.width = (100 * w) + '%'; d.style.background = colOf(k, x); d.title = `${k} ${TKN[k] || ''}`; bar.append(d);
     });
-    return bar;
+    // 아래 한 줄: 종류별 비율 (색 네모 = 막대 색)
+    const ty = {}; Object.entries(o).forEach(([k, x]) => { const t = typeOf(k, x); ty[t] = (ty[t] || 0) + x.v; });
+    const sum = el('div', 'gsum');
+    TYORD.filter((t) => ty[t] > 0).forEach((t) => {
+      const s = el('span'); const sq = el('i', 'sw'); sq.style.background = TYC[t];
+      s.append(sq, el('b', '', ' ' + t), document.createTextNode(' ' + pctS(ty[t], T))); sum.append(s);
+    });
+    wrap.append(bar, sum);
+    return wrap;
   }
   const fk = (v) => Math.abs(v) >= 1e5 ? (v / 1e4).toLocaleString('ko-KR', { maximumFractionDigits: 0 }) + '만' : f0(v);   // 폰 폭에 맞게 만원 단위
   function diffTable(cur, rec, T, hasCur) {
-    const isS = (k) => (rec[k] || cur[k]).c === 'stock';   // 지수·대피 먼저, 개별주는 아래에 모아서
-    const keys = [...new Set([...Object.keys(rec), ...Object.keys(cur)])].sort((a, b) => (isS(a) - isS(b)) || ((rec[b] || cur[b]).v) - ((rec[a] || cur[a]).v));
-    const tb = el('tbody');
-    keys.forEach((k) => {
-      const c = (cur[k] || {}).v || 0, r = (rec[k] || {}).v || 0, d = r - c;
-      const tr = el('tr'); const sw = el('i'); sw.className = 'sw'; sw.style.background = colOf(k, rec[k] || cur[k]);
-      const x = rec[k] || cur[k];
-      const td0 = el('td'); td0.append(sw, document.createTextNode(' ' + k));
-      const nm = x.n && x.n !== k ? x.n : '';
-      if (nm || x.c === 'stock') td0.append(el('div', 'tnm', (x.c === 'stock' ? '개별주 · ' : '') + nm));
-      tr.append(td0);
-      if (hasCur) tr.append(el('td', 'r', fk(c)));
-      tr.append(el('td', 'r', hasCur || T > 300 ? fk(r) : `${(100 * r / T).toFixed(0)}%`));
-      if (hasCur) { const td = el('td', 'r', Math.abs(d) < T * 0.005 ? '유지' : (d > 0 ? '+' : '−') + fk(Math.abs(d))); if (Math.abs(d) >= T * 0.005) td.style.color = d > 0 ? 'var(--up)' : 'var(--down)'; tr.append(td); }
-      tb.append(tr);
+    const all = {}; [cur, rec].forEach((o) => Object.entries(o).forEach(([k, x]) => { all[k] = all[k] || x; }));
+    const tb = el('tbody'); const cols = 1 + (hasCur ? 3 : 1);
+    MORD.forEach((n) => {
+      const keys = Object.keys(all).filter((k) => (all[k].mk || 'ETC') === n)
+        .sort((a, b) => (TYORD.indexOf(typeOf(a, all[a])) - TYORD.indexOf(typeOf(b, all[b]))) || (((rec[b] || cur[b]).v) - ((rec[a] || cur[a]).v)));
+      if (!keys.length) return;
+      const gc = keys.reduce((s, k) => s + ((cur[k] || {}).v || 0), 0), gr = keys.reduce((s, k) => s + ((rec[k] || {}).v || 0), 0);
+      const hr = el('tr', 'grow'); const hd = el('td', '', `${MKN[n] || '기타'}  ${hasCur ? pctS(gc, T) + ' → ' : ''}${pctS(gr, T)}`); hd.colSpan = cols; hr.append(hd); tb.append(hr);
+      keys.forEach((k) => {
+        const x = all[k], c = (cur[k] || {}).v || 0, r = (rec[k] || {}).v || 0, d = r - c;
+        const tr = el('tr'); const sw = el('i'); sw.className = 'sw'; sw.style.background = colOf(k, x);
+        const td0 = el('td'); td0.append(sw, document.createTextNode(' ' + nameOf(k, x)));
+        const b = base(k), sub = [b !== nameOf(k, x) ? b : '', typeOf(k, x) !== '개별주' && TKN[b] && TKN[b] !== nameOf(k, x) ? TKN[b] : '', typeOf(k, x)].filter(Boolean).join(' · ');
+        td0.append(el('div', 'tnm', sub));
+        tr.append(td0);
+        if (hasCur) tr.append(el('td', 'r', fk(c)));
+        tr.append(el('td', 'r', hasCur || T > 300 ? fk(r) : pctS(r, T)));
+        if (hasCur) { const td = el('td', 'r', Math.abs(d) < T * 0.005 ? '유지' : (d > 0 ? '+' : '−') + fk(Math.abs(d))); if (Math.abs(d) >= T * 0.005) td.style.color = d > 0 ? 'var(--up)' : 'var(--down)'; tr.append(td); }
+        tb.append(tr);
+      });
     });
-    const th = el('thead'); const h = el('tr'); h.append(el('th', '', '티커'));
+    const th = el('thead'); const h = el('tr'); h.append(el('th', '', '종목'));
     if (hasCur) h.append(el('th', 'r', '현재'));
     h.append(el('th', 'r', '추천'));
     if (hasCur) h.append(el('th', 'r', '사고팔기'));
@@ -803,20 +855,20 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
   function renderAlloc() {
     const acct = getAcct(), hold = getHold(), pb = DATA.playbook || { markets: {} }, SV = pb.sleeves;
     if (!SV) { $('alloc-cards').replaceChildren(el('p', 'muted', '지수 배분 데이터를 다음 갱신 때부터 보여 줍니다.')); return; }
+    SHADE = {};
     const HS = { KR: holdSum(hold.KR), US: holdSum(hold.US) };
     const hasCur = HS.KR + HS.US > 0;
     const total = hasCur ? HS.KR + HS.US : (acct.KR || 0) + (acct.US || 0);
     const T = total || 300;                                        // 금액이 없으면 비율만 (300 = 세 칸 100씩)
-    const cur = { US: hasCur ? curTickers('US', hold) : {}, KR: hasCur ? curTickers('KR', hold) : {} };
-    const rec = { US: recTickers('US', SV, T / 3, cur.US), KR: recTickers('KR', SV, T * 2 / 3, cur.KR) };
-    const merge = (a, b) => { const o = {}; [a, b].forEach((x) => Object.entries(x).forEach(([k, y]) => addTo(o, k, y.v, y.c))); return o; };
+    const cur = { US: hasCur ? curTickers('US', hold, SV) : {}, KR: hasCur ? curTickers('KR', hold, SV) : {} };
+    const rec = { US: recTickers('US', SV, T, cur.US), KR: recTickers('KR', SV, T, cur.KR) };
+    const merge = (a, b) => { const o = {}; [a, b].forEach((x) => Object.entries(x).forEach(([k, y]) => addTo(o, k, y.v, y.c, y.n, y.mk))); return o; };
     const cards = [];
     if (pb.rebalance_due) cards.push(el('p', 'panel', '🗓 오늘은 연 1회 리밸런싱 날입니다: 전체 계좌를 추천대로 맞추세요.'));
     cards.push(acctCard('전체 계좌', merge(cur.US, cur.KR), merge(rec.US, rec.KR), T, hasCur,
       total ? `${f0(total)}원 · 미국 · 코스피 · 코스닥 1/3씩` : '비율 · 계좌 탭에 보유 종목을 넣으면 원 단위'));
     cards.push(acctCard('미국 계좌', cur.US, rec.US, hasCur ? Math.max(HS.US, T / 3) : T / 3, hasCur, total ? `목표 ${f0(T / 3)}원 (1/3)` : '1/3'));
     cards.push(acctCard('한국 계좌', cur.KR, rec.KR, hasCur ? Math.max(HS.KR, T * 2 / 3) : T * 2 / 3, hasCur, total ? `목표 ${f0(T * 2 / 3)}원 (2/3)` : '2/3'));
-    // 규칙 상태 (아래)
     const st = el('div', 'panel'); st.style.cssText = 'display:flex;flex-direction:column;gap:8px';
     st.append(el('h2', '', '오늘 규칙 상태'));
     ['US', 'KS', 'KQ'].forEach((k) => {
@@ -830,7 +882,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
       st.append(row);
     });
     const leg = el('details', 'more'); leg.append(el('summary', '', '티커 뜻'));
-    leg.append(el('p', 'note', Object.entries(TKN).map(([k, v]) => `${k} ${v}`).join(' · ') + '. 대피 자산은 IEF 50% + XLP·XLU·XLV 50%. 국내 상장 ETF로 대신할 때는 환노출형만.'));
+    leg.append(el('p', 'note', Object.entries(TKN).map(([k, v]) => `${k} ${v}`).join(' · ') + '. 대피 자산은 IEF 50% + XLP·XLU·XLV 50%. 국내 상장 ETF로 대신할 때는 환노출형만. 한국 계좌의 대피 자산은 코스피·코스닥 몫으로 나눠 보여 줍니다.'));
     st.append(leg);
     if (hasCur) {
       const g = HS.KR - total * 2 / 3;

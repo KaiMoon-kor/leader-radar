@@ -64,8 +64,10 @@ def price_table(fx):
             out[m][str(sym)] = [str(name or "")[:28], round(px, 2) if m == "US" else int(round(px))]
     try:                                              # 한국 주식: KRX 목록 종가, 오늘 받은 시세가 있으면 그 종가
         kl = D.kr_listing()
-        for c, n, px in zip(kl["Code"], kl["Name"], pd.to_numeric(kl["Close"], errors="coerce")):
+        for c, n, px, mk in zip(kl["Code"], kl["Name"], pd.to_numeric(kl["Close"], errors="coerce"), kl["Market"]):
             put("KR", c, n, px)
+            if c in out["KR"]:                        # 포트폴리오에서 한국 개별주를 코스피·코스닥 칸으로 나누는 용도
+                out["KR"][c].append("KQ" if "KOSDAQ" in str(mk) else "KS")
         for c, d in (D.kr_prices([]) if has("kr_prices") else {}).items():
             if c in out["KR"] and len(d):
                 out["KR"][c][1] = int(d["Close"].iloc[-1])
