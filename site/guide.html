@@ -136,6 +136,18 @@ footer { color: var(--muted); font-size: 13px; }
   .dg-arr { flex-direction: row; gap: 6px; max-width: none; min-width: 0; padding: 4px 0 4px 14px; justify-content: flex-start; text-align: left; }
   .dg-arr::after { content: "↓"; order: -1; }
 }
+
+/* 계좌 구조: 시장(행) × 국면(열), 세로선으로 국면 구분 */
+.dg-rg { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.dg-rh, .dg-rw { display: grid; grid-template-columns: 74px repeat(3, minmax(0, 1fr)); }
+.dg-rh span { font-size: 12px; font-weight: 700; padding: 6px 4px; text-align: center; background: var(--soft); }
+.dg-rh span + span { border-left: 2px solid var(--line); }
+.dg-rw { border-top: 1px solid var(--line); }
+.dg-rw > b { padding: 8px 6px; font-size: 13px; display: flex; flex-direction: column; gap: 2px; line-height: 1.25; white-space: nowrap; }
+.dg-rw > b small { font-size: 11px; color: var(--muted); font-weight: 400; }
+.dg-rw > div { border-left: 2px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dg-rw > div .dg-asset { font-size: 12px; overflow-wrap: anywhere; }
+.dg-rw .span3 { grid-column: span 3; }
 </style>
 
 <div class="wrap">
@@ -149,19 +161,25 @@ footer { color: var(--muted); font-size: 13px; }
   <section>
     <h2>1. 계좌는 이렇게 생겼습니다</h2>
     <div class="card">
-<div class="dg" role="group" aria-label="계좌 구조: 미국, 코스피, 코스닥 1/3씩과 각 칸의 티커">
-  <div class="dg-acct">
-    <div class="dg-slot"><b>🇺🇸 미국 1/3</b>
-      <span class="dg-asset"><i class="dg-sw k2"></i>SSO</span>
-      <span class="dg-asset"><i class="dg-sw k1"></i>SPY</span>
-      <span class="dg-asset"><i class="dg-sw ksh"></i>IEF · XLP · XLU · XLV</span></div>
-    <div class="dg-slot"><b>🇰🇷 코스피 1/3</b>
-      <span class="dg-asset"><i class="dg-sw k1"></i>069500</span>
-      <span class="dg-asset"><i class="dg-sw ksh"></i>IEF · XLP · XLU · XLV</span></div>
-    <div class="dg-slot"><b>🇰🇷 코스닥 1/3</b>
-      <span class="dg-asset"><i class="dg-sw k2"></i>233740</span>
-      <span class="dg-asset"><i class="dg-sw k1"></i>229200</span>
-      <span class="dg-asset"><i class="dg-sw ksh"></i>IEF · XLP · XLU · XLV</span></div>
+<div class="dg" role="group" aria-label="계좌 구조: 세 칸 1/3씩, 시장 국면별 담는 티커">
+  <div class="dg-rg">
+    <div class="dg-rh"><span></span><span>🟢 상승장</span><span>🟡 조정</span><span>🔴 하락장</span></div>
+    <div class="dg-rw">
+      <b>🇺🇸 미국<small>1/3</small></b>
+      <div><span class="dg-asset"><i class="dg-sw k2"></i>SSO</span><span class="dg-asset"><i class="dg-sw k1"></i>SPY</span></div>
+      <div><span class="dg-asset"><i class="dg-sw k2"></i>SSO</span><span class="dg-asset"><i class="dg-sw k1"></i>SPY</span></div>
+      <div><span class="dg-asset"><i class="dg-sw ksh"></i>IEF·XLP·XLU·XLV</span><span class="dg-asset"><i class="dg-sw k1"></i>VIX30 → SPY ⅓</span></div>
+    </div>
+    <div class="dg-rw">
+      <b>🇰🇷 코스피<small>1/3</small></b>
+      <div><span class="dg-asset"><i class="dg-sw k1"></i>069500</span></div>
+      <div><span class="dg-asset"><i class="dg-sw k1"></i>069500</span></div>
+      <div><span class="dg-asset"><i class="dg-sw ksh"></i>IEF·XLP·XLU·XLV</span><span class="dg-asset"><i class="dg-sw k1"></i>VIX30 → 069500 ⅓ → ⅔</span></div>
+    </div>
+    <div class="dg-rw dg-cal-row">
+      <b>🇰🇷 코스닥<small>1/3</small></b>
+      <div class="span3"><span class="dg-asset"><i class="dg-sw k2"></i>11~4월 233740</span><span class="dg-asset"><i class="dg-sw ksh"></i>5~10월 IEF·XLP·XLU·XLV</span><span class="dg-note">국면 무관 · 달력만</span></div>
+    </div>
   </div>
   <div class="dg-key"><span><i class="dg-sw k1"></i>1배</span><span><i class="dg-sw k2"></i>2배</span><span><i class="dg-sw ksh"></i>대피</span></div>
 </div>
