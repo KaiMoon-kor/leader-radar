@@ -77,7 +77,7 @@ def transition(m: str, prev: str | None, cur: str | None) -> list[str]:
         return [head, kind] + [f"• {x}" for x in actions(m, cur)]
     if prev == "하락장":
         return [head, f"• 방어 자산 → {name} 지수 (설정한 레버리지 비율로 복귀)",
-                "• 신규 개별주 정상 재개" if m == "US" else "• 개별주 리스크 정상(1회 1~2%)로 복귀"]
+                "• 신규 개별주 정상 재개" if m == "US" else "• 개별주 리스크 정상(1회 1%)로 복귀"]
     if cur == "조정":
         return [head] + [f"• {x}" for x in actions(m, cur)]
     return [head, "• 50일선 회복: 지수 비율 그대로, 정상 운용"]
