@@ -56,26 +56,84 @@ def cand(r):
     return f"{head}\n  {' · '.join(bits)}\n  <i>{e(' · '.join(tag))}</i>"
 
 
+US_LEV = {"QLD", "SSO", "TQQQ", "UPRO", "SPXL", "SOXL", "TNA", "UDOW", "USD", "ROM"}
+US_IDX = {"SPY", "VOO", "IVV", "SPLG", "QQQ", "QQQM", "IWM", "DIA", "VTI", "RSP"}
+SHELTER_SYMS = {"IEF", "XLP", "XLU", "XLV"}
+
+
+def etf_kind(h):
+    """보유 종목이 지수 ETF 인지: ('lev'|'idx'|'shelter'|None, 따라갈 시장 'US'|'KR')."""
+    s, n = str(h.get("symbol", "")).upper(), str(h.get("name", ""))
+    if s in US_LEV:
+        return "lev", "US"
+    if s in US_IDX:
+        return "idx", "US"
+    if s in SHELTER_SYMS:
+        return "shelter", "US"
+    if "인버스" in n:
+        return None, None
+    us_like = any(k in n for k in ("S&P", "나스닥", "미국"))
+    if any(k in n for k in ("레버리지", "2X", "2x")):
+        return "lev", "US" if us_like else "KR"
+    if any(k in n for k in ("S&P500", "나스닥100", "코스피", " 200")) or n.endswith("200"):
+        return "idx", "US" if us_like else "KR"
+    return None, None
+
+
+def todo_block(m, d, hs, st):
+    """오늘 할 일 (보유 종목 + 국면 + 신규 신호). 짧게."""
+    out, done = [], set()
+    for h in hs:                                         # 1) 보유 종목 매도
+        if h.get("level") == 2:
+            when = "내일 시가 매도" if "다음 날" in str(h.get("status")) else "매도"
+            why = "손절선 이탈" if "손절" in str(h.get("status")) else "거래량 실린 50일선 이탈"
+            out.append(f"🔴 {when}: <b>{e(short(h['name'], 14))}</b> ({why})")
+            done.add(h.get("symbol"))
+    swap, back = [], []                                  # 2) 국면에 따른 지수 ETF 교체
+    for h in hs:
+        kind, follow = etf_kind(h)
+        if kind in ("lev", "idx") and st.get(follow) == "하락장" and h.get("symbol") not in done:
+            swap.append(short(h["name"], 14))
+            done.add(h.get("symbol"))
+        if kind == "shelter" and st.get("US") != "하락장":
+            back.append(short(h["name"], 10))
+    if swap:
+        out.append(f"🔄 교체 (하락장): {e(', '.join(swap))} → IEF 50% + XLP·XLU·XLV 50%")
+    if back:
+        out.append(f"🔄 복귀 검토: {e(', '.join(back))} → 원래 지수 비율 (지수 200일선 위)")
+    held = {str(h.get("symbol")) for h in hs}            # 3) 신규 매수 주문 (이미 보유한 종목 제외)
+    buys = [r for r in d["candidates"] if r["market"] == m and r["action"] in BUY and str(r["symbol"]) not in held]
+    buys.sort(key=lambda r: (BUY.index(r["action"]), -(r.get("ev") or 0), -(r.get("cz") or 0)))
+    kr = m == "KR"
+    for r in buys[:3]:
+        nm = short(r["name"], 10) if kr else r["symbol"]
+        mx = f" (시가 {price(r['entry_max'], kr)}↑면 패스)" if r.get("entry_max") else ""
+        out.append(f"🛒 매수 주문: <b>{e(nm)}</b> {price(r['plan_entry'], kr)}{mx} · 손절 {price(r['stop'], kr)}")
+    if len(buys) > 3:
+        out.append(f"   외 {len(buys) - 3}건은 아래 후보 참고")
+    for h in hs:                                         # 4) 지켜볼 것
+        if h.get("level") == 1 and h.get("symbol") not in done:
+            out.append(f"👀 관찰: {e(short(h['name'], 14))} ({e(str(h.get('status')).split('→')[0].strip())})")
+    if not out:
+        out = ["할 일 없음 · 보유 그대로"]
+    return ["", "<b>✅ 오늘 할 일</b>"] + out
+
+
 def holding_block(hs):
+    """보유 종목 수익률 한 줄 요약 (할 일은 '오늘 할 일'에). 공시 악재만 따로."""
     if not hs:
         return []
-    out = ["", "<b>💼 보유 종목</b>"]
-    ok = []
+    mark = {2: "🔴", 1: "🟡", 0: "🟢"}
+    parts, extra = [], []
     for h in sorted(hs, key=lambda x: (-x.get("level", 0), x.get("pnl", 0))):
         if "close" not in h:
-            out.append(f"⚪ {e(short(h['name'], 16))} · {e(h['status'])}")
+            parts.append(f"⚪{e(short(h['name'], 10))} 조회 실패")
             continue
-        pnl = f"{h['pnl']:+.1%}"
-        if h.get("level", 0) == 0:
-            ok.append(f"{e(short(h['name'], 10))} {pnl}")
-            continue
-        mark = "🔴" if h["level"] == 2 else "🟡"
-        out.append(f"{mark} <b>{e(short(h['name'], 16))}</b> {pnl}\n  {e(h['status'])}")
+        parts.append(f"{mark.get(h.get('level', 0), '')}{e(short(h['name'], 10))} {h['pnl']:+.0%}")
         for x in (h.get("dart") or []):
-            out.append(f"  📄 {e(x['tone'])} {e(x['date'][5:])} {e(x['title'])}")
-    if ok:
-        out.append("🟢 " + " · ".join(ok))
-    return out
+            if x.get("tone") == "악재":
+                extra.append(f"📄 {e(short(h['name'], 10))} 공시 악재 {e(x['date'][5:])} {e(x['title'])}")
+    return ["", "<b>💼 보유</b> " + " · ".join(parts)] + extra
 
 
 def track_block(m):
@@ -181,6 +239,7 @@ def build(m=None):
         lines.append("⚠️ 미국이 하락장: 과거 미국 하락장 기간의 80%는 한국도 하락장이었습니다. 대피 준비 확인")
     if m == "KR" and PB.even_year_caution():
         lines.append("<i>참고: 짝수해 1~9월은 과거 코스닥·코스피가 약했던 구간 (사후 발견, 규칙 아님)</i>")
+    lines += todo_block(m, d, hs, st)
     lines += holding_block(hs)
     tb, snap = track_block(m)
     lines += tb
