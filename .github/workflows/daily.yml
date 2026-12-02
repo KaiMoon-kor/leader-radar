@@ -97,7 +97,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add track/
-          git diff --cached --quiet || (git commit -m "추적 기록 $(date +%F)" && git pull --rebase -q && git push -q)
+          # 실행이 겹쳐 추적 파일이 충돌하면 이번 실행 결과(가장 최신 계산)를 우선
+          git diff --cached --quiet || (git commit -m "추적 기록 $(date +%F)" && git pull --rebase -X theirs -q && git push -q)
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
