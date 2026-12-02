@@ -112,6 +112,7 @@ details.panel > summary { cursor: pointer; }
 .hlist { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
 .hrow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; position: relative; }
 .hrow .h-n { grid-column: 1 / -1; width: calc(100% - 36px); }
+.hrow .h-c { grid-column: 1 / -1; }
 .hrow input, .hrow select { min-width: 0; width: 100%; }
 .hdel { position: absolute; top: 12px; right: 8px; width: 28px; height: 28px; border: 0; border-radius: 6px; background: var(--soft); color: var(--muted); cursor: pointer; }
 .btn.ghost { background: transparent; color: var(--accent); border: 1px dashed var(--accent); }
@@ -379,7 +380,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     </div>
     <div class="panel" style="display:flex;flex-direction:column;gap:12px">
       <h2 style="margin:0">보유 종목</h2>
-      <p class="muted" style="margin:0">종류별로 나눠 적으면 포트폴리오 탭에서 지금 비중과 추천 비중을 비교해 줍니다. 금액은 원화 평가금액. 이 폰에만 저장됩니다.</p>
+      <p class="muted" style="margin:0">종류별로 나눠 적으면 포트폴리오 탭에서 지금 비중과 추천 비중을 비교해 줍니다. 종목(이름·코드·티커)과 수량을 넣으면 최근 종가로 원화 금액이 자동으로 들어가고, 열 때마다 새 종가로 다시 계산됩니다. 종가가 없는 종목은 금액을 직접 넣으세요. 이 폰에만 저장됩니다.</p>
       <div id="hold-KR"></div>
       <div id="hold-US"></div>
       <button class="btn" id="hold-save" type="button">보유 종목 저장</button>
@@ -450,17 +451,63 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
   function getHold() { if (window.__hold) return window.__hold; try { return JSON.parse(localStorage.getItem('lr-holdings') || '{}'); } catch (e) { return {}; } }
   function setHold(h) { try { localStorage.setItem('lr-holdings', JSON.stringify(h)); return true; } catch (e) { return false; } }
   const holdSum = (rows) => (rows || []).reduce((s, r) => s + (r.v || 0), 0);
-  function holdRow(r) {
+  // 종가표 (data/prices.json: {date, fx, KR:{코드:[이름,종가]}, US:{티커:[이름,종가]}}) — 종목+수량 -> 원화 금액 자동 계산
+  let PRICES = null;
+  const normName = (s) => String(s || '').replace(/\s+/g, '').toUpperCase();
+  function findPrice(q, pref) {
+    if (!PRICES || !q) return null;
+    const raw = String(q).trim(), up = raw.toUpperCase(), nn = normName(raw);
+    const order = pref === 'US' ? ['US', 'KR'] : ['KR', 'US'];
+    for (const m of order) { const t = PRICES[m] || {}; if (t[up]) return { m, sym: up, name: t[up][0], px: t[up][1] }; if (t[raw]) return { m, sym: raw, name: t[raw][0], px: t[raw][1] }; }
+    for (const m of order) {   // 이름으로: 정확히 같은 이름, 없으면 그 글자로 시작하는 종목이 하나뿐일 때
+      const t = PRICES[m] || {}; const hit = []; let exact = null;
+      for (const [s, [nm, px]] of Object.entries(t)) { const k = normName(nm); if (k === nn) { exact = { m, sym: s, name: nm, px }; break; } if (nn.length >= 2 && k.startsWith(nn)) hit.push({ m, sym: s, name: nm, px }); }
+      if (exact) return exact;
+      if (hit.length === 1) return hit[0];
+    }
+    return null;
+  }
+  const wonOf = (hit, qty) => hit.px * qty * (hit.m === 'US' ? (PRICES.fx || (DATA && DATA.fx) || 0) : 1);
+  function holdRow(r, mk) {
     const row = el('div', 'hrow');
-    const n = el('input'); n.type = 'text'; n.placeholder = '이름 (예: IEF, 삼성전자)'; n.value = r.n || ''; n.className = 'h-n';
+    const n = el('input'); n.type = 'text'; n.placeholder = '종목 (예: 삼성전자, 005930, SPY, KODEX 200)'; n.value = r.n || ''; n.className = 'h-n';
+    const q = el('input'); q.type = 'text'; q.inputMode = 'decimal'; q.placeholder = '수량(주)'; q.value = r.q ? String(r.q) : ''; q.className = 'h-q';
     const c = el('select'); c.className = 'h-c';
     CAT.forEach(([k, t]) => { const o = el('option', '', t); o.value = k; if ((r.c || 'stock') === k) o.selected = true; c.append(o); });
     const v = el('input'); v.type = 'text'; v.inputMode = 'numeric'; v.placeholder = '금액(원)'; v.value = r.v ? f0(r.v) : ''; v.className = 'h-v';
     v.addEventListener('blur', () => { const x = parseWon(v.value); v.value = x ? f0(x) : ''; });
+    const hint = el('p', 'note h-hint'); hint.style.cssText = 'grid-column:1/-1;margin:0';
+    const upd = () => {
+      const qty = +String(q.value).replace(/[^0-9.]/g, '') || 0;
+      const hit = findPrice(n.value, mk);
+      if (!n.value.trim()) { hint.textContent = ''; return; }
+      if (!PRICES) { hint.textContent = '종가 불러오는 중…'; return; }
+      if (!hit) { hint.textContent = qty ? '종가를 찾지 못했습니다. 코드·티커로 적거나 금액을 직접 넣어 주세요.' : ''; return; }
+      const pxs = hit.m === 'US' ? '$' + hit.px.toLocaleString('en-US', { minimumFractionDigits: 2 }) : f0(hit.px) + '원';
+      if (!qty) { hint.textContent = `${hit.name} (${hit.sym}) 종가 ${pxs} · 수량을 넣으면 금액이 계산됩니다`; return; }
+      v.value = f0(wonOf(hit, qty));
+      hint.textContent = `${hit.name} (${hit.sym}) ${PRICES.date ? String(PRICES.date).slice(5) + ' ' : ''}종가 ${pxs} × ${qty.toLocaleString('ko-KR')}주` +
+        (hit.m === 'US' ? ` × 환율 ${f0(PRICES.fx)}` : '');
+    };
+    row._upd = upd;
+    n.addEventListener('input', upd); q.addEventListener('input', upd);
     const del = el('button', 'hdel', '✕'); del.type = 'button'; del.setAttribute('aria-label', '삭제');
     del.addEventListener('click', () => row.remove());
-    row.append(n, c, v, del);
+    n.setAttribute('aria-label', '종목'); q.setAttribute('aria-label', '수량'); v.setAttribute('aria-label', '원화 금액'); c.setAttribute('aria-label', '종류');
+    row.append(n, q, v, c, hint, del);
+    upd();
     return row;
+  }
+  // 저장된 보유 종목 중 수량이 있는 것은 최신 종가로 금액을 다시 계산
+  function refreshHoldValues() {
+    const h = getHold(); let changed = false;
+    ['KR', 'US'].forEach((m) => (h[m] || []).forEach((r) => {
+      if (!(r.q > 0)) return; const hit = findPrice(r.n, m); if (!hit) return;
+      const v = Math.round(wonOf(hit, r.q)); if (v !== r.v) { r.v = v; changed = true; }
+    }));
+    if (changed) { window.__hold = h; setHold(h); }
+    document.querySelectorAll('.hrow').forEach((row) => row._upd && row._upd());
+    return changed;
   }
   function initHold() {
     const h = getHold();
@@ -468,17 +515,20 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
       const box = $('hold-' + m); box.replaceChildren();
       box.append(el('b', '', m === 'KR' ? '한국 계좌' : '미국 계좌'));
       const list = el('div', 'hlist'); list.id = 'hl-' + m;
-      (h[m] && h[m].length ? h[m] : [{}]).forEach((r) => list.append(holdRow(r)));
+      (h[m] && h[m].length ? h[m] : [{}]).forEach((r) => list.append(holdRow(r, m)));
       const add = el('button', 'btn ghost', '+ 종목 추가'); add.type = 'button';
-      add.addEventListener('click', () => list.append(holdRow({})));
+      add.addEventListener('click', () => list.append(holdRow({}, m)));
       box.append(list, add);
     });
     $('hold-save').addEventListener('click', () => {
       const h2 = {};
       ['KR', 'US'].forEach((m) => {
-        h2[m] = [...$('hl-' + m).querySelectorAll('.hrow')].map((row) => ({
-          n: row.querySelector('.h-n').value.trim(), c: row.querySelector('.h-c').value, v: parseWon(row.querySelector('.h-v').value),
-        })).filter((r) => r.v > 0);
+        h2[m] = [...$('hl-' + m).querySelectorAll('.hrow')].map((row) => {
+          const q = +String(row.querySelector('.h-q').value).replace(/[^0-9.]/g, '') || 0;
+          const o = { n: row.querySelector('.h-n').value.trim(), c: row.querySelector('.h-c').value, v: parseWon(row.querySelector('.h-v').value) };
+          if (q > 0) o.q = q;
+          return o;
+        }).filter((r) => r.v > 0);
       });
       const ok = setHold(h2);
       $('hold-msg').textContent = (ok ? '저장했습니다. ' : '저장이 막혀 이번 화면에서만 적용됩니다. ') +
@@ -857,6 +907,8 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
   fetch('data/latest.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then((d) => { DATA = d; renderStatic(); render(); })
     .catch(() => { $('lede').textContent = '데이터를 불러오지 못했습니다. 잠시 후 다시 열어 주세요.'; });
+  fetch('data/prices.json', { cache: 'no-cache' }).then((r) => r.ok ? r.json() : null)
+    .then((p) => { if (!p) return; PRICES = p; if (refreshHoldValues() && DATA) render(); }).catch(() => {});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>

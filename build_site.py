@@ -23,6 +23,65 @@ def r(x, n=4):
     return round(x, n) if isinstance(x, float) else x
 
 
+# 계좌 탭 '종목+수량 -> 금액' 자동 계산용 종가표 (공개 시세만, 보유 종목 정보는 넣지 않음)
+US_ETF = ["SPY", "VOO", "IVV", "QQQ", "QQQM", "IWM", "DIA", "VTI", "SCHD", "SSO", "QLD", "UPRO", "TQQQ", "SPXL",
+          "IEF", "TLT", "SHY", "BIL", "SGOV", "AGG", "BND", "XLP", "XLU", "XLV", "XLK", "XLE", "XLF", "SMH", "SOXX",
+          "GLD", "IAU", "VEA", "VWO", "VUG", "VTV", "JEPI", "ARKK"]
+
+
+def price_table(fx):
+    import math
+    import pandas as pd
+    import data as D
+    import datetime as dt
+    out = {"KR": {}, "US": {}}
+    today = f"{dt.date.today():%Y%m%d}"
+    has = lambda name: (D.CACHE / f"{name}_{today}.pkl").exists()   # 캐시 없을 때 빈 결과가 캐시되지 않게
+
+    def put(m, sym, name, px):
+        try:
+            px = float(px)
+        except (TypeError, ValueError):
+            return
+        if math.isfinite(px) and px > 0:
+            out[m][str(sym)] = [str(name or "")[:28], round(px, 2) if m == "US" else int(round(px))]
+    try:                                              # 한국 주식: KRX 목록 종가, 오늘 받은 시세가 있으면 그 종가
+        kl = D.kr_listing()
+        for c, n, px in zip(kl["Code"], kl["Name"], pd.to_numeric(kl["Close"], errors="coerce")):
+            put("KR", c, n, px)
+        for c, d in (D.kr_prices([]) if has("kr_prices") else {}).items():
+            if c in out["KR"] and len(d):
+                out["KR"][c][1] = int(d["Close"].iloc[-1])
+    except Exception as e:
+        print("종가표 KR 주식 실패:", repr(e)[:120])
+    try:                                              # 한국 ETF
+        import FinanceDataReader as fdr
+        e = fdr.StockListing("ETF/KR")
+        for c, n, px in zip(e["Symbol"], e["Name"], e["Price"]):
+            put("KR", c, n, px)
+    except Exception as e:
+        print("종가표 KR ETF 실패:", repr(e)[:120])
+    try:                                              # 미국 주식: 오늘 받은 시세 + 거래소 종목명
+        names = D.us_listing().set_index("Symbol")["Name"].to_dict()
+        for s, d in (D.us_prices([]) if has("us_prices") else {}).items():
+            if len(d):
+                put("US", s, names.get(s, ""), d["Close"].iloc[-1])
+    except Exception as e:
+        print("종가표 US 주식 실패:", repr(e)[:120])
+    try:                                              # 미국 ETF (자주 쓰는 것)
+        import yfinance as yf
+        d = yf.download(US_ETF, period="10d", auto_adjust=False, progress=False, group_by="ticker")
+        for s in US_ETF:
+            try:
+                c = D.complete_bars(d[s].dropna(), "US")["Close"]
+                put("US", s, s + " ETF", c.iloc[-1])
+            except Exception:
+                pass
+    except Exception as e:
+        print("종가표 US ETF 실패:", repr(e)[:120])
+    return {"fx": fx, "KR": out["KR"], "US": out["US"]}
+
+
 def main():
     p = json.loads(SRC.read_text(encoding="utf-8"))
     rows = []
@@ -66,6 +125,10 @@ def main():
         out["track"] = json.loads(t[keep].to_json(orient="records", force_ascii=False))
     (OUT / "latest.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":"), default=str),
                                      encoding="utf-8")
+    pt = price_table(round(p["fx"], 2))
+    pt["date"] = p["date"]
+    (OUT / "prices.json").write_text(json.dumps(pt, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print("종가표:", len(pt["KR"]), "KR ·", len(pt["US"]), "US", (OUT / "prices.json").stat().st_size // 1024, "KB")
     print("site data:", len(rows), "candidates", (OUT / "latest.json").stat().st_size // 1024, "KB")
 
 
