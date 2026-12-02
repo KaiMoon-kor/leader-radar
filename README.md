@@ -18,7 +18,7 @@ powershell -ExecutionPolicy Bypass -File .\run_daily.ps1
 | `data.py` | 시세 수집 (yfinance, FinanceDataReader, WICS 업종) + 하루 캐시 |
 | `analysis.py` | 추세 조건, RS, 지그재그 베이스/VCP, 손익비, 수량 계산 |
 | `screen.py` | 시장별 스크리닝 |
-| `narrative.py` | 신뢰도 점수 (섹터 30 · 실적 30 · 시장 20 · 개미 심리 20) |
+| `narrative.py` | 실적·수급 메모 (v5부터 점수·비중에는 쓰지 않음, 기대값은 `analysis.ev_estimate`) |
 | `valuation.py` | 적정주가 (적정 PER × 선행 EPS, 경기순환·금융은 PBR × BPS) |
 | `report.py` | 판단(매수 검토/돌파 대기/관찰/…) + 비중 |
 | `build_site.py` | 공개용 데이터 (계좌 금액·수량 제외) |

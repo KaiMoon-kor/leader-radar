@@ -6,7 +6,8 @@
 같은 종목이 대기/보유 중이면 새로 기록하지 않는다.
 
 규칙 (rule_version 별로 고정)
-- 진입: '매수 검토'는 신호일 종가. '돌파 대기'는 신호 후 5거래일 안에 고가가 진입가를 넘으면 max(시가, 진입가), 아니면 '미발동'.
+- 진입 (v5, 백테스트와 동일, 모든 신호 공통): 진입가 = 피벗 +0.2%. 신호 다음 거래일부터 5일 동안
+  시가 > 진입가 +3% 이면 포기('미발동'), 시가 >= 진입가면 시가, 장중 고가가 진입가에 닿으면 진입가.
 - 청산: 손절가 터치 즉시(갭이면 시가) / 거래량 50일 평균 이상인 날 종가 50일선 이탈 -> 다음 날 시가.
 - R = (청산/진입 - 1 - 비용) × 진입 / (진입 - 손절). 비용 미국 0.2%, 한국 0.5%.
 결과는 신호일부터 시세로 매번 다시 계산하므로(결정적) 중간 상태가 꼬이지 않는다.
@@ -24,9 +25,9 @@ ROOT = Path(__file__).parent
 LOG = ROOT / "track" / "signals.csv"
 SRC = ROOT / "results" / "latest.json"
 TAKE = ["매수 검토", "매수 검토(거래량 확인)", "돌파 대기"]
-SHADOW = ["지수 약세 보류"]
+SHADOW = ["지수 약세 보류", "기대값 낮음"]   # 규칙이 막은 신호: 필터 효과 검증용으로 따로 추적
 COST = {"US": 0.002, "KR": 0.005}
-COLS = ["id", "rule_version", "sig_date", "market", "symbol", "name", "action", "taken", "grade", "conf",
+COLS = ["id", "rule_version", "sig_date", "market", "symbol", "name", "action", "taken", "grade", "conf", "ev", "cz",
         "risk_pct", "fv_label", "dart_neg", "rr", "plan_entry", "stop", "target1",
         "status", "entry_date", "entry_px", "exit_date", "exit_px", "exit_reason", "R", "days"]
 
@@ -56,23 +57,29 @@ def simulate(r, d):
     if i0 < 0:
         return {"status": "대기"}
     p, s = float(r["plan_entry"]), float(r["stop"])
-    if str(r["action"]).startswith("매수 검토"):
-        j, px = i0, p
-    else:
-        j = px = None
-        for k in range(i0 + 1, min(len(c), i0 + 6)):
-            if h[k] >= p:
-                j, px = k, max(o[k], p)
-                break
-        if j is None:
-            return {"status": "미발동" if len(c) - 1 >= i0 + 5 else "대기"}
+    # 진입 (백테스트 bt2.py 와 동일): 신호 다음 거래일부터 5일 동안, 시가가 진입가 +3% 넘게 뜨면 포기,
+    # 시가가 진입가 이상이면 시가 체결, 아니면 장중 고가가 진입가에 닿을 때 진입가 체결.
+    # (알림은 장 마감 뒤 오므로 신호일 종가에는 살 수 없다)
+    j = px = None
+    for k in range(i0 + 1, min(len(c), i0 + 1 + C.ENTRY_VALID_DAYS)):
+        if o[k] > p * (1 + C.ENTRY_MAX_GAP):
+            return {"status": "미발동"}
+        if o[k] >= p:
+            j, px = k, o[k]
+            break
+        if h[k] >= p:
+            j, px = k, p
+            break
+    if j is None:
+        return {"status": "미발동" if len(c) - 1 >= i0 + C.ENTRY_VALID_DAYS else "대기"}
+    if px <= s * 1.005:
+        return {"status": "미발동"}
     out = {"status": "보유", "entry_date": str(idx[j].date()), "entry_px": round(px, 4)}
-    at_close = str(r["action"]).startswith("매수 검토")   # 종가 진입: 그날 장중 저가는 진입 전이라 손절 판단에서 뺀다
     for k in range(j, len(c)):
         ex = None
         if k > j and o[k] <= s:
             ex = (o[k], k, "손절")
-        elif l[k] <= s and not (at_close and k == j):
+        elif l[k] <= s:
             ex = (s, k, "손절")
         elif k > j and c[k] < s50[k] and v[k] >= v50[k]:
             if k + 1 < len(c):
@@ -116,10 +123,10 @@ def main():
             continue
         new.append({"id": rid, "rule_version": C.RULE_VERSION, "sig_date": date, "market": c["market"],
                     "symbol": c["symbol"], "name": c["name"], "action": c["action"],
-                    "taken": int(c["action"] in TAKE), "grade": c.get("grade"), "conf": c.get("conf"),
+                    "taken": int(c["action"] in TAKE), "grade": c.get("grade"), "ev": c.get("ev"), "cz": c.get("cz"),
                     "risk_pct": c.get("risk_pct"), "fv_label": c.get("fv_label"),
                     "dart_neg": int(any(x.get("tone") == "악재" for x in (c.get("dart") or []))),
-                    "rr": c.get("rr_now") if str(c.get("state", "")).startswith("돌파") else c.get("rr"),
+                    "rr": c.get("rr"),
                     "plan_entry": c["plan_entry"], "stop": c["stop"], "target1": c.get("target1"),
                     "status": "대기"})
     if new:

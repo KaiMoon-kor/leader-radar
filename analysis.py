@@ -143,6 +143,8 @@ def analyze_base_arr(h, l, c, v, atrp) -> dict | None:
         "base_depth": float(depth), "base_len": int(base_len),
         "contractions": [round(float(x) * 100, 1) for x in contractions],
         "tightening": bool(tightening), "is_vcp": bool(is_vcp), "dry_up": float(dry_up), "vol5": float(vol5),
+        # 기대값 지표: 마지막 수축 깊이를 평소 변동성(ATR%) 단위로 (bt_ev.py). 백테스트는 반올림한 % 값 ÷ ATR%
+        "cz": float(round(contractions[-1] * 100, 1) / (atrp * 100)) if atrp > 0 else float("nan"),
         "stop_low": float(stop_low), "state": state, "days_since_breakout": days_since,
         "breakout_vol": None if breakout_vol is None else float(breakout_vol),
         "_pts": seq + ([tent] if tent[0] > seq[-1][0] else []),
@@ -182,15 +184,17 @@ def rr_from(price, stop, target):
     return (target - price) / (price - stop) if price > stop else np.nan
 
 
-def position_size(entry, stop, sleeve_krw, confidence, fx=1.0, mult=1.0):
-    """신뢰도 -> 리스크% -> 수량. sleeve_krw는 원화, entry/stop은 현지 통화, fx는 원/현지통화.
-    mult: 시장 환경에 따른 리스크 배수 (한국 지수 200일선 아래 0.5)."""
-    risk_pct = 0.0
-    for floor, pct in C.CONFIDENCE_RISK:
-        if confidence >= floor:
-            risk_pct = pct * mult
-            break
-    if risk_pct == 0 or entry <= stop:
+def ev_estimate(market, cz):
+    """거래당 기대 R (백테스트 평균). 미국은 cz 로 두 구간, 한국은 전체 평균 (표본 적음)."""
+    if market == "US":
+        e = C.EV_EST["US"]
+        return e["high"] if cz >= C.EV_CZ_MIN["US"] else e["low"]
+    return C.EV_EST["KR"]["all"]
+
+
+def position_size(entry, stop, sleeve_krw, risk_pct, fx=1.0):
+    """리스크% -> 수량. sleeve_krw는 원화, entry/stop은 현지 통화, fx는 원/현지통화."""
+    if risk_pct <= 0 or entry <= stop:
         return {"risk_pct": 0.0, "shares": 0, "amount_krw": 0, "weight": 0.0}
     risk_krw = sleeve_krw * risk_pct
     per_share_risk = (entry - stop) * fx

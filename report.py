@@ -14,13 +14,14 @@ import narrative as N
 import valuation as V
 
 RES = Path(__file__).parent / "results"
+TRADE = ["매수 검토", "매수 검토(거래량 확인)", "돌파 대기"]   # 규칙상 매수 주문을 내는 종목
 
 
 def action(row, idx_above200):
     st = row["state"]
     if st == "연장":
         return "추격 금지"
-    rr = row["rr_now"] if st.startswith("돌파") else row["rr"]
+    rr = row["rr"]          # v5: 백테스트처럼 계획 진입가(피벗 +0.2%) 기준 손익비
     if np.isnan(rr) or rr < C.MIN_RR:
         return "손익비 부족"
     if row["grade"] == "C":
@@ -28,6 +29,9 @@ def action(row, idx_above200):
     # 백테스트 검증 규칙
     if row["market"] == "KR" and row["contractions"] and row["contractions"][-1] > C.KR_MAX_LAST_CONTR:
         return "수축 미완성"
+    cz_min = C.EV_CZ_MIN.get(row["market"])
+    if cz_min and not (row.get("cz", np.nan) >= cz_min):
+        return "기대값 낮음"
     if row["market"] == "US" and C.US_BLOCK_BELOW_200 and not idx_above200.get("US", True) and st != "형성 중":
         return "지수 약세 보류"
     if st.startswith("돌파"):
@@ -53,7 +57,7 @@ def chart_series(df, n=160):
 SEEN = Path(__file__).parent / "track" / "seen.json"
 SEEN_DAYS = 60
 SEEN_FIELDS = ["market", "symbol", "name", "sector", "rs", "state", "action", "grade", "pivot", "plan_entry", "stop",
-               "stop_pct", "target1", "rr", "rr_now", "conf", "fv", "fv_label", "contractions", "base_depth",
+               "stop_pct", "target1", "rr", "ev", "cz", "entry_max", "fv", "fv_label", "contractions", "base_depth",
                "base_len", "dry_up", "vol5", "base_pts", "sector_rank", "sector_leaders", "sc_sector"]
 
 
@@ -116,12 +120,11 @@ def main():
                     "KR": regimes.get("KR", {}).get("KOSPI", {}).get("above200", True)}
     df["action"] = df.apply(lambda r: action(r, idx_above200), axis=1)
     # 내러티브 점수는 손익비 기준을 통과한 종목만 (조회 시간 절약)
-    live = df[df["action"].isin(["매수 검토", "매수 검토(거래량 확인)", "돌파 대기", "관찰", "지수 약세 보류"])]
-    scores = pd.DataFrame(N.score_all(live, {k: v["score"] for k, v in regimes.items()}))
-    if len(scores):
-        df = df.merge(scores, on="symbol", how="left")
-    else:
-        df["conf"] = np.nan
+    # 실적·수급 메모는 참고 표시용 (v5: 점수·비중에는 쓰지 않음 — 백테스트에서 수익과 관계없음)
+    live = df[df["action"].isin(["매수 검토", "매수 검토(거래량 확인)", "돌파 대기", "관찰", "지수 약세 보류", "기대값 낮음"])]
+    notes = pd.DataFrame(N.score_all(live, {k: v["score"] for k, v in regimes.items()}))
+    if len(notes):
+        df = df.merge(notes[["symbol", "earn_note", "retail_note"]], on="symbol", how="left")
 
     prices = {**D.kr_prices([]), **D.us_prices([])}  # 오늘 캐시 사용
 
@@ -150,23 +153,21 @@ def main():
         kr = r["market"] == "KR"
         sleeve = C.ACCOUNT_KRW_SLEEVE if kr else C.ACCOUNT_USD_SLEEVE_KRW
         rate = 1.0 if kr else fx
-        entry = r["close"] if r["state"].startswith("돌파") else r["entry"]
+        # v5: 돌파 종목도 백테스트처럼 피벗 +0.2% 주문 (다음 거래일부터 5일, 시가가 +3% 넘게 뜨면 안 삼)
+        entry = r["entry"]
         v = vals.get(r["symbol"], {})
-        conf = 0 if pd.isna(r["conf"]) else float(np.clip(r["conf"] + V.conf_adj(v), 0, 100))
         mult = C.KR_RISK_MULT_BELOW_200 if kr and not idx_above200["KR"] else 1.0
-        size = A.position_size(entry, r["stop"], sleeve, conf, rate, mult)
+        risk = C.RISK_PCT[r["market"]] * mult if r["action"] in TRADE else 0.0
+        size = A.position_size(entry, r["stop"], sleeve, risk, rate)
         rec = {k: (None if isinstance(v, float) and np.isnan(v) else v) for k, v in r.to_dict().items()}
         rec.update(v)
         rec["dart"] = disc.get(r["symbol"])
-        if not pd.isna(r["conf"]):
-            rec["conf"] = round(conf, 1)
-            rec["sc_value"] = V.conf_adj(v)
+        rec["ev"] = A.ev_estimate(r["market"], r.get("cz", np.nan))
         if v.get("fv") and entry > r["stop"]:
             rec["rr_value"] = round((v["fv"] - entry) / (entry - r["stop"]), 2)
         rec.update(size)
         rec["plan_entry"] = entry
-        # 손절폭은 실제 진입가 기준 (돌파 종목은 현재가로 진입하므로 피벗 기준 값보다 넓다)
-        rec["stop_pct"] = (entry - r["stop"]) / entry if entry > r["stop"] else rec.get("stop_pct")
+        rec["entry_max"] = entry * (1 + C.ENTRY_MAX_GAP)
         p = prices.get(r["symbol"])
         rec["sma50_now"] = float(p["Close"].rolling(50).mean().iloc[-1]) if p is not None and len(p) >= 50 else None
         rec["exit_rule"] = C.EXIT_RULE
@@ -175,15 +176,15 @@ def main():
         rec["chart"] = chart_series(prices[r["symbol"]]) if r["symbol"] in prices else None
         out.append(rec)
     order = {"매수 검토": 0, "매수 검토(거래량 확인)": 1, "돌파 대기": 2, "지수 약세 보류": 3, "관찰": 4,
-             "수축 미완성": 5, "베이스 미완성": 6, "손익비 부족": 7, "추격 금지": 8}
-    out.sort(key=lambda x: (order.get(x["action"], 9), -(x["conf"] or 0)))
+             "기대값 낮음": 5, "수축 미완성": 6, "베이스 미완성": 7, "손익비 부족": 8, "추격 금지": 9}
+    out.sort(key=lambda x: (order.get(x["action"], 10), -(x.get("ev") or 0), -(x.get("cz") or 0)))
     dropped = remember_and_dropped(out, prices, today)
     payload = {"date": today, "fx": fx, "regime": regimes, "sectors": sectors,
                "account": {"KR": C.ACCOUNT_KRW_SLEEVE, "US": C.ACCOUNT_USD_SLEEVE_KRW},
-               "rules": {"min_rr": C.MIN_RR, "max_stop": C.MAX_STOP_PCT, "risk": C.CONFIDENCE_RISK},
+               "rules": {"min_rr": C.MIN_RR, "max_stop": C.MAX_STOP_PCT, "risk": C.RISK_PCT},
                "candidates": out, "dropped": dropped}
     (RES / "latest.json").write_text(json.dumps(payload, ensure_ascii=False, default=str), encoding="utf-8")
-    cols = ["market", "symbol", "name", "state", "action", "rr", "conf", "risk_pct", "close", "fv", "fv_label", "fv_note"]
+    cols = ["market", "symbol", "name", "state", "action", "rr", "cz", "ev", "risk_pct", "close", "fv", "fv_label"]
     print(pd.DataFrame(out).reindex(columns=cols).to_string())
 
 

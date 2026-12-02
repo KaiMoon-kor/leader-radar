@@ -14,10 +14,9 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 KEEP = ["market", "symbol", "name", "sector", "close", "rs", "sector_rank", "sector_leaders",
         "state", "action", "grade", "is_vcp", "new_high_zone", "pivot", "plan_entry", "stop", "stop_pct",
-        "target1", "rr", "rr_now", "base_depth", "base_len", "dry_up", "vol5", "breakout_vol",
-        "conf", "sc_sector", "sc_earn", "sc_market", "sc_retail",
-        "earn_note", "retail_note", "risk_pct", "sma50_now", "contractions",
-        "fv", "fv_up", "fv_label", "fv_method", "fv_note", "rr_value", "sc_value", "dart", "base_pts"]
+        "target1", "rr", "base_depth", "base_len", "dry_up", "vol5", "breakout_vol",
+        "ev", "cz", "entry_max", "earn_note", "retail_note", "risk_pct", "sma50_now", "contractions",
+        "fv", "fv_up", "fv_label", "fv_method", "fv_note", "rr_value", "dart", "base_pts"]
 
 
 def r(x, n=4):
@@ -39,7 +38,8 @@ def main():
     out = {
         "date": p["date"], "fx": round(p["fx"], 2), "regime": reg, "sectors": p["sectors"],
         "rules": {"min_rr": C.MIN_RR, "max_pos": C.MAX_POSITION_PCT, "exit": C.EXIT_RULE,
-                  "kr_risk_mult": C.KR_RISK_MULT_BELOW_200},
+                  "kr_risk_mult": C.KR_RISK_MULT_BELOW_200, "version": C.RULE_VERSION, "risk": C.RISK_PCT,
+                  "ev": C.EV_EST, "cz_min": C.EV_CZ_MIN, "expect": C.EXPECT},
         "candidates": rows,
     }
     # 오늘 후보에서 빠진 최근 60일 후보: 별도 파일 (즐겨찾기 종목이 빠졌을 때만 폰이 내려받음)

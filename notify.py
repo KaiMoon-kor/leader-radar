@@ -38,15 +38,17 @@ def cand(r):
     head = f"<b>{e(short(r['name']) if kr else r['symbol'])}</b>"
     if not kr:
         head += f" {e(short(r['name']))}"
-    rr = r.get("rr_now") if str(r.get("state", "")).startswith("돌파") else r.get("rr")
+    rr = r.get("rr")
     bits = [f"진입 {price(r['plan_entry'], kr)}"]
+    if r.get("entry_max"):
+        bits[0] += f" (시가 {price(r['entry_max'], kr)} 넘으면 패스)"
     if r.get("stop_pct") is not None:
         bits.append(f"손절 -{r['stop_pct'] * 100:.0f}%")
     if rr:
         bits.append(f"손익비 {rr:.1f}")
     tag = [r["action"]]
-    if r.get("conf") is not None:
-        tag.append(f"신뢰 {r['conf']:.0f}")
+    if r.get("ev") is not None:
+        tag.append(f"기대값 {r['ev']:+.2f}R" + (" (표본 적음)" if kr else ""))
     if r.get("fv_label"):
         tag.append(r["fv_label"])
     if any(x.get("tone") == "악재" for x in (r.get("dart") or [])):
@@ -110,10 +112,10 @@ def track_block(m):
     ex = C.EXPECT[m]
     if len(done):
         pos, neg = done[done > 0].sum(), -done[done < 0].sum()
-        out.append(f"누적 종료 {len(done)}건 · 승률 {(done > 0).mean():.0%} · 평균 {done.mean():+.2f}R "
-                   f"(기대 {ex['avgR']:+.2f}) · 합계 {done.sum():+.1f}R")
+        out.append(f"누적 종료 {len(done)}건 · 기대값(평균) {done.mean():+.2f}R (백테스트 {ex['avgR']:+.2f}) "
+                   f"· 합계 {done.sum():+.1f}R · 승률 {(done > 0).mean():.0%}")
     else:
-        out.append(f"종료 거래 아직 없음 (기대: 거래당 평균 {ex['avgR']:+.2f}R, 승률 {ex['win']:.0%})")
+        out.append(f"종료 거래 아직 없음 (백테스트 기대값: 거래당 {ex['avgR']:+.2f}R)")
     out.append(f"돌파 대기 {wait_n}건")
     sh = pd.read_csv(lg, dtype={"symbol": str})
     sh = sh[(sh["market"] == m) & (sh["taken"] == 0)]
@@ -186,7 +188,7 @@ def build(m=None):
     c = [r for r in d["candidates"] if r["market"] == m]
     buy = [r for r in c if r["action"] in BUY]
     wait = [r for r in c if r["action"] in WAIT]
-    key = lambda r: (BUY.index(r["action"]) if r["action"] in BUY else 9, -(r.get("conf") or 0))
+    key = lambda r: (BUY.index(r["action"]) if r["action"] in BUY else 9, -(r.get("ev") or 0), -(r.get("cz") or 0))
     lines += ["", "<b>🎯 매수 후보</b>"]
     if buy:
         for r in sorted(buy, key=key)[:MAX_ROWS]:
@@ -195,13 +197,34 @@ def build(m=None):
         lines.append("오늘 매수 신호 없음")
     if wait:
         lines += ["", f"<b>👀 대기 {len(wait)}</b> (지수 회복·돌파 시 후보)"]
-        for r in sorted(wait, key=lambda r: -(r.get("conf") or 0))[:MAX_ROWS - min(len(buy), MAX_ROWS - 2)]:
+        for r in sorted(wait, key=lambda r: (-(r.get("ev") or 0), -(r.get("cz") or 0)))[:MAX_ROWS - min(len(buy), MAX_ROWS - 2)]:
             lines += [cand(r)]
     return "\n".join(lines), snap
 
 
+def fail_alert():
+    """워크플로가 실패했을 때 한 줄 알림 (사이트는 이전 데이터 유지, 백업 예약이 다시 시도)."""
+    import session as S
+    m, key = S.current()
+    run = os.environ.get("RUN_URL", "")
+    step = os.environ.get("FAILED_STEP", "")
+    text = (f"⚠️ <b>주도주 레이더 갱신 실패</b> · {e(key)}\n"
+            f"{('실패 단계: ' + e(step) + chr(10)) if step else ''}"
+            "사이트는 이전 데이터 그대로입니다. 다음 백업 예약이 자동으로 다시 시도합니다.\n"
+            f"<a href=\"{e(run)}\">실행 기록 보기</a>")
+    tok, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
+    if not tok or not chat:
+        print(text)
+        return
+    r = requests.post(f"https://api.telegram.org/bot{tok}/sendMessage", timeout=20, json={
+        "chat_id": chat, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True})
+    print("실패 알림:", r.status_code)
+
+
 def main():
     import session as S
+    if "--fail" in sys.argv:
+        return fail_alert()
     m = next((a for a in sys.argv[1:] if a in ("KR", "US")), None)
     text, snap = build(m)
     tok, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")

@@ -38,15 +38,16 @@ def stats(x):
 
 
 def warn(market, s):
+    """v5: 판단 기준은 승률이 아니라 기대값(거래당 평균 R). 평균 R 이 기대치보다 통계적으로 낮으면 경고."""
     e = C.EXPECT[market]
     out = []
     n = s.get("n", 0)
     if n >= 30:
-        z = (s["win"] - e["win"]) / math.sqrt(e["win"] * (1 - e["win"]) / n)
+        z = (s["avgR"] - e["avgR"]) / (e["stdR"] / math.sqrt(n))
         if z < -1.645:
-            out.append(f"승률 {s['win']:.0%} < 기대 {e['win']:.0%} (z={z:.1f})")
+            out.append(f"평균 {s['avgR']:+.2f}R < 기대 {e['avgR']:+.2f}R (z={z:.1f})")
         if s.get("PF") is not None and s["PF"] < 1:
-            out.append(f"PF {s['PF']} < 1")
+            out.append(f"PF {s['PF']} < 1 (손실 합이 이익 합보다 큼)")
     return out
 
 
@@ -74,8 +75,8 @@ def build():
             "pending": int((taken["status"] == "대기").sum()),
             "not_triggered": int((taken["status"] == "미발동").sum()),
             "shadow_closed": stats(shadow[shadow["status"] == "종료"]),
-            "by_conf": {k: stats(closed[g]) for k, g in
-                        [("60+", closed["conf"].astype(float) >= 60), ("60 미만", closed["conf"].astype(float) < 60)]},
+            "by_ev": {k: stats(x[(x["status"] == "종료") & g]) for k, g in
+                      [("기대값 높음(매수)", x["taken"] == 1), ("기대값 낮음(제외)", x["action"] == "기대값 낮음")]},
             "by_value": {k: stats(closed[closed["fv_label"] == k]) for k in ["저평가", "적정", "고평가"]},
             "expect": C.EXPECT[m], "warnings": w,
             "verdict": ("규칙 점검 필요" if ready and w else
@@ -94,8 +95,8 @@ def message(res, month):
         s, e = g["closed"], g["expect"]
         lines.append(f"<b>{lab}</b>")
         if s.get("n"):
-            lines.append(f"  종료 {s['n']}건 · 승률 {s['win']:.0%} (기대 {e['win']:.0%})")
-            lines.append(f"  평균 {s['avgR']:+.2f}R (기대 {e['avgR']:+.2f}) · PF {s['PF'] or '-'}")
+            lines.append(f"  종료 {s['n']}건 · 기대값(평균) {s['avgR']:+.2f}R (백테스트 {e['avgR']:+.2f}) · PF {s['PF'] or '-'}")
+            lines.append(f"  <i>승률 {s['win']:.0%} (참고: 이 전략은 열 번 중 6~7번 작게 잃고 가끔 크게 법니다)</i>")
         else:
             lines.append("  종료 거래 없음")
         lines.append(f"  보유 {g['open']} · 대기 {g['pending']} · 미발동 {g['not_triggered']}")

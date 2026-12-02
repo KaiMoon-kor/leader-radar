@@ -61,8 +61,10 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: 스크리닝
+        id: screen
         run: python screen.py all
       - name: 내러티브·비중
+        id: report
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
         run: python report.py
@@ -73,6 +75,7 @@ jobs:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
         run: python holdings.py > /dev/null
       - name: 실전 추적
+        id: track
         run: python track.py
       - name: 월간 리뷰 집계
         env:
@@ -80,6 +83,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python review.py
       - name: 공개용 데이터
+        id: site
         run: python build_site.py
       - name: 텔레그램 알림 (시크릿 등록 시)
         if: inputs.notify != 'no'
@@ -97,6 +101,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      - name: 실패 알림
+        if: failure() && inputs.notify != 'no'
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FAILED_STEP: ${{ steps.screen.outcome == 'failure' && '스크리닝' || steps.report.outcome == 'failure' && '내러티브·비중' || steps.track.outcome == 'failure' && '실전 추적' || steps.site.outcome == 'failure' && '공개용 데이터' || '' }}
+        run: python notify.py --fail
   deploy:
     needs: build
     runs-on: ubuntu-latest

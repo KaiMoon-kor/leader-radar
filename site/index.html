@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>주도주 레이더</title>
-<meta name="description" content="미국·한국 주도주 후보, 손익비, 매매 시점, 내러티브 신뢰도">
+<meta name="description" content="미국·한국 주도주 후보, 손익비, 매매 시점, 거래당 기대값">
 <meta name="theme-color" content="#0f1b17" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f3f5f2" media="(prefers-color-scheme: light)">
 <meta name="robots" content="noindex">
@@ -154,13 +154,14 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     <details class="more">
       <summary>표시 뜻 보기</summary>
       <dl class="levels" style="margin:6px 0 4px">
-        <dt><span class="chip ok">매수 검토</span></dt><dd style="font-family:var(--sans)">이미 진입가를 넘었습니다. 지금 가격이 진입가에서 멀지 않으면 매수를 검토합니다.</dd>
-        <dt><span class="chip warn">돌파 대기</span></dt><dd style="font-family:var(--sans)">진입가를 넘으면 삽니다. 증권사 앱에 진입가로 '감시 주문'을 걸어 두면 편합니다.</dd>
+        <dt><span class="chip ok">매수 검토</span></dt><dd style="font-family:var(--sans)">이미 진입가를 넘었습니다. 다음 거래일 시가가 '시가 상한' 이하면 시가에 삽니다. 그보다 높게 시작하면 사지 않습니다(백테스트와 같은 조건).</dd>
+        <dt><span class="chip warn">돌파 대기</span></dt><dd style="font-family:var(--sans)">5거래일 안에 진입가를 넘으면 삽니다. 증권사 앱에 진입가로 '감시 주문'을 걸고, 시가가 상한보다 높게 시작한 날은 취소합니다.</dd>
+        <dt><span class="chip bad">기대값 낮음</span></dt><dd style="font-family:var(--sans)">미국에서 마지막 눌림이 평소 흔들림(ATR)의 1.77배 미만인 종목. 과거 거래당 기대값이 0R이라 사지 않습니다.</dd>
         <dt><span class="chip bad">지수 약세 보류</span></dt><dd style="font-family:var(--sans)">종목은 좋지만 미국 S&amp;P500이 200일선 아래라 새로 사지 않고 기다립니다.</dd>
         <dt><span class="chip mute">관찰</span></dt><dd style="font-family:var(--sans)">모양이 아직 덜 만들어졌습니다. 지켜만 봅니다.</dd>
         <dt>진입 · 손절</dt><dd style="font-family:var(--sans)">살 가격과, 이 가격 아래로 내려가면 바로 파는 가격(진입가 대비 %).</dd>
         <dt>손익비</dt><dd style="font-family:var(--sans)">예상 수익 ÷ 예상 손실. 3 이상만 후보에 올립니다.</dd>
-        <dt>신뢰도</dt><dd style="font-family:var(--sans)">업종 강도·실적·시장·수급 점수(100점). 높을수록 비중을 크게 잡습니다.</dd>
+        <dt>기대값</dt><dd style="font-family:var(--sans)">같은 조건의 과거 거래에서 한 번 살 때 평균적으로 번 손절폭의 배수(R). +0.41R이면 손절폭 8%짜리 거래에서 평균 +3.3%. 승률이 아니라 이 값으로 판단합니다.</dd>
         <dt>차트</dt><dd style="font-family:var(--sans)">초록 점선 상자가 베이스, 주황 선이 수축(고점→저점)과 그 폭입니다. 거래량 칸의 점선은 50일 평균입니다.</dd>
         <dt>저평가 · 고평가</dt><dd style="font-family:var(--sans)">적정주가 대비 위치. 참고용이며 매수 판단에는 쓰지 않습니다.</dd>
       </dl>
@@ -255,17 +256,18 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
       <h2 style="margin-top:0">매매 규칙</h2>
       <ul class="rules">
         <li><b>주도주</b>: 종가 &gt; 50일 &gt; 150·200일선, 200일선 상승, 52주 고가 -25% 이내, 저가 +30% 이상, 시장 내 RS 상위 20%.</li>
-        <li><b>매수</b>: 베이스(A/B 등급) 피벗 3% 이내에서 대기, 피벗 +0.2% 돌파 시 진입. 손익비 3:1 미만 제외 (한국은 1차 목표를 2년 고점에서 자르고, 미국은 자르지 않음).</li>
+        <li><b>매수</b>: 베이스(A/B 등급) 피벗 3% 이내에서 대기, 피벗 +0.2%를 진입가로 다음 거래일부터 5일간 매수 주문. 시가가 진입가 +3%보다 높게 시작하면 사지 않음(백테스트와 같은 체결 조건). 손익비는 진입가 기준 3:1 미만 제외 (한국은 1차 목표를 2년 고점에서 자르고, 미국은 자르지 않음).</li>
+        <li><b>기대값 필터 (미국, v5)</b>: 마지막 수축 깊이 ÷ ATR%(20일) = 1.77 미만이면 '기대값 낮음'으로 사지 않음. 2005~ 미국 거래 1,401건 중 이 아래 617건은 거래당 평균 +0.00R(구간별 +0.20 / −0.00 / −0.23R), 이상 784건은 +0.41R(+0.50 / +0.48 / +0.12R). 경계는 2005~14 데이터로만 정했고, 마지막 눌림이 평소 흔들림 수준이면 손절이 노이즈에 걸리기 쉽다는 뜻입니다. 한국은 표본(44건)이 적어 적용하지 않습니다.</li>
         <li><b>손절</b>: 마지막 수축 저점과 진입가 -8% 중 가까운 값.</li>
         <li><b>청산</b>: 손절가 이탈은 즉시. 50일선은 거래량이 50일 평균 이상인 날 종가로 이탈하면 다음 날 시가 매도. 거래량 없이 살짝 빠진 날은 관찰(휩쏘 대응). 1차 목표는 참고용.</li>
         <li><b>시장 필터</b>: 미국은 S&amp;P500이 200일선 아래면 신규 매수 보류. 한국은 KOSPI가 200일선 아래면 리스크 절반.</li>
         <li><b>한국 추가</b>: 마지막 수축 8% 이하만 매수.</li>
-        <li><b>비중</b>: 신뢰도 80+ → 계좌의 2% 리스크, 60~79 → 1%, 40~59 → 0.5%, 40 미만 관망. 종목당 25% 이하.</li>
+        <li><b>비중 (v5)</b>: 매수 종목은 모두 계좌의 1% 리스크(한국은 KOSPI 200일선 아래면 0.5%), 종목당 25% 이하. 미국 계좌 단위 백테스트(2005~): 기대값 낮음 제외 + 1%가 연 10.9% · 최대낙폭 −30% · 샤프 0.70으로, 이전 방식에 가까운 균등 1%(6.2% · −57% · 0.41)와 지수 보유(10.6% · −55% · 0.63)보다 나았고 2005~14, 2015~24, 2025~ 세 구간 모두 나았습니다. 1.5%는 연 12.6% · 최대낙폭 −43%.</li>
         <li><b>적정주가</b>: 적정 PER × 선행 EPS. 경기순환·금융주(한국 반도체 포함)는 적정 PBR × BPS. 그 밖의 업종에서 선행 적자이거나 선행 PER 100배 이상이면 산정하지 않음. 적정 멀티플은 한국은 자기 과거 3년 중앙값, 미국은 같은 업종 상위 8개 선행 멀티플 중앙값. 현재가 대비 +20% 이상 저평가, -20% 이하 고평가. 백테스트에서 효과가 확인되지 않아 매수 신호와 비중에는 반영하지 않는 참고 표시입니다.</li>
-        <li><b>신뢰도</b>: 업종 강도 30 · 실적 30 · 시장 환경 20 · 개미 심리 20 (뉴스는 자동 갱신이 어려워 제외).</li>
-        <li><b>업종 강도 30</b> = 업종 순위 21 + 같은 업종 주도주 수 9. 업종 순위는 유동성 필터를 통과한 종목의 업종별 평균 RS를 줄 세운 백분위(100이 최강, 3종목 미만 업종은 0점). 주도주 수는 그 업종에서 RS 80 이상인 종목 수로 5개 이상이면 만점. 테마(AI·방산 등)는 따로 보지 않습니다.</li>
+        <li><b>이전 '신뢰도' 폐지 (v5)</b>: 업종 강도·실적·시장 환경 점수는 과거 거래에서 수익과 관계가 없었습니다(순위상관 약 0, 실적 최고 점수 구간이 오히려 가장 나쁨). 비중에 쓰지 않고, 실적·수급 메모만 카드에 참고로 남깁니다.</li>
+        <li><b>검토했지만 넣지 않은 규칙</b>: ① 최근 거래 성과가 나쁘면 신규 매수를 멈추는 '중단 규칙'(최근 20·50건 평균 R &lt; 0) — 모든 구간에서 연 수익률이 낮아졌습니다(10.9% → 6.0~6.6%). ② 한국 '관찰 전용' — 한국 신호를 지수 보유에 더하면 2007~ 연 9.2% → 12.9%로 나아졌으므로 유지합니다(단, 44건이라 불확실).</li>
         <li><b>베이스 · 수축</b>: 가격만으로 판정합니다(고점→저점 흔들림 폭). 거래량은 돌파일 거래량(50일 평균 1.5배 미만이면 '거래량 확인')과 50일선 청산에만 씁니다. 베이스 안 거래량 감소는 카드에 참고로만 표시합니다.</li>
-        <li><b>거래량 필터 (목록 표시용, 끌 수 있음)</b>: 최근 5일(돌파했으면 돌파 직전 5일) 평균 거래량이 50일 평균 이상인 종목은 후보 목록에서 숨깁니다. 2005년~ 미장 백테스트에서 거래가 약 40% 줄고 거래당 평균 R이 학습 +0.38→+0.43, 검증 +0.26→+0.45, 2025~ −0.04→+0.01로 세 구간 모두 나았습니다(차이는 오차 범위 안). 국장은 표본이 적어 미검증입니다. 매수 규칙(v4)과 실전 기록에는 반영하지 않습니다.</li>
+        <li><b>거래량 필터 (목록 표시용, 끌 수 있음)</b>: 최근 5일(돌파했으면 돌파 직전 5일) 평균 거래량이 50일 평균 이상인 종목은 후보 목록에서 숨깁니다. 2005년~ 미장 백테스트에서 거래가 약 40% 줄고 거래당 평균 R이 학습 +0.38→+0.43, 검증 +0.26→+0.45, 2025~ −0.04→+0.01로 세 구간 모두 나았습니다(차이는 오차 범위 안). 국장은 표본이 적어 미검증입니다. 매수 규칙과 실전 기록에는 반영하지 않습니다.</li>
       </ul>
     </div>
     <div class="panel">
@@ -394,25 +396,27 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
 <script>
 (function () {
   const BUY = ['매수 검토', '매수 검토(거래량 확인)', '돌파 대기', '지수 약세 보류', '관찰'];
-  const MID = ['수축 미완성', '베이스 미완성', '추격 금지'];
+  const MID = ['기대값 낮음', '수축 미완성', '베이스 미완성', '추격 금지'];
   const TRADE = ['매수 검토', '매수 검토(거래량 확인)', '돌파 대기'];
-  const MAX = { sc_sector: 30, sc_earn: 30, sc_market: 20, sc_retail: 20 };
-  const LBL = { sc_sector: '업종 강도', sc_earn: '실적', sc_market: '시장 환경', sc_retail: '개미 심리' };
-  // 업종 강도 30 = 업종 순위 21점 + 같은 업종 주도주 수 9점 (narrative.sector_score 와 같은 식)
-  function secNote(r) {
-    const rk = num(r.sector_rank), ld = num(r.sector_leaders) || 0;
-    const a = isNaN(rk) ? 0 : 21 * rk / 100, b = 9 * Math.min(ld / 5, 1);
-    return `'${r.sector || '—'}' 업종 순위 ${isNaN(rk) ? '없음(종목 3개 미만)' : rk.toFixed(0) + '/100'} → ${a.toFixed(1)}/21 · ` +
-      `같은 업종 RS 80+ 종목 ${ld}개 → ${b.toFixed(1)}/9 (5개 이상 만점)`;
+  const evTxt = (r) => isNaN(num(r.ev)) ? '—' : (num(r.ev) >= 0 ? '+' : '') + num(r.ev).toFixed(2) + 'R';
+  // 기대값 근거 문장 (config.EV_EST, 백테스트 2005~ 현재 규칙 통과 거래 평균)
+  function evNote(r) {
+    const E = (DATA.rules && DATA.rules.ev) || {}, cmin = ((DATA.rules && DATA.rules.cz_min) || {}).US || 1.77;
+    const cz = num(r.cz), czs = isNaN(cz) ? '—' : cz.toFixed(2);
+    if (r.market === 'US' && E.US) {
+      const hi = cz >= cmin;
+      return `마지막 수축이 평소 흔들림(ATR)의 ${czs}배 (기준 ${cmin}). 과거 미국에서 ${hi ? '기준 이상' : '기준 미만'}이던 거래 ${hi ? E.US.n_high : E.US.n_low}건의 평균이 ${evTxt(r)}였습니다.` +
+        (hi ? '' : ' 그래서 사지 않습니다.');
+    }
+    return `한국은 과거 거래가 ${E.KR ? E.KR.n : 44}건뿐이라 종목별로 나누지 않고 전체 평균(${evTxt(r)})을 씁니다. 몇 건의 큰 수익이 만든 값이라 불확실합니다. (수축/ATR ${czs}배)`;
   }
-  const NOTE = { sc_earn: 'earn_note', sc_retail: 'retail_note' };
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const num = (v) => (v === null || v === undefined || v === '' ? NaN : +v);
   const f0 = (v) => isNaN(num(v)) ? '—' : num(v).toLocaleString('ko-KR', { maximumFractionDigits: 0 });
   const px = (v, kr) => isNaN(num(v)) ? '—' : kr ? f0(v) : '$' + num(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const pct = (v, d = 1) => isNaN(num(v)) ? '—' : (num(v) * 100).toFixed(d) + '%';
-  const chipKind = (a) => a.startsWith('매수') ? 'ok' : a === '돌파 대기' ? 'warn' : ['추격 금지', '손익비 부족', '지수 약세 보류', '수축 미완성'].includes(a) ? 'bad' : 'mute';
+  const chipKind = (a) => a.startsWith('매수') ? 'ok' : a === '돌파 대기' ? 'warn' : ['추격 금지', '손익비 부족', '지수 약세 보류', '수축 미완성', '기대값 낮음'].includes(a) ? 'bad' : 'mute';
   let DATA = null;
 
   // 탭
@@ -614,10 +618,10 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     if (r.fv_label) right.append(el('span', 'chip ' + (r.fv_label === '저평가' ? 'ok' : r.fv_label === '고평가' ? 'bad' : 'mute'), r.fv_label));
     s.append(left, right);
     const kv = el('div', 'kv');
-    const rr = (r.state || '').startsWith('돌파') ? r.rr_now : r.rr;
+    const rr = r.rr;
     const sz = TRADE.includes(r.action) ? sizing(r) : null;   // 보류·관찰 종목에는 수량을 보여주지 않음
     [['진입', px(r.plan_entry, kr)], ['손절', pct(-num(r.stop_pct))], ['손익비', isNaN(num(rr)) ? '—' : num(rr).toFixed(1)],
-     sz ? ['수량', f0(sz.shares) + '주'] : ['신뢰도', isNaN(num(r.conf)) ? '—' : num(r.conf).toFixed(0)]].forEach(([a, b]) => {
+     sz ? ['수량', f0(sz.shares) + '주'] : ['기대값', evTxt(r)]].forEach(([a, b]) => {
       const x = el('div'); x.append(el('span', '', a), el('span', '', b)); kv.append(x);
     });
     s.append(kv); d.append(s);
@@ -635,7 +639,8 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
         body.prepend(why);
       }
       add('현재가', `${px(r.close, kr)} · ${r.state}`);
-      add('진입(피벗)', px(r.plan_entry, kr));
+      add('진입', `${px(r.plan_entry, kr)} (피벗 +0.2%) · 다음 거래일부터 5일 · 시가 상한 ${px(num(r.entry_max) || num(r.plan_entry) * 1.03, kr)}`);
+      add('기대값', `거래당 ${evTxt(r)}`);
       add('손절', `${px(r.stop, kr)} (${pct(-num(r.stop_pct))})`);
       add('1차 목표', `${px(r.target1, kr)} · 참고용`);
       if (r.fv) {
@@ -654,19 +659,9 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
       if (sz) add('계획', `${f0(sz.shares)}주 · ${f0(sz.amount)}원 · 최대 손실 ${f0(sz.loss)}원 (리스크 ${pct(r.risk_pct)})`);
       else if (TRADE.includes(r.action) && num(r.risk_pct) > 0) add('리스크', `계좌의 ${pct(r.risk_pct)} (계좌 탭에 금액 입력 시 수량 계산)`);
       body.append(dl);
-      if (!isNaN(num(r.conf))) {
-        const bars = el('div', 'bars');
-        const head = el('div', 'bar'); const tr = el('div', 'track'); const fl = el('div', 'fill'); fl.style.width = num(r.conf) + '%'; tr.append(fl);
-        head.append(el('b', '', '신뢰도'), tr, el('b', 'mono', num(r.conf).toFixed(0))); bars.append(head);
-        Object.keys(MAX).forEach((k) => {
-          const b = el('div', 'bar'); const t = el('div', 'track'); const f = el('div', 'fill'); f.style.width = (100 * num(r[k]) / MAX[k]) + '%'; f.style.opacity = '.7'; t.append(f);
-          b.append(el('span', '', LBL[k]), t, el('span', 'mono', `${num(r[k]).toFixed(1)}/${MAX[k]}`)); bars.append(b);
-          if (NOTE[k] && r[NOTE[k]]) bars.append(el('p', 'note', r[NOTE[k]]));
-          if (k === 'sc_sector') bars.append(el('p', 'note', secNote(r)));
-        });
-        if (num(r.sc_value)) bars.append(el('p', 'note', `밸류에이션 보정 ${num(r.sc_value) > 0 ? '+' : ''}${num(r.sc_value)}점 (${r.fv_label})`));
-        body.append(bars);
-      }
+      if (!isNaN(num(r.ev))) body.append(el('p', 'note', '기대값 근거: ' + evNote(r)));
+      const memo = [r.earn_note && '실적: ' + r.earn_note, r.retail_note && '수급: ' + r.retail_note].filter(Boolean);
+      if (memo.length) body.append(el('p', 'note', '참고 (비중·판단에 쓰지 않음) · ' + memo.join(' · ')));
       d.append(body);
       requestAnimationFrame(() => chart(box, r));
     });
@@ -826,7 +821,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
         box.append(ch, el('span', 'chip ' + (v.above50 ? 'ok' : 'bad'), v.above50 ? '50일선 위' : '50일선 아래'), el('span', 'chip ' + (v.above200 ? 'ok' : 'bad'), v.above200 ? '200일선 위' : '200일선 아래'));
       });
       const b = g.breadth;
-      $('br-' + m).textContent = `50일선 위 종목 ${(b.pct_above50 * 100).toFixed(0)}% · 신고가 ${b.new_highs} · 신저가 ${b.new_lows} · 신뢰도의 시장 환경 점수 ${(g.score * 20 / 15).toFixed(1)}/20`;
+      $('br-' + m).textContent = `50일선 위 종목 ${(b.pct_above50 * 100).toFixed(0)}% · 신고가 ${b.new_highs} · 신저가 ${b.new_lows}`;
       const ol = $('sec-' + m); ol.replaceChildren(...(DATA.sectors[m] || []).map((s) => { const li = el('li', '', s.sector + ' '); li.append(el('span', 'muted', `RS ${(+s.mean).toFixed(0)} · ${s.count}종목`)); return li; }));
     });
     const rv = DATA.review;
@@ -835,7 +830,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
         const g = rv.markets[m], s = g.closed, e = g.expect;
         const p = el('div');
         p.append(el('b', '', m === 'KR' ? '한국' : '미국'));
-        p.append(el('p', 'muted', s.n ? `종료 ${s.n}건 · 승률 ${(s.win * 100).toFixed(0)}% (기대 ${(e.win * 100).toFixed(0)}%) · 평균 ${s.avgR.toFixed(2)}R (기대 ${e.avgR.toFixed(2)})` : '종료 거래 아직 없음'));
+        p.append(el('p', 'muted', s.n ? `종료 ${s.n}건 · 기대값(평균) ${s.avgR >= 0 ? '+' : ''}${s.avgR.toFixed(2)}R (백테스트 ${e.avgR >= 0 ? '+' : ''}${e.avgR.toFixed(2)}R) · 승률 ${(s.win * 100).toFixed(0)}%` : `종료 거래 아직 없음 · 백테스트 기대값 ${e.avgR >= 0 ? '+' : ''}${e.avgR.toFixed(2)}R`));
         p.append(el('p', 'muted', `보유 ${g.open} · 대기 ${g.pending} · 미발동 ${g.not_triggered} → ${g.verdict}`));
         return p;
       }));
@@ -852,7 +847,8 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     const buyN = cnt('매수 검토') + cnt('매수 검토(거래량 확인)');
     const hold = cnt('지수 약세 보류');
     $('lede').textContent = (down === tot ? '미국·한국 지수가 모두 200일선 아래인 조정장입니다. ' : down === 0 ? '지수가 모두 200일선 위라 돌파 매매에 우호적입니다. ' : `지수 ${tot}개 중 ${down}개가 200일선 아래입니다. `) +
-      `매수 검토 ${buyN} · 돌파 대기 ${cnt('돌파 대기')} · 관찰 ${cnt('관찰')}` + (hold ? ` · 지수 약세로 보류 ${hold}` : '') + '.';
+      `매수 검토 ${buyN} · 돌파 대기 ${cnt('돌파 대기')} · 관찰 ${cnt('관찰')}` + (hold ? ` · 지수 약세로 보류 ${hold}` : '') +
+      (cnt('기대값 낮음') ? ` · 기대값 낮아 제외 ${cnt('기대값 낮음')}` : '') + '.';
   }
 
   initAcct();
