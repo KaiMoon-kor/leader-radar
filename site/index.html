@@ -123,6 +123,48 @@ details.panel > summary { cursor: pointer; }
 select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
 .chk { flex-direction: row; align-items: center; gap: 6px; color: var(--fg); }
 @media (prefers-reduced-motion: no-preference) { details.card[open] .body { animation: in .18s ease-out; } @keyframes in { from { opacity: 0; transform: translateY(-4px); } } }
+/* 규칙 다이어그램 (사이트·사용법 공통). 색: 지수 1배 / 지수 2배 / 대피 / 이탈 */
+.dg { --c1: #3f7f9a; --c2: #c9822b; --csh: #6a5aa8; --cx: #c8402f; display: flex; flex-direction: column; gap: 10px; min-width: 0; font-size: 14px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dg { --c1: #74b4cf; --c2: #e3a04f; --csh: #a596e6; --cx: #ff7a66; } }
+:root[data-theme="dark"] .dg { --c1: #74b4cf; --c2: #e3a04f; --csh: #a596e6; --cx: #ff7a66; }
+.dg-key { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); }
+.dg-key span { display: inline-flex; align-items: center; gap: 5px; }
+.dg-sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.dg .k1 { background: var(--c1); } .dg .k2 { background: var(--c2); } .dg .ksh { background: var(--csh); }
+/* 계좌 구조 */
+.dg-acct { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.dg-slot { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: var(--soft); min-width: 0; }
+.dg-slot b { font-size: 14px; }
+.dg-slot .third { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.dg-asset { display: flex; align-items: flex-start; gap: 6px; font-size: 12.5px; line-height: 1.4; }
+.dg-asset i { flex: 0 0 auto; margin-top: 3px; }
+.dg-under { border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; font-size: 13px; color: var(--muted); }
+/* 흐름 */
+.dg-flow { display: flex; flex-wrap: wrap; align-items: stretch; }
+.dg-node { flex: 1 1 150px; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; display: flex; flex-direction: column; gap: 5px; background: var(--soft); }
+.dg-node .tg { font-size: 11px; color: var(--muted); letter-spacing: .03em; }
+.dg-node b { font-size: 14px; }
+.dg-node small { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.dg-mix { display: flex; height: 10px; border-radius: 3px; overflow: hidden; background: var(--line); }
+.dg-mix i { display: block; height: 100%; }
+.dg-arr { flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 0 4px; min-width: 64px; max-width: 96px; font-size: 11.5px; font-weight: 700; line-height: 1.3; }
+.dg-arr.x { color: var(--cx); }
+.dg-arr::after { content: "→"; font-size: 18px; color: var(--muted); font-weight: 400; }
+.dg-note { font-size: 12.5px; color: var(--muted); }
+.dg-over { background: var(--soft); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+/* 코스닥 달력 */
+.dg-calw { overflow-x: auto; }
+.dg-cal { display: grid; grid-template-columns: 46px repeat(12, minmax(22px, 1fr)); gap: 2px; font-size: 11px; min-width: 330px; }
+.dg-cal .h { text-align: center; color: var(--muted); font-family: var(--mono); }
+.dg-cal .y { font-weight: 700; align-self: center; font-size: 12px; }
+.dg-cal .c { height: 28px; border-radius: 3px; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 10.5px; }
+@media (max-width: 560px) {
+  .dg-acct { grid-template-columns: 1fr; }
+  .dg-flow { flex-direction: column; }
+  .dg-node { flex: 0 0 auto; }
+  .dg-arr { flex-direction: row; gap: 6px; max-width: none; min-width: 0; padding: 4px 0 4px 14px; justify-content: flex-start; text-align: left; }
+  .dg-arr::after { content: "↓"; order: -1; }
+}
 </style>
 </head>
 <body>
@@ -221,31 +263,69 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     <div class="panel">
       <h2 style="margin-top:0">규칙 한눈에</h2>
       <h3 style="margin:4px 0">1. 지수 배분 (계좌의 기본)</h3>
-      <ul class="rules">
-        <li>계좌를 <b>미국 S&amp;P500 · 코스피 · 코스닥에 1/3씩</b>. 매년 1월 첫 거래일에 다시 맞춤.</li>
-        <li>칸마다 지수 1배 · 2배 · 대피 비율은 규칙이 매일 정합니다 → <b>포트폴리오 탭</b>과 텔레그램 '오늘 할 일'을 그대로 따르면 됩니다.</li>
-        <li>대피 자산 = 미국 중기채(IEF) 50% + 미국 방어섹터(XLP·XLU·XLV) 50%.</li>
-      </ul>
-      <h3 style="margin:10px 0 4px">2. 주도주 사기 (신호가 날 때만, 지수에서 빼서)</h3>
-      <ul class="rules">
-        <li>'매수 검토' · '돌파 대기' 종목에 <b>진입가로 감시 주문</b> (5거래일 유효).</li>
-        <li>시가가 <b>시가 상한</b>(진입가 +3%)보다 높게 시작하면 그날은 사지 않음.</li>
-        <li>수량은 앱이 계산: 한 번 틀려도 계좌의 <b>1%</b>만 잃도록 (코스피 하락장이면 한국 종목 0.5%), 종목당 25% 이하.</li>
-        <li>미국 S&amp;P500이 200일선 아래면 미국 신규 매수는 쉼.</li>
-      </ul>
-      <h3 style="margin:10px 0 4px">3. 주도주 팔기</h3>
-      <ul class="rules">
-        <li>사자마자 <b>손절가로 매도 주문</b>. 손절가 아래로 가면 바로 팜.</li>
-        <li>거래량이 평소보다 많은 날 종가가 <b>50일선 아래</b>면 다음 날 시가에 팜. 판 돈은 지수로.</li>
-        <li>지수 ETF에는 이 두 규칙을 쓰지 않음 (지수 배분 규칙만).</li>
-      </ul>
-      <details class="more" style="margin-top:8px"><summary>지수 배분 칸별 규칙</summary>
-        <ul class="rules" style="margin-top:6px">
-          <li><b>🇺🇸 미국</b>: 200일선 위면 지수 전부(홀수해 2배, 짝수해 1배). 아래면 전부 대피 → VIX 30 이상이면 지수 1/3 → 시장 폭 급반등이나 200일선 회복 때 전부.</li>
-          <li><b>🇰🇷 코스피</b>: 레버리지 없음. 200일선 아래면 대피 → VIX 30 이상 1/3 → VIX가 3개월 VIX의 95% 아래면 2/3 → 회복 시 전부. 짝수해 1~9월은 비중 절반.</li>
-          <li><b>🇰🇷 코스닥</b>: 11~4월 보유, 5~10월 대피, 짝수해 1~9월 대피. 홀수해 2배, 짝수해(11~12월) 1배.</li>
-        </ul>
-      </details>
+      <div class="dg" role="group" aria-label="계좌 구조: 미국 S&P500, 코스피, 코스닥 1/3씩과 각 칸에 담는 자산">
+  <div class="dg-key"><span><i class="dg-sw k1"></i>지수 1배</span><span><i class="dg-sw k2"></i>지수 2배</span><span><i class="dg-sw ksh"></i>대피 자산</span></div>
+  <div class="dg-acct">
+    <div class="dg-slot"><b>🇺🇸 미국 S&amp;P500</b><span class="third">계좌의 1/3 · 미국 계좌</span>
+      <span class="dg-asset"><i class="dg-sw k1"></i>SPY · VOO (짝수해)</span>
+      <span class="dg-asset"><i class="dg-sw k2"></i>SSO (홀수해)</span>
+      <span class="dg-asset"><i class="dg-sw ksh"></i>하락장: IEF + XLP·XLU·XLV</span></div>
+    <div class="dg-slot"><b>🇰🇷 코스피</b><span class="third">계좌의 1/3 · 한국 계좌</span>
+      <span class="dg-asset"><i class="dg-sw k1"></i>KODEX 200 (레버리지 없음)</span>
+      <span class="dg-asset"><i class="dg-sw ksh"></i>하락장: IEF + XLP·XLU·XLV</span></div>
+    <div class="dg-slot"><b>🇰🇷 코스닥</b><span class="third">계좌의 1/3 · 한국 계좌</span>
+      <span class="dg-asset"><i class="dg-sw k2"></i>KODEX 코스닥150레버리지 (홀수해)</span>
+      <span class="dg-asset"><i class="dg-sw k1"></i>KODEX 코스닥150 (짝수해 11~12월)</span>
+      <span class="dg-asset"><i class="dg-sw ksh"></i>5~10월: IEF + XLP·XLU·XLV</span></div>
+  </div>
+  <div class="dg-under">주도주는 신호가 날 때 <b>그 시장 칸의 지수에서 빼서</b> 사고, 팔면 같은 칸 지수로 돌려놓습니다. 대피 자산은 미국 중기채 IEF 50% + 미국 방어섹터 XLP(필수소비재)·XLU(유틸리티)·XLV(헬스케어) 50%입니다. 국내 상장 ETF로 대신할 때는 환노출형만 쓰고, 매년 1월 첫 거래일에 세 칸을 1/3씩 다시 맞춥니다.</div>
+</div>
+<div class="dg" role="group" aria-label="칸별 지수 규칙 흐름도">
+  <div class="dg-key"><span><i class="dg-sw k1"></i>지수 1배</span><span><i class="dg-sw k2"></i>지수 2배</span><span><i class="dg-sw ksh"></i>대피 (IEF + XLP·XLU·XLV)</span></div>
+  <b>🇺🇸 미국 S&amp;P500</b>
+  <div class="dg-flow">
+    <div class="dg-node"><span class="tg">200일선 위</span><b>지수 전부</b><div class="dg-mix"><i class="k2" style="width:100%"></i></div><small>홀수해 SSO 2배 · 짝수해 SPY 1배</small></div>
+    <div class="dg-arr x">200일선 이탈</div>
+    <div class="dg-node"><span class="tg">하락장</span><b>전부 대피</b><div class="dg-mix"><i class="ksh" style="width:100%"></i></div><small>다음 날 한 번에</small></div>
+    <div class="dg-arr">VIX 30 이상</div>
+    <div class="dg-node"><span class="tg">공포 매수</span><b>SPY 1/3</b><div class="dg-mix"><i class="k1" style="width:33.3%"></i><i class="ksh" style="width:66.7%"></i></div><small>더 빠져도 팔지 않음</small></div>
+    <div class="dg-arr">시장 폭 급반등<br>· 200일선 회복</div>
+    <div class="dg-node"><span class="tg">복귀</span><b>지수 전부</b><div class="dg-mix"><i class="k2" style="width:100%"></i></div><small>평소 배수로</small></div>
+  </div>
+  <b>🇰🇷 코스피</b>
+  <div class="dg-flow">
+    <div class="dg-node"><span class="tg">200일선 위</span><b>KODEX 200 전부</b><div class="dg-mix"><i class="k1" style="width:100%"></i></div><small>레버리지 없음</small></div>
+    <div class="dg-arr x">200일선 이탈</div>
+    <div class="dg-node"><span class="tg">하락장</span><b>전부 대피</b><div class="dg-mix"><i class="ksh" style="width:100%"></i></div><small>달러 자산으로</small></div>
+    <div class="dg-arr">VIX 30 이상</div>
+    <div class="dg-node"><span class="tg">공포 매수 1</span><b>KODEX 200 1/3</b><div class="dg-mix"><i class="k1" style="width:33.3%"></i><i class="ksh" style="width:66.7%"></i></div><small>미국 VIX 전날 값</small></div>
+    <div class="dg-arr">공포 꺾임<br>VIX &lt; VIX3M×0.95</div>
+    <div class="dg-node"><span class="tg">공포 매수 2</span><b>KODEX 200 2/3</b><div class="dg-mix"><i class="k1" style="width:66.7%"></i><i class="ksh" style="width:33.3%"></i></div><small>&nbsp;</small></div>
+    <div class="dg-arr">200일선 회복</div>
+    <div class="dg-node"><span class="tg">복귀</span><b>전부</b><div class="dg-mix"><i class="k1" style="width:100%"></i></div><small>&nbsp;</small></div>
+  </div>
+  <div class="dg-over"><b>짝수해 1~9월</b>: 위 흐름 어디든 지수 비중을 <b>절반만</b> (나머지 대피).</div>
+  <b>🇰🇷 코스닥 (달력만)</b>
+  <div class="dg-calw"><div class="dg-cal" role="table" aria-label="코스닥 월별 보유 형태">
+    <span></span><span class="h">1</span><span class="h">2</span><span class="h">3</span><span class="h">4</span><span class="h">5</span><span class="h">6</span><span class="h">7</span><span class="h">8</span><span class="h">9</span><span class="h">10</span><span class="h">11</span><span class="h">12</span>
+    <span class="y">홀수해</span><span class="c k2">2배</span><span class="c k2">2배</span><span class="c k2">2배</span><span class="c k2">2배</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c k2">2배</span><span class="c k2">2배</span>
+    <span class="y">짝수해</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c ksh">대피</span><span class="c k1">1배</span><span class="c k1">1배</span>
+  </div></div>
+  <span class="dg-note">2배 = KODEX 코스닥150레버리지, 1배 = KODEX 코스닥150. 매달 첫 거래일에 바꿉니다. 200일선·VIX는 보지 않습니다.</span>
+</div>
+      <h3 style="margin:10px 0 4px">2. 주도주 사고팔기 (신호가 날 때만)</h3>
+      <div class="dg" role="group" aria-label="주도주 사고파는 흐름">
+  <div class="dg-flow">
+    <div class="dg-node"><span class="tg">신호</span><b>매수 검토 · 돌파 대기</b><small>후보 탭 · 텔레그램 🛒</small></div>
+    <div class="dg-arr">진입가 감시 주문<br>(5거래일)</div>
+    <div class="dg-node"><span class="tg">매수</span><b>지수에서 빼서 삼</b><small>수량은 앱이 계산 (한 번 틀려도 계좌의 1%)<br>시가가 진입가 +3% 넘게 뜨면 그날 패스</small></div>
+    <div class="dg-arr">바로</div>
+    <div class="dg-node"><span class="tg">보유</span><b>손절가 매도 주문</b><small>목표가에서 미리 팔지 않음</small></div>
+    <div class="dg-arr x">손절가 이탈<br>· 거래량 실린 50일선 이탈</div>
+    <div class="dg-node"><span class="tg">매도</span><b>판 돈은 그 칸 지수로</b><small>텔레그램 🔴</small></div>
+  </div>
+  <span class="dg-note">미국 S&amp;P500이 200일선 아래면 미국 신규 매수는 쉬고, 코스피가 200일선 아래면 한국 종목은 0.5%만 겁니다. 지수 ETF에는 이 매도 규칙을 쓰지 않습니다.</span>
+</div>
       <details class="more"><summary>주도주를 고르는 자세한 기준</summary>
         <ul class="rules" style="margin-top:6px">
           <li><b>주도주</b>: 종가 &gt; 50일 &gt; 150·200일선, 200일선 상승, 52주 고가 −25% 이내, 저가 +30% 이상, 시장 안 상대강도(RS) 상위 20%.</li>
