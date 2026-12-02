@@ -28,17 +28,37 @@ def _cached(name, fn):
 def kr_listing():
     import FinanceDataReader as fdr
 
+    def cached_csv():
+        # FDR 은 KRX 가 알려준 '오늘' 날짜의 캐시 파일(GitHub)을 받는데, 그 파일이 몇 시간 늦게 올라와 404 가 난다.
+        # -> 오늘부터 거꾸로 가장 최근에 올라온 날짜 파일을 직접 받는다 (시세는 따로 받으므로 하루 전 목록이면 충분).
+        base = "https://raw.githubusercontent.com/FinanceData/fdr_krx_data_cache/refs/heads/master/data/listing/krx"
+        for back in range(0, 10):
+            d = (dt.date.today() - dt.timedelta(days=back)).isoformat()
+            try:
+                df = pd.read_csv(f"{base}/{d}.csv", index_col=0,
+                                 dtype={"Code": str, "Dept": str, "ChangeCode": str, "MarketId": str})
+            except Exception:
+                continue
+            if len(df) > 1000:
+                print("KRX 목록: 캐시 파일", d)
+                return df.reset_index(drop=True)
+        return None
+
     def load():
-        for k in range(3):   # KRX 목록이 가끔 비어서 옴: 30초 간격 재시도
+        df = None
+        for k in range(2):
             try:
                 df = fdr.StockListing("KRX")
                 if len(df) > 1000:
                     break
             except Exception as e:
                 print("KRX 목록 오류:", repr(e)[:120])
+            df = cached_csv()
+            if df is not None:
+                break
             print(f"KRX 목록 재시도 {k + 1}")
             time.sleep(30)
-        else:
+        if df is None or len(df) <= 1000:
             raise RuntimeError("한국 종목 목록 수신 실패 - 이전 사이트 유지")
         df = df[df["Market"].isin(["KOSPI", "KOSDAQ", "KOSDAQ GLOBAL"])]
         df = df[df["Code"].str.endswith("0")]            # 우선주 제외
