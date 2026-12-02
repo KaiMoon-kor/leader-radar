@@ -165,6 +165,8 @@ def main():
             rec["rr_value"] = round((v["fv"] - entry) / (entry - r["stop"]), 2)
         rec.update(size)
         rec["plan_entry"] = entry
+        # 손절폭은 실제 진입가 기준 (돌파 종목은 현재가로 진입하므로 피벗 기준 값보다 넓다)
+        rec["stop_pct"] = (entry - r["stop"]) / entry if entry > r["stop"] else rec.get("stop_pct")
         p = prices.get(r["symbol"])
         rec["sma50_now"] = float(p["Close"].rolling(50).mean().iloc[-1]) if p is not None and len(p) >= 50 else None
         rec["exit_rule"] = C.EXIT_RULE

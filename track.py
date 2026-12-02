@@ -39,7 +39,8 @@ def history(market, symbol, start):
     else:
         import yfinance as yf
         d = yf.download(symbol, start=start, auto_adjust=True, progress=False, multi_level_index=False)
-    return d[["Open", "High", "Low", "Close", "Volume"]].dropna()
+    import data as D
+    return D.complete_bars(d[["Open", "High", "Low", "Close", "Volume"]].dropna(), market)
 
 
 def simulate(r, d):
@@ -49,7 +50,9 @@ def simulate(r, d):
     s50 = d["Close"].rolling(50).mean().values
     v50 = d["Volume"].astype(float).rolling(50).mean().values
     idx = d.index
-    i0 = idx.searchsorted(sig, side="right") - 1        # 신호일(또는 직전 거래일)
+    # 신호를 만든 데이터의 마지막 봉. sig_date 는 한국 날짜라, 미국은 그 전날까지의 봉으로 판단한 신호다
+    # (한국 아침·저녁 실행 모두 미국 장은 아직 그날 열리지 않음). 한국은 장 마감 후 실행이라 당일 봉.
+    i0 = idx.searchsorted(sig, side="left" if r["market"] == "US" else "right") - 1
     if i0 < 0:
         return {"status": "대기"}
     p, s = float(r["plan_entry"]), float(r["stop"])
@@ -64,11 +67,12 @@ def simulate(r, d):
         if j is None:
             return {"status": "미발동" if len(c) - 1 >= i0 + 5 else "대기"}
     out = {"status": "보유", "entry_date": str(idx[j].date()), "entry_px": round(px, 4)}
+    at_close = str(r["action"]).startswith("매수 검토")   # 종가 진입: 그날 장중 저가는 진입 전이라 손절 판단에서 뺀다
     for k in range(j, len(c)):
         ex = None
         if k > j and o[k] <= s:
             ex = (o[k], k, "손절")
-        elif l[k] <= s:
+        elif l[k] <= s and not (at_close and k == j):
             ex = (s, k, "손절")
         elif k > j and c[k] < s50[k] and v[k] >= v50[k]:
             if k + 1 < len(c):
@@ -97,10 +101,15 @@ def main():
     log = load_log()
     p = json.loads(SRC.read_text(encoding="utf-8"))
     date = p["date"]
-    active = set(log[log["status"].isin(["대기", "보유"])]["symbol"]) if len(log) else set()
+    op = log[log["status"].isin(["대기", "보유"])] if len(log) else log
+    active_all = set(op["symbol"]) if len(op) else set()
+    active_taken = set(op[op["taken"].astype(int) == 1]["symbol"]) if len(op) else set()
     new = []
     for c in p["candidates"]:
-        if c["action"] not in TAKE + SHADOW or c["symbol"] in active:
+        if c["action"] not in TAKE + SHADOW:
+            continue
+        # 실제 매수 신호는 '보류(그림자)' 기록이 열려 있어도 따로 기록한다 (지수 회복 뒤 신호가 누락되지 않게)
+        if c["symbol"] in (active_taken if c["action"] in TAKE else active_all):
             continue
         rid = f"{date}_{c['market']}_{c['symbol']}"
         if len(log) and rid in set(log["id"]):

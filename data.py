@@ -15,6 +15,20 @@ CACHE.mkdir(parents=True, exist_ok=True)
 START = (dt.date.today() - dt.timedelta(days=760)).isoformat()
 
 
+CLOSE_TIME = {"KR": ("Asia/Seoul", 15, 45), "US": ("America/New_York", 16, 15)}
+
+
+def complete_bars(d, market):
+    """장이 아직 안 끝났으면 오늘(진행 중) 봉을 뺀다. 장중 수동 실행 때 장중 가격을 종가로 쓰지 않게."""
+    if d is None or len(d) == 0:
+        return d
+    tz, hh, mm = CLOSE_TIME[market]
+    now = pd.Timestamp.now(tz=tz)
+    if d.index[-1].date() == now.date() and (now.hour, now.minute) < (hh, mm):
+        return d.iloc[:-1]
+    return d
+
+
 def _cached(name, fn):
     path = CACHE / f"{name}_{dt.date.today():%Y%m%d}.pkl"
     if path.exists():
@@ -126,7 +140,7 @@ def kr_prices(codes):
         def one(c):
             try:
                 d = fdr.DataReader(c, START)
-                return c, d[["Open", "High", "Low", "Close", "Volume"]]
+                return c, complete_bars(d[["Open", "High", "Low", "Close", "Volume"]], "KR")
             except Exception:
                 return c, None
         out, todo = {}, list(codes)
@@ -148,7 +162,8 @@ def kr_prices(codes):
 def kr_index():
     import FinanceDataReader as fdr
     return _cached("kr_index", lambda: {
-        "KOSPI": fdr.DataReader("KS11", START), "KOSDAQ": fdr.DataReader("KQ11", START)})
+        "KOSPI": complete_bars(fdr.DataReader("KS11", START), "KR"),
+        "KOSDAQ": complete_bars(fdr.DataReader("KQ11", START), "KR")})
 
 
 # ---------------- 미국 ----------------
@@ -182,7 +197,7 @@ def us_prices(symbols):
                             group_by="ticker", threads=True)
             for s in chunk:
                 try:
-                    x = d[s][["Open", "High", "Low", "Close", "Volume"]].dropna()
+                    x = complete_bars(d[s][["Open", "High", "Low", "Close", "Volume"]].dropna(), "US")
                     if len(x) > 0:
                         out[s] = x
                 except Exception:
@@ -197,7 +212,7 @@ def us_index():
     def load():
         d = yf.download(["SPY", "QQQ", "IWM"], start=START, auto_adjust=True,
                         progress=False, group_by="ticker")
-        return {s: d[s].dropna() for s in ["SPY", "QQQ", "IWM"]}
+        return {s: complete_bars(d[s].dropna(), "US") for s in ["SPY", "QQQ", "IWM"]}
     return _cached("us_index", load)
 
 
