@@ -40,7 +40,11 @@ def flags(stock_codes, days=30):
     """{stock_code: [{"date","title","tone"}]}"""
     if not key() or not stock_codes:
         return {}
-    cc = corp_codes()
+    try:                                   # 공시는 참고 표시용: DART 장애·요청 한도 초과면 건너뜀 (전체 실행을 멈추지 않게)
+        cc = corp_codes()
+    except Exception as e:
+        print("DART 기업코드 수신 실패 -> 공시 표시 건너뜀:", repr(e)[:120])
+        return {}
     end = dt.date.today()
     bgn = end - dt.timedelta(days=days)
     out = {}
