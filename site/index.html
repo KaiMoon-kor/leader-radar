@@ -98,6 +98,14 @@ input[type=text] { font: 16px var(--mono); padding: 10px 12px; border: 1px solid
 .stack > div { height: 100%; }
 .stack.lab { height: 30px; }
 .stack.lab > div { color: #fff; font-size: 11.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.stack .grp { position: relative; display: flex; }
+.stack .grp > div { height: 100%; border-left: 1px solid rgba(255,255,255,.55); }
+.stack .grp > div:first-child { border-left: 0; }
+.stack .glab { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11.5px; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,.45); pointer-events: none; }
+.tnm { font-size: 11.5px; color: var(--muted); margin-left: 16px; line-height: 1.3; white-space: normal; word-break: keep-all; }
+table.dt { width: 100%; }
+table.dt th, table.dt td { padding: 6px 4px; font-size: 13px; }
+table.dt td:first-child { white-space: normal; max-width: 9.5em; }
 details.panel > summary { cursor: pointer; }
 .star { flex: none; width: 30px; height: 30px; margin: -4px 0 0 -6px; border: 0; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; border-radius: 6px; }
 .star.on { color: #e0a800; }
@@ -712,13 +720,17 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     IEF: '#5b4f9c', XLP: '#8c7fc4', XLU: '#9d91cf', XLV: '#7a6db8' };
   const SLN = { US: '🇺🇸 미국 S&P500', KS: '🇰🇷 코스피', KQ: '🇰🇷 코스닥' };
   const STEPC = { '평상시': 'ok', '보유': 'ok', '급반등 복귀': 'ok', '공포 매수 1': 'warn', '공포 매수 2': 'warn', '대피': 'bad' };
-  const addTo = (o, k, v, c) => { if (!(v > 0)) return; o[k] = o[k] || { v: 0, c }; o[k].v += v; };
+  const addTo = (o, k, v, c, n) => { if (!(v > 0)) return; o[k] = o[k] || { v: 0, c, n: n || TKN[k] || '' }; o[k].v += v; };
+  // 개별주는 그림에서 '개별주' 한 덩어리로, 종목끼리는 초록 계열 색과 가는 선으로만 구분
+  const SHADES = ['#1f7a5a', '#3aa27b', '#155f45', '#5cbf98', '#2b8a66', '#0f4d38', '#7dd1ae'];
+  let SHADE = {};
+  const shadeOf = (k) => (SHADE[k] = SHADE[k] || SHADES[Object.keys(SHADE).length % SHADES.length]);
   // 지금 보유 → 티커별 (계좌 탭 보유 종목. 이름은 종가표에서 티커로 바꿈)
   function curTickers(m, hold) {
     const o = {};
     (hold[m] || []).forEach((r) => {
       const hit = findPrice(r.n, m); const k = hit ? hit.sym : (r.n || CATN[r.c] || '기타');
-      addTo(o, k, r.v, r.c === 'stock' ? 'stock' : (TCOL[k] ? k : r.c));
+      addTo(o, k, r.v, r.c === 'stock' ? 'stock' : (TCOL[k] ? k : r.c), hit ? hit.name : (r.n || ''));
     });
     return o;
   }
@@ -726,7 +738,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
   function recTickers(m, SV, A, cur) {
     const o = {}, keys = m === 'US' ? ['US'] : ['KS', 'KQ'];
     let stock = 0;
-    Object.entries(cur).forEach(([k, x]) => { if (x.c === 'stock') { addTo(o, k, x.v, 'stock'); stock += x.v; } });
+    Object.entries(cur).forEach(([k, x]) => { if (x.c === 'stock') { addTo(o, k, x.v, 'stock', x.n); stock += x.v; } });
     keys.forEach((k, j) => {
       const s = SV[k]; if (!s) return;
       const I = Math.max(0, A / keys.length - (j === 0 ? stock : 0));
@@ -735,12 +747,20 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     });
     return o;
   }
-  const colOf = (k, x) => TCOL[k] || (x.c === 'stock' ? 'var(--accent)' : COL[x.c] || '#9aa5ae');
+  const colOf = (k, x) => x.c === 'stock' ? shadeOf(k) : TCOL[k] || COL[x.c] || '#9aa5ae';
   function tickBar(o, T) {
     const bar = el('div', 'stack lab'); bar.setAttribute('role', 'img');
     const items = Object.entries(o).sort((a, b) => b[1].v - a[1].v);
-    bar.setAttribute('aria-label', items.map(([k, x]) => `${k} ${(100 * x.v / T).toFixed(0)}%`).join(', '));
-    items.forEach(([k, x]) => {
+    const stocks = items.filter(([, x]) => x.c === 'stock'), rest = items.filter(([, x]) => x.c !== 'stock');
+    const sv = stocks.reduce((s, [, x]) => s + x.v, 0);
+    bar.setAttribute('aria-label', (sv ? [`개별주 ${(100 * sv / T).toFixed(0)}%`] : []).concat(rest.map(([k, x]) => `${k} ${(100 * x.v / T).toFixed(0)}%`)).join(', '));
+    if (sv / T >= 0.002) {                                   // 개별주 한 덩어리 (안에서 종목마다 색·선만 다름)
+      const g = el('div', 'grp'); g.style.width = (100 * sv / T) + '%';
+      stocks.forEach(([k, x]) => { const d = el('div'); d.style.width = (100 * x.v / sv) + '%'; d.style.background = colOf(k, x); d.title = `${k} ${x.n || ''}`; g.append(d); });
+      if (sv / T >= 0.09) g.append(el('span', 'glab', `개별주 ${(100 * sv / T).toFixed(0)}%`));
+      bar.append(g);
+    }
+    rest.forEach(([k, x]) => {
       const w = x.v / T; if (w < 0.002) return;
       const d = el('div', '', w >= 0.09 ? `${k} ${(100 * w).toFixed(0)}%` : ''); d.style.width = (100 * w) + '%'; d.style.background = colOf(k, x); d.title = `${k} ${TKN[k] || ''}`; bar.append(d);
     });
@@ -748,12 +768,16 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
   }
   const fk = (v) => Math.abs(v) >= 1e5 ? (v / 1e4).toLocaleString('ko-KR', { maximumFractionDigits: 0 }) + '만' : f0(v);   // 폰 폭에 맞게 만원 단위
   function diffTable(cur, rec, T, hasCur) {
-    const keys = [...new Set([...Object.keys(rec), ...Object.keys(cur)])].sort((a, b) => ((rec[b] || cur[b]).v) - ((rec[a] || cur[a]).v));
+    const isS = (k) => (rec[k] || cur[k]).c === 'stock';   // 지수·대피 먼저, 개별주는 아래에 모아서
+    const keys = [...new Set([...Object.keys(rec), ...Object.keys(cur)])].sort((a, b) => (isS(a) - isS(b)) || ((rec[b] || cur[b]).v) - ((rec[a] || cur[a]).v));
     const tb = el('tbody');
     keys.forEach((k) => {
       const c = (cur[k] || {}).v || 0, r = (rec[k] || {}).v || 0, d = r - c;
       const tr = el('tr'); const sw = el('i'); sw.className = 'sw'; sw.style.background = colOf(k, rec[k] || cur[k]);
+      const x = rec[k] || cur[k];
       const td0 = el('td'); td0.append(sw, document.createTextNode(' ' + k));
+      const nm = x.n && x.n !== k ? x.n : '';
+      if (nm || x.c === 'stock') td0.append(el('div', 'tnm', (x.c === 'stock' ? '개별주 · ' : '') + nm));
       tr.append(td0);
       if (hasCur) tr.append(el('td', 'r', fk(c)));
       tr.append(el('td', 'r', hasCur || T > 300 ? fk(r) : `${(100 * r / T).toFixed(0)}%`));
@@ -765,7 +789,7 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
     h.append(el('th', 'r', '추천'));
     if (hasCur) h.append(el('th', 'r', '사고팔기'));
     th.append(h);
-    const t = el('table'); t.append(th, tb); const w = el('div', 'tw'); w.append(t); return w;
+    const t = el('table', 'dt'); t.append(th, tb); const w = el('div', 'tw'); w.append(t); return w;
   }
   function acctCard(title, cur, rec, T, hasCur, sub) {
     const p = el('div', 'panel'); p.style.cssText = 'display:flex;flex-direction:column;gap:8px';
