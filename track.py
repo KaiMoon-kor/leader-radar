@@ -3,7 +3,7 @@
 기록 대상
 - 매수 검토 / 매수 검토(거래량 확인) / 돌파 대기  -> taken=1 (규칙상 매수했을 거래)
 - 지수 약세 보류                                   -> taken=0 (필터가 막은 거래: 필터 효과 검증용)
-같은 종목이 대기/보유 중이면 새로 기록하지 않는다.
+같은 종목이 대기/보유 중이면 새로 기록하지 않는다. 같은 자리(손절·진입가 거의 같음)는 한 번만 기록한다.
 
 규칙 (rule_version 별로 고정)
 - 진입 (v5, 백테스트와 동일, 모든 신호 공통): 진입가 = 피벗 +0.2%. 신호 다음 거래일부터 5일 동안
@@ -103,6 +103,28 @@ def load_log():
     return pd.DataFrame(columns=COLS)
 
 
+def same_setup(log, c):
+    """같은 종목·같은 자리(손절가 0.5% 이내 또는 진입가 2% 이내)가 이미 기록돼 있으면 True.
+    돌파 뒤 '미발동'으로 끝난 종목이 다음 날에도 후보에 남아 같은 자리로 또 기록되는 것을 막는다.
+    새 베이스(손절·진입가가 달라짐)면 새 기록."""
+    if not len(log):
+        return False
+    taken = int(c["action"] in TAKE)
+    x = log[(log["market"] == c["market"]) & (log["symbol"].astype(str) == str(c["symbol"]))
+            & (log["taken"].astype(int) == taken)]
+    for _, r in x.iterrows():
+        try:
+            if abs(float(r["stop"]) / float(c["stop"]) - 1) < 0.005 or \
+                    abs(float(r["plan_entry"]) / float(c["plan_entry"]) - 1) < 0.02:
+                return True
+        except (TypeError, ValueError, ZeroDivisionError):
+            continue
+    return False
+
+
+RESULT = ["status", "entry_date", "entry_px", "exit_date", "exit_px", "exit_reason", "R", "days"]
+
+
 def main():
     LOG.parent.mkdir(exist_ok=True)
     log = load_log()
@@ -117,6 +139,8 @@ def main():
             continue
         # 실제 매수 신호는 '보류(그림자)' 기록이 열려 있어도 따로 기록한다 (지수 회복 뒤 신호가 누락되지 않게)
         if c["symbol"] in (active_taken if c["action"] in TAKE else active_all):
+            continue
+        if same_setup(log, c):
             continue
         rid = f"{date}_{c['market']}_{c['symbol']}"
         if len(log) and rid in set(log["id"]):
@@ -137,8 +161,9 @@ def main():
             continue
         try:
             d = history(r["market"], r["symbol"], r["sig_date"])
-            for k, v in simulate(r, d).items():
-                log.at[i, k] = v
+            res = simulate(r, d)
+            for k in RESULT:                 # 이전 계산값이 남지 않게 (예: 보유 -> 미발동이면 진입·R 지움)
+                log.at[i, k] = res.get(k, np.nan)
         except Exception as e:
             print("추적 실패", r["symbol"], e)
     log = log.reindex(columns=COLS)
