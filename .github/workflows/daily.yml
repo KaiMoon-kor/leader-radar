@@ -3,7 +3,8 @@ name: 주도주 레이더 일일 갱신
 on:
   schedule:
     # GitHub 예약 실행은 몇 시간 늦거나 아예 빠지는 일이 잦다 (12/7 은 하루 통째로 누락)
-    # -> 주 계기는 PC 작업 스케줄러(tools/radar-trigger.ps1, auto=yes). 아래 예약은 PC 가 꺼졌을 때의 백업 (이미 보냈으면 건너뜀)
+    # -> 주 계기는 외부 크론(cron-job.org 가 workflow_dispatch auto=yes 요청:
+    #    평일 16:45·17:45·19:00 / 화~토 06:40·07:40·09:00 KST). 아래 예약은 백업 (이미 보냈으면 건너뜀)
     # 세션은 실행 시각이 아니라 '가장 최근에 마감한 장'으로 정하므로 늦게 돌아도 맞는 알림이 간다 (session.py)
     - cron: "40 7 * * 1-5"    # 한국 16:40 (한국 장 마감 후)
     - cron: "17 9 * * 1-5"    # 백업 18:17
@@ -24,7 +25,7 @@ on:
         required: false
         default: "yes"
       auto:
-        description: "yes = PC 작업 스케줄러의 자동 요청 (이미 보낸 세션이면 건너뜀)"
+        description: "yes = 외부 크론의 자동 요청 (이미 보낸 세션이면 건너뜀)"
         required: false
         default: ""
 

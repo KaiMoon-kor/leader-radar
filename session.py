@@ -7,8 +7,8 @@ GitHub 예약 실행은 몇 시간씩 늦게 도는 일이 잦아서, 시각으�
 - 한국 장(KR-날짜): 평일 15:40(KST) 이후 마감으로 봄
 - 미국 장(US-미국날짜): 미국 평일 D 의 마감 = 한국 D+1 06:10 이후
 - 수동 실행(FORCE_SESSION=KR|US) -> 그 시장의 가장 최근 마감
-- 실행 계기: GitHub 예약은 늦거나 빠지는 일이 잦아(하루 통째로 누락된 날도 있음) 주 계기는 PC 작업 스케줄러
-  (tools/radar-trigger.ps1 -> workflow_dispatch auto=yes). GitHub 예약은 백업. 어느 쪽이든 이미 보낸 세션은 건너뜀.
+- 실행 계기: GitHub 예약은 늦거나 빠지는 일이 잦아(하루 통째로 누락된 날도 있음) 주 계기는 외부 크론
+  (cron-job.org -> GitHub API workflow_dispatch, inputs auto=yes). GitHub 예약은 백업. 어느 쪽이든 이미 보낸 세션은 건너뜀.
 사용: python session.py check   -> GITHUB_OUTPUT 에 skip=true/false, session=KR|US 기록
 """
 import datetime as dt
@@ -60,7 +60,7 @@ def mark(key):
 
 if __name__ == "__main__" and sys.argv[1:] == ["check"]:
     m, key = current()
-    # 사람이 누른 수동 실행만 강제 진행. PC 작업 스케줄러가 보낸 자동 요청(AUTO=yes)은 예약 실행처럼 중복 검사
+    # 사람이 누른 수동 실행만 강제 진행. 외부 크론이 보낸 자동 요청(AUTO=yes)은 예약 실행처럼 중복 검사
     manual = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch" and os.environ.get("AUTO") != "yes"
     skip = (not manual) and key in sent()
     print(f"세션 {key} · {'이미 보냄 -> 건너뜀' if skip else '진행'}")
