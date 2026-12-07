@@ -1,6 +1,7 @@
-# radar-trigger.ps1 을 Windows 작업 스케줄러에 등록 (현재 사용자, 관리자 권한 불필요).
-# 한국 장 마감 후: 평일 16:45 / 17:45 / 19:00   미국 장 마감 후: 화~토 06:40 / 07:40 / 09:00 (한국 시각)
-# 같은 세션의 두 번째 요청부터는 워크플로가 건너뛴다. 놓친 시각은 PC 가 켜지는 즉시 실행(StartWhenAvailable).
+# Register radar-trigger.ps1 in Windows Task Scheduler (current user, no admin needed).
+# After KR close: Mon-Fri 16:45 / 17:45 / 19:00 KST.  After US close: Tue-Sat 06:40 / 07:40 / 09:00 KST.
+# Later calls for the same session are skipped by the workflow. Missed times run as soon as the PC is on.
+# Keep this file ASCII-only (Windows PowerShell 5.1).
 $script = Join-Path $PSScriptRoot "radar-trigger.ps1"
 $action = New-ScheduledTaskAction -Execute "powershell.exe" `
     -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`""
