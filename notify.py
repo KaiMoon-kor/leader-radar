@@ -59,6 +59,7 @@ def cand(r):
 US_LEV = {"QLD", "SSO", "TQQQ", "UPRO", "SPXL"}          # S&P500·나스닥100 레버리지만 (업종·소형주 레버리지는 지수 칸 아님)
 US_IDX = {"SPY", "VOO", "IVV", "SPLG", "QQQ", "QQQM", "IWM", "DIA", "VTI", "RSP"}
 SHELTER_SYMS = {"IEF", "XLP", "XLU", "XLV"}
+TBILL_SYMS = {"SGOV", "BIL", "SHV"}                     # 고물가 상승 때 미국·코스피 칸 (어느 칸 몫인지는 알 수 없어 안내만)
 
 
 def etf_kind(h):
@@ -71,6 +72,8 @@ def etf_kind(h):
         return "idx", "US"
     if s in SHELTER_SYMS:
         return "shelter", None
+    if s in TBILL_SYMS:
+        return "tbill", "US"                              # 고물가 판정은 미국·코스피 칸 공통이라 미국 칸 기준으로 안내
     if "인버스" in n:
         return None, None
     us_like = any(k in n for k in ("S&P", "나스닥", "미국"))
@@ -94,7 +97,7 @@ def index_lines(m, sleeves, prev):
         if not s:
             continue
         p = (prev or {}).get(k)
-        changed = p is not None and any(abs(p.get(x, 0) - s["target"][x]) > 1e-6 for x in ("i1", "i2", "sh"))
+        changed = p is not None and any(abs(p.get(x, 0) - s["target"][x]) > 1e-6 for x in ("i1", "i2", "sh", "tb"))
         why = " · ".join(f"{a} {b}" for a, b in s["info"].items())
         if changed:
             old = PB.describe(k, {"target": p})
@@ -123,7 +126,12 @@ def todo_block(m, d, hs, st, sleeves=None, prev=None):
             continue
         t = s["target"]
         nm = short(h["name"], 16)
-        if t["sh"] >= 0.999:
+        if t.get("tb", 0) >= 0.999:
+            if kind != "tbill":
+                out.append(f"🔄 {e(nm)} → {e(PB.TBILL)} (고물가 상승)")
+        elif kind == "tbill":
+            out.append(f"🔄 {e(nm)} → {e(s['text'])} (고물가 국면 끝)")
+        elif t["sh"] >= 0.999:
             out.append(f"🔄 {e(nm)} → 대피 자산 (IEF 50% + XLP·XLU·XLV 50%)")
         elif kind == "lev" and t["i2"] == 0:
             out.append(f"🔄 {e(nm)} → {e(s['products'][0])} 로 교체 (지금 목표는 1배)")

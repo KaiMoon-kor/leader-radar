@@ -38,8 +38,10 @@ def sleeves():
     thrust = None
     if (D.CACHE / f"us_prices_{dt.date.today():%Y%m%d}.pkl").exists():
         thrust = PB.thrust_series(D.us_prices([]))
+    infl = PB.inflation()
     s = PB.sleeve_targets(ui["SPY"]["Close"].dropna(), ki["KOSPI"]["Close"].dropna(), ki["KOSDAQ"]["Close"].dropna(),
-                          vx, thrust)
+                          vx, thrust, infl)
+    s["_infl"] = infl
     v = vx.dropna()
     s["_vix"] = {"date": str(v.index[-1].date()), "vix": round(float(v["^VIX"].iloc[-1]), 2),
                  "vix3m": round(float(v["^VIX3M"].iloc[-1]), 2)}

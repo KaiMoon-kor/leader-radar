@@ -252,6 +252,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
           <li><b>🇰🇷 코스피</b>: 레버리지 없음. 200일선 아래면 대피 → VIX 30 이상 1/3 → VIX가 3개월 VIX의 95% 아래로 내려오면 2/3 → 회복 시 전부. 짝수해 1~9월은 정해진 비중의 절반만.</li>
           <li><b>🇰🇷 코스닥</b>: 200일선·VIX 안 씀. 11~4월 보유, 5~10월 대피, 짝수해 1~9월 대피. 홀수해 2배, 짝수해(11~12월) 1배.</li>
           <li><b>대피 자산</b>: 미국 중기채(IEF) 50% + 미국 방어섹터(XLP·XLU·XLV) 50%. 한국 자금도 같음(국내 상장 ETF는 환노출형만).</li>
+          <li><b>고물가 상승</b> (2026-12-20 추가): 미국 CPI 전년비가 4%를 넘고 6개월 전보다 높으면 미국·코스피 칸의 지수 부분을 전부 미국 단기국채(SGOV·BIL)로. 이때는 주식과 채권이 함께 빠졌습니다. 2005년 이후 원화 기준 샤프가 세 구간 모두 올랐습니다(미국 연 19.6→20.8%, 코스피 10.4→13.4%, 최대낙폭 −35→−28%). 코스닥 칸은 그대로.</li>
           <li><b>지수 ETF</b>에는 개별주 손절·50일선 규칙을 쓰지 않습니다. 개별주는 그대로(미국 하락장이면 신규 매수 중단, 코스피 하락장이면 리스크 절반).</li>
           <li>공포 구간에 주도주를 사는 것, 옵션만기, 가격 과매도, 최근 성과 나쁘면 멈추기, 연속형 비중 조절은 검증에서 효과가 없거나 반대여서 넣지 않았습니다.</li>
         </ul>
@@ -769,7 +770,8 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
   // 막대는 [미국 · 코스피 · 코스닥 · 대피자산] 네 칸(테두리로 구분). 칸 안은 종류별 색 (지수 1배·2배·채권·방어섹터·개별주)
   const TK = { US: { i1: 'SPY', i2: 'SSO' }, KS: { i1: '069500', i2: '122630' }, KQ: { i1: '229200', i2: '233740' } };
   const TKN = { SPY: 'S&P500 1배', SSO: 'S&P500 2배', '069500': 'KODEX 200', '122630': 'KODEX 레버리지', '229200': 'KODEX 코스닥150',
-    '233740': 'KODEX 코스닥150레버리지', IEF: '미국 중기채', XLP: '필수소비재', XLU: '유틸리티', XLV: '헬스케어' };
+    '233740': 'KODEX 코스닥150레버리지', IEF: '미국 중기채', XLP: '필수소비재', XLU: '유틸리티', XLV: '헬스케어', SGOV: '미국 단기국채' };
+  const TBS = new Set(['SGOV', 'BIL', 'SHV']);              // 고물가 상승 때 미국·코스피 칸 → 미국 단기국채
   const SHM = [['IEF', 0.5], ['XLP', 1 / 6], ['XLU', 1 / 6], ['XLV', 1 / 6]];
   const MKN = { US: '미국', KS: '코스피', KQ: '코스닥', SH: '대피자산' };
   const MORD = ['US', 'KS', 'KQ', 'SH', 'ETC'];
@@ -780,18 +782,19 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     '069500': 'KS', '102110': 'KS', '122630': 'KS', '229200': 'KQ', '233740': 'KQ' };
   const LEV2 = new Set(['SSO', 'UPRO', 'QLD', 'TQQQ', '122630', '233740']);
   // 종류(색): 지수 1배 파랑 · 지수 2배 남색 · 채권 보라 · 방어섹터 주황 · 개별주 초록
-  const TYC = { '지수 1배': '#3a78c2', '지수 2배': '#1b3f78', '채권': '#7b4fc0', '방어섹터': '#d0862a', '개별주': '#2e9160', '기타': '#8a949c' };
-  const TYORD = ['지수 1배', '지수 2배', '채권', '방어섹터', '개별주', '기타'];
+  const TYC = { '지수 1배': '#3a78c2', '지수 2배': '#1b3f78', '채권': '#7b4fc0', '단기국채': '#b39ddb', '방어섹터': '#d0862a', '개별주': '#2e9160', '기타': '#8a949c' };
+  const TYORD = ['지수 1배', '지수 2배', '채권', '단기국채', '방어섹터', '개별주', '기타'];
   const SHADES = ['#2e9160', '#1d6b45', '#4fb07f', '#155536', '#6cc497', '#247d52', '#0f4529'];
   let SHADE = {};
   const shadeOf = (k) => (SHADE[k] = SHADE[k] || SHADES[Object.keys(SHADE).length % SHADES.length]);
   const DEFC = { XLP: '#d0862a', XLU: '#b06a14', XLV: '#e6a650' };
   const SLN = { US: '🇺🇸 미국 S&P500', KS: '🇰🇷 코스피', KQ: '🇰🇷 코스닥' };
-  const STEPC = { '평상시': 'ok', '보유': 'ok', '급반등 복귀': 'ok', '공포 매수 1': 'warn', '공포 매수 2': 'warn', '대피': 'bad' };
+  const STEPC = { '평상시': 'ok', '보유': 'ok', '급반등 복귀': 'ok', '공포 매수 1': 'warn', '공포 매수 2': 'warn', '대피': 'bad', '고물가 대피': 'bad' };
   const base = (k) => k.split('@')[0];                       // 대피 자산은 'IEF@KS' 처럼 시장별로 따로 셈
   const typeOf = (k, x) => {
     const b = base(k);
     if (x.c === 'stock') return '개별주';
+    if (TBS.has(b) || x.c === 'tbill') return '단기국채';
     if (b === 'IEF' || x.c === 'bond') return '채권';
     if (['XLP', 'XLU', 'XLV'].includes(b) || x.c === 'def') return '방어섹터';
     if (IDXN[b] || ['idx1', 'idx2', 'kq1', 'kq2'].includes(x.c)) return (LEV2.has(b) || x.c === 'idx2' || x.c === 'kq2') ? '지수 2배' : '지수 1배';
@@ -807,7 +810,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     (hold[m] || []).forEach((r) => {
       const hit = findPrice(r.n, m); const k = hit ? hit.sym : (r.n || CATN[r.c] || '기타');
       const t = typeOf(k, { c: r.c });
-      let mk = (t === '채권' || t === '방어섹터') ? 'SH' : IDXM[k] || (m === 'US' ? 'US' : krMk(r, hit));
+      let mk = (t === '채권' || t === '방어섹터' || t === '단기국채') ? 'SH' : IDXM[k] || (m === 'US' ? 'US' : krMk(r, hit));
       if (r.c === 'stock') mk = m === 'US' ? 'US' : krMk(r, hit);
       addTo(o, k, r.v, r.c, hit ? hit.name : (r.n || ''), mk);
     });
@@ -822,6 +825,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
       const I = Math.max(0, T / 3 - (stock[k] || 0));
       addTo(o, TK[k].i1, I * s.target.i1, k === 'KQ' ? 'kq1' : 'idx1', '', k); addTo(o, TK[k].i2, I * s.target.i2, k === 'KQ' ? 'kq2' : 'idx2', '', k);
       SHM.forEach(([t, f]) => addTo(o, t, I * s.target.sh * f, t === 'IEF' ? 'bond' : 'def', '', 'SH'));
+      addTo(o, 'SGOV', I * (s.target.tb || 0), 'tbill', '', 'SH');
     });
     return o;
   }

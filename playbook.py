@@ -13,10 +13,16 @@
 코스닥 (200일선·VIX 안 씀)
   11~4월 보유, 5~10월 대피. 짝수해 1~9월 대피. 홀수해 2배 / 짝수해(11~12월) 1배
 
+고물가 상승 (2026-12-20 추가, 근거: macro_index.py)
+  미국 CPI 전년비 > 4% 이고 6개월 전보다 높으면 미국·코스피 칸의 지수 부분을 전부 미국 단기국채(SGOV·BIL)로.
+  코스닥 칸은 달력 규칙 그대로 (검증 안 함). CPI 는 노동통계국 API, 실패하면 track/cpi.json 에 남은 마지막 값.
+
 판정은 매일 지수 기록에서 다시 계산 (상태 저장 없음). 종가 판정 -> 다음 거래일에 실행.
 코스피는 장 마감(15:30) 때 그날 미국 VIX 를 모르므로 한국 날짜보다 앞선 미국 VIX 를 쓴다.
 """
+import json
 from datetime import date, timedelta
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -26,6 +32,8 @@ EMOJI = {"상승장": "🟢", "조정": "🟡", "하락장": "🔴"}
 MAIN = {"US": ("SPY", "S&P500"), "KR": ("KOSPI", "코스피")}
 SHELTER = "미국 중기채(IEF) 50% + 미국 방어섹터(XLP·XLU·XLV) 50%"
 SHELTER_NOTE = "국내 상장 ETF로 대신할 때는 환노출형만. 이름에 (H)가 붙은 환헤지형은 달러 효과가 없어 제외."
+TBILL = "미국 단기국채 (SGOV·BIL)"
+CPI_FILE = Path(__file__).parent / "track" / "cpi.json"
 SLEEVES = {"US": "미국 S&P500", "KS": "코스피", "KQ": "코스닥"}
 PRODUCTS = {"US": ("S&P500 1배 (SPY·VOO)", "S&P500 2배 (SSO)"),
             "KS": ("코스피200 1배 (KODEX 200)", "코스피200 2배 (KODEX 레버리지)"),
@@ -110,8 +118,54 @@ def thrust_series(prices: dict):
     return (ema > 0.615) & (ema.rolling(10).min() < 0.40)
 
 
-def sleeve_targets(spy, kospi, kosdaq, vix_df, thrust=None):
-    """세 칸의 목표 {i1: 지수1배, i2: 지수2배, sh: 대피} (칸 안 비율) + 설명."""
+def _cpi_fetch():
+    """노동통계국 CPI-U 원계열 (CUUR0000SA0) 최근 3년 -> {'YYYY-MM': 값}."""
+    import requests
+    y = date.today().year
+    r = requests.post("https://api.bls.gov/publicAPI/v1/timeseries/data/",
+                      json={"seriesid": ["CUUR0000SA0"], "startyear": str(y - 2), "endyear": str(y)},
+                      headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+    out = {}
+    for x in r.json()["Results"]["series"][0]["data"]:
+        try:
+            v = float(x["value"])                       # 셧다운 달은 '-'
+        except ValueError:
+            continue
+        if x["period"].startswith("M") and x["period"] != "M13":
+            out[f"{x['year']}-{x['period'][1:]}"] = v
+    if len(out) < 19:
+        raise ValueError("CPI 달 수 부족")
+    return out
+
+
+def inflation():
+    """고물가 상승 판정. {'on': bool|None, 'month', 'yoy', 'yoy6', 'src'}. on=None 이면 판정 불가(규칙 적용 안 함)."""
+    src = "노동통계국"
+    try:
+        cpi = _cpi_fetch()
+        CPI_FILE.parent.mkdir(exist_ok=True)
+        CPI_FILE.write_text(json.dumps(cpi, sort_keys=True), encoding="utf-8")
+    except Exception:
+        try:
+            cpi, src = json.loads(CPI_FILE.read_text(encoding="utf-8")), "저장된 값"
+        except Exception:
+            return {"on": None, "src": "CPI 받기 실패"}
+    s = pd.Series(cpi)
+    s.index = pd.PeriodIndex(s.index, freq="M")
+    s = s.sort_index()
+    s = s.reindex(pd.period_range(s.index[0], s.index[-1], freq="M"))   # 빠진 달은 NaN (앞 값으로 채우지 않음)
+    yoy = s / s.shift(12) - 1
+    last = yoy.dropna().index[-1]
+    y0, y6 = yoy[last], yoy.get(last - 6)
+    if y6 is None or np.isnan(y6):
+        return {"on": None, "src": "6개월 전 CPI 없음", "month": str(last)}
+    return {"on": bool(y0 > 0.04 and y0 > y6), "month": str(last), "yoy": round(float(y0), 4),
+            "yoy6": round(float(y6), 4), "src": src}
+
+
+def sleeve_targets(spy, kospi, kosdaq, vix_df, thrust=None, infl=None):
+    """세 칸의 목표 {i1: 지수1배, i2: 지수2배, sh: 대피, tb: 단기국채} (칸 안 비율) + 설명.
+    infl: inflation() 결과. on 이면 미국·코스피 칸은 전부 단기국채."""
     vix, v3 = vix_df["^VIX"].dropna(), vix_df["^VIX3M"].dropna()
     out = {}
     # 미국
@@ -136,9 +190,15 @@ def sleeve_targets(spy, kospi, kosdaq, vix_df, thrust=None):
     why = ("11~4월 보유 기간" if hold else "짝수해 1~9월 대피" if even_block else "5~10월 대피")
     out["KQ"] = dict(w=1.0 if hold else 0.0, L=2.0 if (hold and d.year % 2 == 1) else 1.0,
                      step="보유" if hold else "대피", info={"달력": f"{d.year}년 {d.month}월 · {why}"}, asof=str(qd.date()))
+    hot = bool(infl and infl.get("on"))
     for k, s in out.items():
         s["target"] = {"i1": round(s["w"] * (2 - s["L"]), 4), "i2": round(s["w"] * (s["L"] - 1), 4),
-                       "sh": round(1 - s["w"], 4)}
+                       "sh": round(1 - s["w"], 4), "tb": 0.0}
+        if hot and k in ("US", "KS"):
+            s["target"] = {"i1": 0.0, "i2": 0.0, "sh": 0.0, "tb": 1.0}
+            s["step"] = "고물가 대피"
+            s["info"] = {**s["info"], "고물가 상승": f"CPI {infl['month']} 전년비 {infl['yoy'] * 100:.1f}%"
+                                                  f" (6개월 전 {infl['yoy6'] * 100:.1f}%)"}
         s["name"] = SLEEVES[k]
         s["products"] = PRODUCTS[k]
         s["text"] = describe(k, s)
@@ -154,6 +214,8 @@ def describe(k, s):
         parts.append(f"지수 1배 {t['i1']:.0%}")
     if t["sh"] > 0:
         parts.append(f"대피 {t['sh']:.0%}")
+    if t.get("tb", 0) > 0:
+        parts.append(f"단기국채 {t['tb']:.0%}")
     return " · ".join(parts) or "—"
 
 
