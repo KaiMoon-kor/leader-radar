@@ -228,7 +228,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
   <section class="view" id="v-picks" role="tabpanel" aria-labelledby="t-picks">
     <p class="muted" id="acct-hint"></p>
     <div class="mseg" id="mseg" role="group" aria-label="시장 선택"></div>
-    <label class="vfilt"><input type="checkbox" id="vfilt"> 거래량 조용한 종목만 <span class="muted" id="vfilt-n"></span></label>
+    <label class="vfilt"><input type="checkbox" id="vfilt"> 미장: 거래량 조용한 종목만 <span class="muted" id="vfilt-n"></span></label>
     <div id="fav-wrap" hidden>
       <h2 style="margin-top:0">★ 즐겨찾기</h2>
       <div id="fav" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px"></div>
@@ -852,7 +852,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
       add('수축 패턴', ((r.contractions || []).map((v) => '-' + v + '%').join(' → ') || '—') +
         (isNaN(num(r.base_len)) ? '' : ` · 베이스 ${r.base_len}일, 깊이 ${pct(r.base_depth, 0)}`));
       if (!isNaN(num(r.dry_up))) add('거래량', `${(r.state || '').startsWith('돌파') ? '돌파 직전' : '최근'} 10일이 50일 평균의 ${num(r.dry_up).toFixed(2)}배` +
-        (num(r.dry_up) < 0.8 ? ' · 마름' : '') + (isNaN(num(r.vol5)) ? '' : ` · 5일 ${num(r.vol5).toFixed(2)}배${num(r.vol5) < 1 ? ' (조용함)' : ' (필터에 걸림)'}`) +
+        (num(r.dry_up) < 0.8 ? ' · 마름' : '') + (isNaN(num(r.vol5)) ? '' : ` · 5일 ${num(r.vol5).toFixed(2)}배${num(r.vol5) < 1 ? ' (조용함)' : (r.market === 'US' ? ' (필터에 걸림)' : '')}`) +
         (isNaN(num(r.breakout_vol)) ? '' : ` · 돌파일 ${num(r.breakout_vol).toFixed(1)}배`));
       add('등급 · RS', `${r.grade || '—'} · ${isNaN(num(r.rs)) ? '—' : num(r.rs).toFixed(0)}`);
       if (sz) add('계획', `${f0(sz.shares)}주 · ${f0(sz.amount)}원 · 최대 손실 ${f0(sz.loss)}원 (리스크 ${pct(r.risk_pct)})`);
@@ -1075,10 +1075,10 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     const inMk = (r) => mk === 'ALL' || r.market === mk;
     // 거래량 필터: 최근(돌파했으면 돌파 직전) 5일 거래량 < 50일 평균 (bt_vol.py). 값이 없는 옛 데이터는 통과. 기본 켜짐
     let vf = window.__vf; if (vf === undefined) { vf = true; try { vf = localStorage.getItem('lr-vol') !== '0'; } catch (e) {} }
-    const quiet = (r) => !vf || r.vol5 == null || !(num(r.vol5) >= 1);
+    const quiet = (r) => !vf || r.market !== 'US' || r.vol5 == null || !(num(r.vol5) >= 1);   // 미국만 (한국은 이 필터가 계좌 성과를 크게 낮춤, weak_fix.py 2026-12-21)
     const vb = $('vfilt'); vb.checked = vf;
     vb.onchange = () => { window.__vf = vb.checked; try { localStorage.setItem('lr-vol', vb.checked ? '1' : '0'); } catch (e) {} render(); };
-    const hid = DATA.candidates.filter((r) => inMk(r) && r.action !== '손익비 부족' && r.vol5 != null && num(r.vol5) >= 1).length;
+    const hid = DATA.candidates.filter((r) => inMk(r) && r.market === 'US' && r.action !== '손익비 부족' && r.vol5 != null && num(r.vol5) >= 1).length;
     $('vfilt-n').textContent = vf ? `· ${hid}개 숨김` : `· 켜면 ${hid}개 숨김`;
     const shownN = (m) => DATA.candidates.filter((r) => (m === 'ALL' || r.market === m) && r.action !== '손익비 부족' && quiet(r)).length;
     $('mseg').replaceChildren(...[['ALL', '전체'], ['KR', '국장'], ['US', '미장']].map(([k, t]) => {
