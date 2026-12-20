@@ -240,6 +240,27 @@ def market_date(d, m):
     return None
 
 
+NARR_EVERY = 14     # 내러티브 목록 점검 알림 주기(일). 사용자가 받고 Claude에게 점검을 요청 (2026-12-21 사용자 지시)
+
+
+def narrative_reminder(m, state, today=None):
+    """국장 알림에 2주마다 한 번: 마지막 점검(story.REVIEWED) 또는 마지막 알림에서 14일이 지났으면."""
+    if m != "KR":
+        return None
+    import datetime as dt
+    import story
+    today = today or dt.date.today()
+    reviewed = dt.date.fromisoformat(story.REVIEWED)
+    last = state.get("narr_reminded")
+    since = max(reviewed, dt.date.fromisoformat(last)) if last else reviewed
+    if (today - since).days < NARR_EVERY:
+        return None
+    if os.environ.get("GITHUB_ACTIONS") == "true":      # 실제 실행에서만 기록 (테스트 출력은 기록 안 함)
+        state["narr_reminded"] = today.isoformat()
+    return (f"🗺 <b>내러티브 점검 차례</b> · 마지막 점검 {reviewed:%m/%d} ({(today - reviewed).days}일 전)\n"
+            "Claude에게 '내러티브 점검해줘'라고 요청하세요. 업종 신호와 새 전망을 보고 목록 수정안을 드립니다.")
+
+
 def build(m=None):
     import session as S
     if m is None:
@@ -282,6 +303,9 @@ def build(m=None):
         for k in (("US",) if m == "US" else ("KS", "KQ")):
             if k in sleeves:
                 state.setdefault("sleeves", {})[k] = sleeves[k]["target"]
+    rem = narrative_reminder(m, state)
+    if rem:
+        lines += ["", rem]
     sp.parent.mkdir(exist_ok=True)
     sp.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
     lines += holding_block(hs)
