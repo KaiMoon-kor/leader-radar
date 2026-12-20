@@ -173,6 +173,55 @@ def live_signals():
     return out
 
 
+MEMBERS_MAX = 8      # 내러티브·시장마다 보여줄 종목 수
+
+
+def live_members():
+    """매일 실행: 오늘 시세 캐시로 내러티브별 소속 종목 전체(레이더 후보가 아니어도) + 차트.
+    반환 ({story_id: {market: [행]}}, {"시장:종목": 차트}). 캐시 없으면 ({}, {})."""
+    import datetime as dt
+    import analysis as A
+    import config as C
+    import data as D
+    from report import chart_series
+    today = f"{dt.date.today():%Y%m%d}"
+    mem, charts = {}, {}
+    for m, fn, lst, key, mn in (("KR", D.kr_prices, D.kr_listing, "Code", C.KR_MIN_VALUE),
+                                ("US", D.us_prices, D.us_listing, "Symbol", C.US_MIN_DOLLAR_VOL)):
+        if not (D.CACHE / f"{m.lower()}_prices_{today}.pkl").exists():
+            continue
+        try:
+            px = fn([])
+            li = lst().drop_duplicates(key).set_index(key)
+            liq = {s: d for s, d in px.items() if len(d) >= 60 and (d["Close"] * d["Volume"]).iloc[-20:].mean() >= mn}
+            rs = pd.Series({s: A.rs_raw(d["Close"]) for s, d in liq.items()}).dropna().rank(pct=True) * 100
+            for s in STORIES:
+                ind, sym = s[f"{m.lower()}_ind"], (s.get("us_sym", []) if m == "US" else [])
+                kw = s.get("kr_kw", []) if m == "KR" else []
+                rows = []
+                for code, d in liq.items():
+                    if code not in li.index:
+                        continue
+                    name, sec = str(li.at[code, "Name"]), li.at[code, "Industry"]
+                    if not (sec in ind or code in sym or any(k in name for k in kw)):
+                        continue
+                    c = d["Close"]
+                    rows.append({"symbol": code, "name": name, "sector": sec if isinstance(sec, str) else "",
+                                 "rs": round(float(rs.get(code, np.nan)), 0) if code in rs.index else None,
+                                 "r3": round(float(c.iloc[-1] / c.iloc[-64] - 1) * 100, 1) if len(c) > 64 else None,
+                                 "hi52": round(float(c.iloc[-1] / c.iloc[-252:].max() - 1) * 100, 1),
+                                 "up50": bool(c.iloc[-1] > c.iloc[-50:].mean())})
+                rows.sort(key=lambda r: -(r["rs"] or 0))
+                mem.setdefault(s["id"], {})[m] = rows
+                for r in rows[:MEMBERS_MAX * 2]:   # 후보가 앞자리를 차지해도 남는 자리를 채울 만큼
+                    ch = chart_series(liq[r["symbol"]], 120)
+                    ch["v"] = [int(v) for v in ch["v"]]
+                    charts[f"{m}:{r['symbol']}"] = ch
+        except Exception as e:
+            print("내러티브 종목 실패", m, repr(e)[:150])
+    return mem, charts
+
+
 def tag_candidates(cands: pd.DataFrame, stories_out: list) -> dict:
     """{(market, symbol): [{id, title, type, stage, warn}]} — 레이더 후보 배지용."""
     tags = {}
@@ -202,7 +251,7 @@ def _stage(states):
             else "주도 중" if "주도 중" in states else "막 오르는 중" if "막 오르는 중" in states else "잠잠")
 
 
-def build(cands: pd.DataFrame, sig: dict) -> dict:
+def build(cands: pd.DataFrame, sig: dict, members: dict | None = None) -> dict:
     """cands: 레이더 후보 표, sig: {'US': industry_signals, 'KR': ...} -> 대시보드용 dict."""
     out = []
     for s in STORIES:
@@ -222,10 +271,18 @@ def build(cands: pd.DataFrame, sig: dict) -> dict:
                         chips.append({"ind": i, "state": t.loc[i, "state"], "r3": round(float(t.loc[i, "r3"]) * 100, 1), "via": True})
             x["_o"] = x["action"].map(ACTION_ORDER).fillna(9)
             x = x.sort_values(["_o", "rs"], ascending=[True, False])
-            item[m] = {"chips": chips, "n": int(len(x)),
-                       "stocks": [{"symbol": r["symbol"], "name": r["name"], "sector": r["sector"], "rs": r["rs"],
-                                   "rr": (None if pd.isna(r.get("rr")) else round(float(r["rr"]), 1)), "action": r["action"]}
-                                  for _, r in x.head(6).iterrows()]}
+            stocks = [{"symbol": r["symbol"], "name": r["name"], "sector": r["sector"], "rs": r["rs"],
+                       "rr": (None if pd.isna(r.get("rr")) else round(float(r["rr"]), 1)), "action": r["action"], "cand": True}
+                      for _, r in x.iterrows()]
+            # 레이더 후보가 아닌 소속 종목도 매일 (RS 순). 후보 먼저, 합쳐서 MEMBERS_MAX개
+            mm = (members or {}).get(s["id"], {}).get(m, [])
+            seen = {r["symbol"] for r in stocks}
+            extra = [dict(r, action="후보 아님", cand=False) for r in mm if r["symbol"] not in seen]
+            info = {r["symbol"]: r for r in mm}
+            for r in stocks:
+                r.update({k: info[r["symbol"]][k] for k in ("r3", "hi52", "up50") if r["symbol"] in info})
+            item[m] = {"chips": chips, "n": int(len(x)), "n_all": len(seen | {r["symbol"] for r in mm}),
+                       "stocks": (stocks + extra)[:max(MEMBERS_MAX, min(len(stocks), 12))]}
             ms = [c["state"] for c in chips]
             item[m]["stage"] = _stage(ms)
             item[m]["warn"] = warning(s, "과열" if "과열" in ms else item[m]["stage"])

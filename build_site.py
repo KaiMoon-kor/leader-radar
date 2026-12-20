@@ -165,8 +165,21 @@ def main():
                 t[c] = pd.to_numeric(t[c], errors="coerce")
             t["p5"] = t["state"] == "초기 신호"
             sig[m] = t
-        nar = ST.build(pd.DataFrame(rows), sig)
+        # 내러티브 소속 종목(후보 아니어도) + 차트: 매일 시세로. 시세 없는 시장은 마지막 목록 유지 (차트는 없음)
+        mp = ROOT / "track" / "narrative_members.json"
+        msaved = json.loads(mp.read_text(encoding="utf-8")) if mp.exists() else {}
+        mem, charts = ST.live_members()
+        for sid, v in mem.items():
+            for m, rs_ in v.items():
+                cs = {r["symbol"] for r in rows if r.get("market") == m}   # 후보는 순위와 상관없이 남김 (3개월 수익 표시용)
+                msaved.setdefault(sid, {})[m] = {"date": p["date"], "rows": [r for i, r in enumerate(rs_) if i < 30 or r["symbol"] in cs]}
+        mp.write_text(json.dumps(msaved, ensure_ascii=False), encoding="utf-8")
+        nar = ST.build(pd.DataFrame(rows), sig, {sid: {m: x["rows"] for m, x in v.items()} for sid, v in msaved.items()})
         nar["signal_dates"] = {m: v["date"] for m, v in saved.items()}
+        nar["member_dates"] = {m: max((x[m]["date"] for x in msaved.values() if m in x), default=None) for m in ("US", "KR")}
+        shown = {f"{m}:{x['symbol']}" for s in nar["stories"] for m in ("US", "KR") if m in s for x in s[m]["stocks"] if not x.get("cand")}
+        (OUT / "narrative_charts.json").write_text(json.dumps({k: v for k, v in charts.items() if k in shown}, separators=(",", ":")),
+                                                   encoding="utf-8")   # 후보가 아닌 표시 종목만 (후보 차트는 latest.json에 있음)
         out["narrative"] = nar
     except Exception as e:
         print("내러티브 지도 실패:", repr(e)[:200])

@@ -200,6 +200,15 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
 .ntbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .ntbl th { text-align: left; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--line); }
 .ntbl td { padding: 3px 0; border-bottom: 1px solid var(--line); }
+.ntbl tr.nrow { cursor: pointer; }
+.ntbl tr.nrow:hover td { background: var(--line); }
+.ntbl tr.nrow[aria-expanded="true"] td { font-weight: 600; }
+.ntbl tr.ndet > td { padding: 6px 0 10px; }
+.ntbl { table-layout: fixed; }
+.ntbl th:nth-child(1) { width: 44%; } .ntbl th:nth-child(2) { width: 11%; } .ntbl th:nth-child(3) { width: 16%; }
+.ntbl td:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ntbl tr.ndet > td:first-child { white-space: normal; overflow: visible; }
+.ntbl .pos { color: var(--up); } .ntbl .neg { color: var(--down); }
 .ntbl .r { text-align: right; padding-right: 8px; font-family: var(--mono); }
 .nbadge { font: 500 12px var(--sans); padding: 1px 8px; border-radius: 999px; border: 1px dashed currentColor; background: transparent; cursor: pointer; white-space: nowrap; max-width: 14em; overflow: hidden; text-overflow: ellipsis; }
 .nbadge.ok { color: var(--up); } .nbadge.bad { color: var(--down); } .nbadge.warn { color: var(--warn); } .nbadge.mute { color: var(--accent); }
@@ -301,7 +310,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
 
   <section class="view" id="v-story" role="tabpanel" aria-labelledby="t-story" hidden>
     <p class="muted" id="st-head"></p>
-    <p class="note">시장이 믿는 미래 내러티브와, 그 내러티브가 다음에 옮겨 갈 곳을 적은 <b>가설</b> 지도입니다. 볼 곳을 고르는 용도이고, 사는 건 레이더 규칙(돌파·손익비·손절)이 정합니다. 업종 신호·종목은 매일, 내러티브 목록은 2주마다 점검합니다.</p>
+    <p class="note">시장이 믿는 미래 내러티브와, 그 내러티브가 다음에 옮겨 갈 곳을 적은 <b>가설</b> 지도입니다. 볼 곳을 고르는 용도이고, 사는 건 레이더 규칙(돌파·손익비·손절)이 정합니다. 업종 신호·종목은 매일, 내러티브 목록은 2주마다 점검합니다. 종목은 레이더 후보를 먼저, 나머지 소속 종목은 RS 순으로 보여 주며, <b>종목을 누르면 차트</b>가 열립니다.</p>
     <details class="more"><summary>업종 신호 읽는 법</summary><dl class="levels" style="margin:6px 0 4px">
       <dt><span class="chip ok">초기 신호</span></dt><dd style="font-family:var(--sans)">막 오르기 시작했고 업종 안 종목들이 함께 오르며 거래대금은 아직 과열 아님. 과거 6개월 안 주도 섹터가 될 확률 약 1.8배 (한·미 1990년대~ 일관). 그것만으로 수익 차이는 작았음.</dd>
       <dt><span class="chip warn">주도 중</span></dt><dd style="font-family:var(--sans)">6개월 시장 대비 수익 상위 10% 업종.</dd>
@@ -736,7 +745,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     const N = DATA && DATA.narrative;
     if (!N) { $('st-head').textContent = '내러티브 자료가 아직 없습니다 (다음 자동 실행부터).'; return; }
     const sd = N.signal_dates || {};
-    $('st-head').textContent = `내러티브 점검 ${N.reviewed} · 업종 신호 ${Object.entries(sd).map(([m, d]) => `${m === 'KR' ? '한국' : '미국'} ${String(d).slice(5)}`).join(' · ') || '—'}`;
+    $('st-head').textContent = `내러티브 점검 ${N.reviewed} · 종목·업종 신호 ${Object.entries(sd).map(([m, d]) => `${m === 'KR' ? '한국' : '미국'} ${String(d).slice(5)}`).join(' · ') || '—'}`;
     $('st-typelist').replaceChildren(...Object.entries(N.types || {}).flatMap(([k, v]) => {
       const dd = el('dd'); dd.style.fontFamily = 'var(--sans)';
       dd.append(el('div', '', v.desc), el('div', 'muted', '과거: ' + v.past), el('div', 'muted', '볼 것: ' + v.watch));
@@ -773,16 +782,27 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
         }
         if (g.stocks.length) {
           const tb = el('table', 'ntbl');
-          const hr = el('tr'); ['종목', 'RS', '손익비', '레이더'].forEach((x, i) => { const th = el('th', i && i < 3 ? 'r' : '', x); hr.append(th); }); tb.append(hr);
+          const hr = el('tr'); ['종목', 'RS', '3개월', '레이더'].forEach((x, i) => { const th = el('th', i && i < 3 ? 'r' : '', x); hr.append(th); }); tb.append(hr);
           g.stocks.forEach((x) => {
-            const tr = el('tr');
+            const tr = el('tr', 'nrow'); tr.tabIndex = 0; tr.setAttribute('role', 'button'); tr.setAttribute('aria-expanded', 'false');
             const a = el('td'); a.append(el('b', '', String(x.name).replace(/\s+(Inc\.?|Corporation|Incorporated|Holdings)\b.*$/, '')), el('span', 'muted', ' ' + x.symbol));
-            tr.append(a, el('td', 'r', isNaN(num(x.rs)) ? '—' : num(x.rs).toFixed(0)), el('td', 'r', x.rr == null ? '—' : num(x.rr).toFixed(1)));
-            const c = el('td'); c.append(el('span', 'chip ' + chipKind(x.action), x.action)); tr.append(c); tb.append(tr);
+            const r3 = num(x.r3);
+            tr.append(a, el('td', 'r', isNaN(num(x.rs)) ? '—' : num(x.rs).toFixed(0)),
+              el('td', 'r' + (isNaN(r3) ? '' : r3 >= 0 ? ' pos' : ' neg'), isNaN(r3) ? '—' : `${r3 >= 0 ? '+' : ''}${r3.toFixed(0)}%`));
+            const c = el('td'); c.append(el('span', 'chip ' + (x.cand === false ? 'mute' : chipKind(x.action)), x.action)); tr.append(c); tb.append(tr);
+            const toggle = () => {   // 누르면 바로 아래 줄에 차트 (다시 누르면 닫힘)
+              if (tr.getAttribute('aria-expanded') === 'true') { tr.nextSibling.remove(); tr.setAttribute('aria-expanded', 'false'); return; }
+              tr.setAttribute('aria-expanded', 'true');
+              const dr = el('tr', 'ndet'); const td = el('td'); td.colSpan = 4; dr.append(td); tr.after(dr);
+              narDetail(td, m, x);
+            };
+            tr.addEventListener('click', toggle);
+            tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
           });
           w.append(tb);
-          if (g.n > g.stocks.length) w.append(el('div', 'muted', `외 ${g.n - g.stocks.length}개 (후보 탭)`));
-        } else w.append(el('div', 'muted', '지금 레이더 후보(RS 80+ 상승 추세)에 없음'));
+          const tot = g.n_all || g.n;
+          if (tot > g.stocks.length) w.append(el('div', 'muted', `외 ${tot - g.stocks.length}개 (RS 낮은 순으로 생략)`));
+        } else w.append(el('div', 'muted', '소속 종목 자료 없음'));
         p.append(w);
       });
       return p;
@@ -794,6 +814,24 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
       else cs.append(el('span', 'muted', '없음'));
       w.append(cs); return w;
     }));
+  }
+
+  // 내러티브 종목 행을 누르면: 레이더 후보면 후보 카드(차트·진입·손절), 아니면 일봉 차트만
+  function narDetail(td, m, x) {
+    const r = (DATA.candidates || []).find((c) => c.market === m && c.symbol === x.symbol);
+    if (r) { td.append(card(r, true)); return; }
+    const kr = m === 'KR';
+    const info = el('div', 'muted', `레이더 후보 아님 · 52주 고가 대비 ${isNaN(num(x.hi52)) ? '—' : num(x.hi52).toFixed(0) + '%'} · 50일선 ${x.up50 ? '위' : '아래'}${x.sector ? ' · ' + x.sector : ''}`);
+    const box = el('div', 'chart'); td.append(info, box);
+    const draw = (all) => {
+      const c = all && all[`${m}:${x.symbol}`];
+      if (!c) { box.append(el('p', 'empty', '차트 없음 (오늘 시세를 받지 못함)')); return; }
+      requestAnimationFrame(() => chart(box, { chart: c, market: m, name: x.name, base_pts: [] }));
+    };
+    if (window.__nch) return draw(window.__nch);
+    box.append(el('p', 'empty', '차트 불러오는 중…'));
+    fetch('data/narrative_charts.json', { cache: 'no-cache' }).then((res) => res.ok ? res.json() : {}).catch(() => ({}))
+      .then((all) => { window.__nch = all; box.replaceChildren(); draw(all); });
   }
 
   function card(r, open) {
