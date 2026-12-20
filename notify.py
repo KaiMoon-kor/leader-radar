@@ -5,6 +5,7 @@
 import html
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -15,6 +16,13 @@ ROOT = Path(__file__).parent
 BUY = ["매수 검토", "매수 검토(거래량 확인)", "돌파 대기"]
 WAIT = ["지수 약세 보류", "관찰"]
 MAX_ROWS = 5
+NARTAG = {}         # "시장:종목" -> 내러티브 배지 (site/data/latest.json narrative.tags), build()에서 채움
+
+
+def nar_rank(r):
+    """내러티브에 속하고 경고(과열·정책·반증) 없는 후보를 위로 (사용자 지시 2026-12-21). 같은 매수 단계 안에서만."""
+    g = NARTAG.get(f"{r['market']}:{r['symbol']}") or []
+    return 0 if any(not x.get("warn") for x in g) else 1
 
 
 def e(s):
@@ -48,11 +56,14 @@ def cand(r):
         bits.append(f"손익비 {rr:.1f}")
     tag = [r["action"]]
     if r.get("ev") is not None:
-        tag.append(f"기대값 {r['ev']:+.2f}R" + (" (표본 적음)" if kr else ""))
+        tag.append(f"기대값 {r['ev']:+.2f}R")
     if r.get("fv_label"):
         tag.append(r["fv_label"])
     if any(x.get("tone") == "악재" for x in (r.get("dart") or [])):
         tag.append("⚠️공시")
+    g = NARTAG.get(f"{r['market']}:{r['symbol']}") or []
+    if g:
+        tag.append("⚡" + re.sub(r"^AI \d막: ", "AI ", g[0]["title"]).split(" (")[0])
     return f"{head}\n  {' · '.join(bits)}\n  <i>{e(' · '.join(tag))}</i>"
 
 
@@ -315,7 +326,9 @@ def build(m=None):
     c = [r for r in d["candidates"] if r["market"] == m]
     buy = [r for r in c if r["action"] in BUY]
     wait = [r for r in c if r["action"] in WAIT]
-    key = lambda r: (BUY.index(r["action"]) if r["action"] in BUY else 9, -(r.get("ev") or 0), -(r.get("cz") or 0))
+    NARTAG.clear()
+    NARTAG.update((d.get("narrative") or {}).get("tags") or {})
+    key = lambda r: (BUY.index(r["action"]) if r["action"] in BUY else 9, nar_rank(r), -(r.get("ev") or 0), -(r.get("cz") or 0))
     lines += ["", "<b>🎯 매수 후보</b>"]
     if buy:
         for r in sorted(buy, key=key)[:MAX_ROWS]:
@@ -324,7 +337,7 @@ def build(m=None):
         lines.append("오늘 매수 신호 없음")
     if wait:
         lines += ["", f"<b>👀 대기 {len(wait)}</b> (지수 회복·돌파 시 후보)"]
-        for r in sorted(wait, key=lambda r: (-(r.get("ev") or 0), -(r.get("cz") or 0)))[:MAX_ROWS - min(len(buy), MAX_ROWS - 2)]:
+        for r in sorted(wait, key=lambda r: (nar_rank(r), -(r.get("ev") or 0), -(r.get("cz") or 0)))[:MAX_ROWS - min(len(buy), MAX_ROWS - 2)]:
             lines += [cand(r)]
     return "\n".join(lines), snap
 

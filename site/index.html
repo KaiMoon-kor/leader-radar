@@ -717,6 +717,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
 
   // 내러티브 지도 (story.py → DATA.narrative). 후보 배지를 누르면 내러티브 탭의 그 유형·내러티브로 이동
   const NSC = { '과열': 'bad', '과열 주의': 'bad', '초기 신호': 'ok', '주도 중': 'warn', '막 오르는 중': 'mute', '잠잠': 'mute', '자료 없음': 'mute' };
+  const narRank = (r) => (narTags(r).some((g) => !g.warn) ? 0 : 1);
   const narTags = (r) => ((DATA && DATA.narrative && DATA.narrative.tags) || {})[`${r.market}:${r.symbol}`] || [];
   function narBadge(g) {
     const b = el('button', 'nbadge ' + (NSC[g.stage] || 'mute'), `⚡ ${g.title.replace(/^AI \d막: /, 'AI ')}`);
@@ -1091,9 +1092,11 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     $('fav-wrap').hidden = !favs.length;
     $('fav').replaceChildren(...favs.map((r) => card(r, false)));
     const C = DATA.candidates.filter((r) => !favSet.has(favKey(r)) && inMk(r) && quiet(r));
-    const buy = C.filter((r) => BUY.includes(r.action));
-    const mid = C.filter((r) => MID.includes(r.action)).sort((a, b) => num(b.rs) - num(a.rs));
-    const weak = C.filter((r) => r.action === '손익비 부족').sort((a, b) => num(b.rs) - num(a.rs));
+    // 같은 단계 안에서 내러티브(경고 없는 것) 종목을 위로 (사용자 지시 2026-12-21). 그다음 기존 순서
+    const buy = C.filter((r) => BUY.includes(r.action)).map((r, i) => [r, i])
+      .sort((a, b) => (BUY.indexOf(a[0].action) - BUY.indexOf(b[0].action)) || (narRank(a[0]) - narRank(b[0])) || (a[1] - b[1])).map((x) => x[0]);
+    const mid = C.filter((r) => MID.includes(r.action)).sort((a, b) => (narRank(a) - narRank(b)) || (num(b.rs) - num(a.rs)));
+    const weak = C.filter((r) => r.action === '손익비 부족').sort((a, b) => (narRank(a) - narRank(b)) || (num(b.rs) - num(a.rs)));
     $('buy').replaceChildren(...(buy.length ? buy.map((r, i) => card(r, false)) : [el('p', 'empty', '오늘은 조건을 모두 통과한 종목이 없습니다.')]));
     $('mid').replaceChildren(...mid.map((r) => card(r, false)));
     $('weak-n').textContent = weak.length;
