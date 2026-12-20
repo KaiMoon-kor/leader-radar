@@ -23,8 +23,25 @@ powershell -ExecutionPolicy Bypass -File .\run_daily.ps1
 | `report.py` | 판단(매수 검토/돌파 대기/관찰/…) + 비중 |
 | `build_site.py` | 공개용 데이터 (계좌 금액·수량 제외) |
 | `notify.py` | 텔레그램 알림 (Bot API 직접, 시크릿 `TELEGRAM_BOT_TOKEN`·`TELEGRAM_CHAT_ID`) |
-| `bt_value.py` | 적정주가 백테스트 (미국, SEC 공시 재무 2010~) — 효과 없음, 표시 전용 |
-| `backtest.py`, `bt_*.py` | 백테스트 (미국 1962~, 한국 2000~, S&P500 지수 1950~) |
+| `playbook.py` | 지수 배분 규칙 (200일선·VIX·달력·고물가 → 단기국채) |
+| `track.py`, `review.py`, `session.py`, `holdings.py`, `dart.py` | 실전 추적, 월간 점검, 알림 세션 중복 방지, 보유 종목, 공시 |
+| `research/` | 연구·백테스트 스크립트 (운영에는 안 쓰임). 아래 참고 |
+
+## 연구 스크립트 (`research/`)
+항상 `trade` 폴더에서 `.venv\Scripts\python.exe research\파일.py` 로 실행합니다
+(결과 경로가 `results/backtest/` 기준이고, 루트 모듈은 `.venv` 의 `trade_root.pth` 로 불러옴).
+| 묶음 | 내용 |
+|---|---|
+| `bt3_data.py`, `bt3.py`, `bt3_rules.py` | 최대 기간 데이터(미국 1962~, 한국 1990~ 상폐 포함)와 현재 규칙(v5·v6) 검증 |
+| `macro_*.py` | 거시 지표 18개 연구 → 고물가 상승 규칙 (`macro_index.py`) |
+| `flow_*.py` | 돈의 흐름(유동성·신용·시장 폭·외국인) 연구 — 효과 없음 |
+| `bt_dip*.py`, `bt_final.py`, `bt_kosdaq.py`, `bt_yearcycle.py`, `bt_mkt_alloc.py`, `bt_defensive*.py` | 지수 배분 규칙 근거 |
+| `bt2*.py`, `bt_ev*.py`, `bt_regime*.py`, `bt_vol*.py` 등 | 이전 버전(v4·v5) 근거 |
+| `replay*.py` | 2025~ 실제 시세로 규칙 재현 |
+| `bt_value.py` | 적정주가 백테스트 (SEC 재무 2010~) — 효과 없음, 표시 전용 |
+
+데이터 캐시는 `data/bt/`(연구, 수 GB), `data/cache/`(운영, 하루 단위)에 있고 git 에 올리지 않습니다.
+API 키는 `config_local.py`(업로드 안 됨)에 둡니다.
 
 ## 알려진 제약
 - numpy는 2.1.3으로 고정 (Windows 스마트 앱 컨트롤 호환).

@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-OUT = Path(__file__).parent / "results" / "backtest"
+OUT = Path(__file__).resolve().parent.parent / "results" / "backtest"
 OUT.mkdir(parents=True, exist_ok=True)
 COST = {"US": 0.002, "KR": 0.005}
 MAX_HOLD = 500

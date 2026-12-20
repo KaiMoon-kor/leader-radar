@@ -6,7 +6,7 @@ from pathlib import Path
 import pandas as pd
 
 warnings.filterwarnings("ignore")
-BT = Path(__file__).parent / "data" / "bt"
+BT = Path(__file__).resolve().parent.parent / "data" / "bt"
 BT.mkdir(parents=True, exist_ok=True)
 
 

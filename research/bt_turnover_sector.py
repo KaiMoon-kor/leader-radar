@@ -21,7 +21,7 @@ import pandas as pd
 
 import bt2_data as B2
 
-ROOT = Path(__file__).parent
+ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "results" / "backtest"
 EXCL = {"005930", "000660"}
 HOLD = [1, 5, 20]

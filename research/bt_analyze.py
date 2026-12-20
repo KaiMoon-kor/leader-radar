@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-OUT = Path(__file__).parent / "results" / "backtest"
+OUT = Path(__file__).resolve().parent.parent / "results" / "backtest"
 EXITS = ["X1", "X2", "X3", "X4"]
 
 

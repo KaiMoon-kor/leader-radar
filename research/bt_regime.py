@@ -11,7 +11,7 @@ import pandas as pd
 
 import bt_data as B
 
-OUT = Path(__file__).parent / "results" / "backtest"
+OUT = Path(__file__).resolve().parent.parent / "results" / "backtest"
 OUT.mkdir(parents=True, exist_ok=True)
 
 

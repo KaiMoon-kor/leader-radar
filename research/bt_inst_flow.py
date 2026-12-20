@@ -23,7 +23,7 @@ import pandas as pd
 import bt2_data as B2
 from bt_data import BT
 
-ROOT = Path(__file__).parent
+ROOT = Path(__file__).resolve().parent.parent
 CACHE = BT / "kr_investor.pkl"
 HOLD = [1, 5, 20]
 COST = 0.005
