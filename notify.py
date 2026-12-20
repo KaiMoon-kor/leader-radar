@@ -44,7 +44,7 @@ def cand(r):
         bits[0] += f" (시가 {price(r['entry_max'], kr)} 넘으면 패스)"
     if r.get("stop_pct") is not None:
         bits.append(f"손절 -{r['stop_pct'] * 100:.0f}%")
-    if rr:
+    if rr and rr == rr:   # NaN 제외 (v6 한국은 손익비 없이도 매수 후보)
         bits.append(f"손익비 {rr:.1f}")
     tag = [r["action"]]
     if r.get("ev") is not None:

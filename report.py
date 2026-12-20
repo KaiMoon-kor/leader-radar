@@ -22,7 +22,7 @@ def action(row, idx_above200):
     if st == "연장":
         return "추격 금지"
     rr = row["rr"]          # v5: 백테스트처럼 계획 진입가(피벗 +0.2%) 기준 손익비
-    if np.isnan(rr) or rr < C.MIN_RR:
+    if C.RR_FILTER.get(row["market"], True) and (np.isnan(rr) or rr < C.MIN_RR):
         return "손익비 부족"
     if row["grade"] == "C":
         return "베이스 미완성"

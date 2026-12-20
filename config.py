@@ -37,13 +37,14 @@ EXTENDED = 0.05            # 피벗 +5% 초과 = 연장 (추격 금지)
 BREAKOUT_VOL_MULT = 1.5    # 돌파일 거래량 / 50일 평균
 MAX_STOP_PCT = 0.08        # 손절폭 상한
 MIN_RR = 3.0               # 최소 손익비
+RR_FILTER = {"US": True, "KR": False}   # v6: 한국은 손익비 필터 없음 (bt3_rules.py, 1990~ 상폐 포함 검증)
 
 # 백테스트(미국 1962~, 한국 2000~)로 검증해 추가한 규칙 — results/backtest/요약.md
 US_BLOCK_BELOW_200 = True          # 미국: S&P500(SPY)이 200일선 아래면 신규 매수 보류
 KR_RISK_MULT_BELOW_200 = 0.5       # 한국: KOSPI가 200일선 아래면 리스크 절반
 KR_MAX_LAST_CONTR = 8.0            # 한국: 마지막 수축 8% 이하만 매수
 # ---- 실전 추적·규칙 변경 정책 (track.py / review.py) ----
-RULE_VERSION = "v5 2026-12-02"          # 규칙을 바꿀 때마다 올리고 CHANGELOG.md 에 기록
+RULE_VERSION = "v6 2026-12-20"          # 규칙을 바꿀 때마다 올리고 CHANGELOG.md 에 기록
 # 손익비 계산 시 1차 목표를 2년 고점에서 자를지. 미국은 자르지 않음 (bt2.py: 학습·검증 모두 개선)
 RR_TARGET_CAP = {"US": False, "KR": True}
 REVIEW_MIN_TRADES = 50                   # 시장별 현재 버전 종료 거래가 이만큼 쌓이기 전엔 규칙 변경 금지
@@ -52,7 +53,7 @@ MIN_DAYS_BETWEEN_CHANGES = 90            # 규칙 변경 최소 간격
 # 이전 값(US +0.63, KR +2.16)은 현재 S&P500/대형주만 쓴 백테스트라 부풀려져 있었다.
 # v5 판단 기준은 승률이 아니라 기대값(거래당 평균 R). 미국은 cz>=1.77 거래 784건 기준.
 EXPECT = {"US": {"avgR": 0.41, "win": 0.35, "PF": 1.69, "stdR": 3.0},
-          "KR": {"avgR": 1.96, "win": 0.25, "PF": 3.41, "stdR": 8.9}}
+          "KR": {"avgR": 0.48, "win": 0.27, "PF": 1.68, "stdR": 4.5}}   # v6: bt3 수축≤8% 2005~ 691건 (상폐 포함)
 EXIT_RULE ="손절가 이탈, 또는 거래량이 50일 평균 이상인 날 종가가 50일선 아래로 마감하면 다음 날 시가 매도 (1차 목표는 참고용)"
 
 try:  # 개인 설정 (gitignore)

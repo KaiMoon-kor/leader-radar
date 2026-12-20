@@ -89,7 +89,7 @@ def v5(m):
     if m == "US":
         rule = base & (t["rr_unc"] >= 3) & (t["regime"] == 1) & ((t["last_contr"] / (t["atrp"] * 100)) >= 1.77)
     else:
-        rule = base & (t["rr_cap"] >= 3) & (t["last_contr"] <= 8)
+        rule = base & (t["last_contr"] <= 8)   # v6: 한국 손익비 필터 제거 (v5 는 + rr_cap >= 3)
     return t, t[rule].sort_values(["entry_date", "rs"], ascending=[True, False])
 
 
