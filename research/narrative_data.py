@@ -112,7 +112,8 @@ def naver():
         for g, kws in NAVER.items():
             body = {"startDate": "2016-01-01", "endDate": f"{pd.Timestamp.today() - pd.Timedelta(days=1):%Y-%m-%d}",
                     "timeUnit": "week", "keywordGroups": [{"groupName": g, "keywords": kws}]}
-            r = requests.post("https://naveropenapi.apigw.ntruss.com/datalab/v1/search", json=body, headers=h, timeout=30)
+            # 옛 Search Trend(naveropenapi .../datalab/v1/search)는 2026-07 종료 -> NAVER API HUB
+            r = requests.post("https://naverapihub.apigw.ntruss.com/search-trend/v1/search", json=body, headers=h, timeout=30)
             if r.status_code != 200:
                 raise RuntimeError(f"데이터랩 {r.status_code}: {r.text[:120]}")
             d = r.json()["results"][0]["data"]
