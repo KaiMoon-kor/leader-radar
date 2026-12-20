@@ -106,12 +106,13 @@ def naver():
     import config as C
 
     def fn():
-        h = {"X-Naver-Client-Id": C.NAVER_CLIENT_ID, "X-Naver-Client-Secret": C.NAVER_CLIENT_SECRET}
+        # 사용자 키는 네이버 클라우드 플랫폼(NCP) API 키 (ID 10자·키 40자, 월 5만 회). 'Search Trend' 구독 필요
+        h = {"X-NCP-APIGW-API-KEY-ID": C.NAVER_CLIENT_ID, "X-NCP-APIGW-API-KEY": C.NAVER_CLIENT_SECRET}
         out = {}
         for g, kws in NAVER.items():
             body = {"startDate": "2016-01-01", "endDate": f"{pd.Timestamp.today() - pd.Timedelta(days=1):%Y-%m-%d}",
                     "timeUnit": "week", "keywordGroups": [{"groupName": g, "keywords": kws}]}
-            r = requests.post("https://openapi.naver.com/v1/datalab/search", json=body, headers=h, timeout=30)
+            r = requests.post("https://naveropenapi.apigw.ntruss.com/datalab/v1/search", json=body, headers=h, timeout=30)
             if r.status_code != 200:
                 raise RuntimeError(f"데이터랩 {r.status_code}: {r.text[:120]}")
             d = r.json()["results"][0]["data"]
