@@ -135,6 +135,55 @@ def industry_signals(prices: dict, sector) -> pd.DataFrame:
     return t
 
 
+FALSIFIED = {}      # {내러티브 id: "반증 판정일"} — 2주 점검에서 반증 조건이 확인되면 여기에 넣는다 (사용자 승인 후)
+
+# 경고 줄 (참고용, 매수 규칙은 그대로). research/narrative_types.py 2026-12-21
+WARN_TYPE_HOT = {"사이클", "기술 돌파"}   # 이 유형이 과열이면 과거 새 돌파 성과 나쁨 (미국 에피소드 안 과열 월단위 t -4.3)
+WARN_TYPE_ALWAYS = {"정책": "정책 내러티브는 과거 돌파 매매 성과가 약했음 (한 −0.33R, 미 −0.01R)"}
+
+
+def warning(story, stage):
+    if story["id"] in FALSIFIED:
+        return "⛔ 내러티브 끝남 (반증 확인) — 과거 끝난 뒤 12개월 성과 나쁨"
+    if story["type"] in WARN_TYPE_HOT and stage == "과열":
+        return f"⚠ {story['type']} 내러티브 과열 — 과거 이 단계의 새 돌파 성과 나쁨"
+    if story["type"] in WARN_TYPE_ALWAYS:
+        return "⚠ " + WARN_TYPE_ALWAYS[story["type"]]
+    return None
+
+
+def live_signals():
+    """매일 실행: 오늘 받은 시세 캐시(screen.py가 받은 것)로 업종 신호. 없으면 빈 dict."""
+    import datetime as dt
+    import config as C
+    import data as D
+    today = f"{dt.date.today():%Y%m%d}"
+    out = {}
+    for m, fn, lst, key, mn in (("KR", D.kr_prices, D.kr_listing, "Code", C.KR_MIN_VALUE),
+                                ("US", D.us_prices, D.us_listing, "Symbol", C.US_MIN_DOLLAR_VOL)):
+        if not (D.CACHE / f"{m.lower()}_prices_{today}.pkl").exists():
+            continue
+        try:
+            px = fn([])
+            ind = lst().set_index(key)["Industry"].to_dict()
+            liq = {s: d for s, d in px.items() if len(d) >= 260 and (d["Close"] * d["Volume"]).iloc[-20:].mean() >= mn}
+            out[m] = industry_signals(liq, lambda s: ind.get(s) if isinstance(ind.get(s), str) else "기타")
+        except Exception as e:
+            print("업종 신호 실패", m, repr(e)[:150])
+    return out
+
+
+def tag_candidates(cands: pd.DataFrame, stories_out: list) -> dict:
+    """{(market, symbol): [{id, title, type, stage, warn}]} — 레이더 후보 배지용."""
+    tags = {}
+    for s, it in zip(STORIES, stories_out):
+        for m in ("US", "KR"):
+            for _, r in _members(s, cands, m).iterrows():
+                tags.setdefault(f"{m}:{r['symbol']}", []).append(
+                    {"id": s["id"], "title": s["title"], "type": s["type"], "stage": it[m]["stage"], "warn": it[m]["warn"]})
+    return tags
+
+
 ACTION_ORDER = {"매수 검토": 0, "매수 검토(거래량 확인)": 0, "돌파 대기": 1, "관찰": 2, "베이스 미완성": 3, "수축 미완성": 3,
                 "지수 약세 보류": 4, "추격 금지": 5, "기대값 낮음": 6, "손익비 부족": 7}
 
@@ -146,6 +195,11 @@ def _members(s, cands, m):
     if kw:
         sel = sel | c["name"].fillna("").str.contains("|".join(map(lambda x: x.replace("(", r"\("), kw)))
     return c[sel]
+
+
+def _stage(states):
+    return ("과열 주의" if "과열" in states else "초기 신호" if "초기 신호" in states
+            else "주도 중" if "주도 중" in states else "막 오르는 중" if "막 오르는 중" in states else "잠잠")
 
 
 def build(cands: pd.DataFrame, sig: dict) -> dict:
@@ -172,9 +226,14 @@ def build(cands: pd.DataFrame, sig: dict) -> dict:
                        "stocks": [{"symbol": r["symbol"], "name": r["name"], "sector": r["sector"], "rs": r["rs"],
                                    "rr": (None if pd.isna(r.get("rr")) else round(float(r["rr"]), 1)), "action": r["action"]}
                                   for _, r in x.head(6).iterrows()]}
+            ms = [c["state"] for c in chips]
+            item[m]["stage"] = _stage(ms)
+            item[m]["warn"] = warning(s, "과열" if "과열" in ms else item[m]["stage"])
         states = [c["state"] for mm in ("US", "KR") if mm in item for c in item[mm]["chips"]]
-        item["stage"] = ("과열 주의" if "과열" in states else "초기 신호" if "초기 신호" in states
-                         else "주도 중" if "주도 중" in states else "막 오르는 중" if "막 오르는 중" in states else "잠잠")
+        item["stage"] = _stage(states)
+        st_raw = "과열" if "과열" in states else item["stage"]
+        item["warn"] = warning(s, st_raw)
+        item["falsified"] = FALSIFIED.get(s["id"])
         out.append(item)
     first = {}
     for m, t in sig.items():
@@ -182,4 +241,5 @@ def build(cands: pd.DataFrame, sig: dict) -> dict:
             mapped = {i for s in STORIES for i in s[f"{m.lower()}_ind"]}
             f = t[t["p5"] & ~t.index.isin(mapped)].sort_values("r3", ascending=False).head(8)
             first[m] = [{"ind": i, "r3": round(float(f.loc[i, "r3"]) * 100, 1), "n": int(f.loc[i, "n"])} for i in f.index]
-    return {"reviewed": REVIEWED, "types": TYPES, "stories": out, "data_first": first}
+    return {"reviewed": REVIEWED, "types": TYPES, "stories": out, "data_first": first,
+            "tags": tag_candidates(cands, out), "has_signals": sorted(sig.keys())}

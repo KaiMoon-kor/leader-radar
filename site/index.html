@@ -46,8 +46,8 @@ h1 { font-size: 22px; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
 .lede { margin: 6px 0 0; font-size: 14px; }
 nav.tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 8px; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 10; }
-.seg { display: grid; grid-template-columns: 1fr 1.45fr 1fr 1.25fr 1fr; background: var(--soft); border-radius: 10px; padding: 3px; gap: 3px; }
-.seg button { border: 0; background: transparent; color: var(--muted); font: 500 13px var(--sans); padding: 8px 2px; white-space: nowrap; letter-spacing: -0.02em; border-radius: 8px; cursor: pointer; }
+.seg { display: grid; grid-template-columns: .85fr 1.45fr .85fr 1.3fr 1.3fr .85fr; background: var(--soft); border-radius: 10px; padding: 3px; gap: 3px; }
+.seg button { border: 0; background: transparent; color: var(--muted); font: 500 12.5px var(--sans); padding: 8px 1px; white-space: nowrap; letter-spacing: -0.02em; border-radius: 8px; cursor: pointer; }
 .seg button[aria-selected="true"] { background: var(--panel); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 .seg button:focus-visible, .card summary:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 section.view { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
@@ -188,6 +188,22 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
 .gsum { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; color: var(--muted); }
 .gsum b { color: var(--fg); font-weight: 700; }
 table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5px; padding: 5px 6px; }
+/* 내러티브 탭 · 후보 배지 */
+#st-filter { flex-wrap: wrap; }
+#st-filter button { flex: 0 0 auto; padding: 0 12px; min-height: 34px; font-size: 13px; }
+.nar h3 { margin: 0; font-size: 16px; }
+.nar p { margin: 6px 0; }
+.nar.hl { outline: 2px solid var(--accent); outline-offset: 2px; transition: outline-color .4s; }
+.nmk { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
+.nmkh { font-weight: 700; font-size: 13px; margin-bottom: 4px; }
+.nchips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.ntbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.ntbl th { text-align: left; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--line); }
+.ntbl td { padding: 3px 0; border-bottom: 1px solid var(--line); }
+.ntbl .r { text-align: right; padding-right: 8px; font-family: var(--mono); }
+.nbadge { font: 500 12px var(--sans); padding: 1px 8px; border-radius: 999px; border: 1px dashed currentColor; background: transparent; cursor: pointer; white-space: nowrap; max-width: 14em; overflow: hidden; text-overflow: ellipsis; }
+.nbadge.ok { color: var(--up); } .nbadge.bad { color: var(--down); } .nbadge.warn { color: var(--warn); } .nbadge.mute { color: var(--accent); }
+.nwarn { font-size: 12.5px; color: var(--warn); margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -203,6 +219,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
       <button role="tab" id="t-picks" aria-selected="true" aria-controls="v-picks">후보</button>
       <button role="tab" id="t-alloc" aria-selected="false" aria-controls="v-alloc">포트폴리오</button>
       <button role="tab" id="t-market" aria-selected="false" aria-controls="v-market">시장</button>
+      <button role="tab" id="t-story" aria-selected="false" aria-controls="v-story">내러티브</button>
       <button role="tab" id="t-rules" aria-selected="false" aria-controls="v-rules">규칙·검증</button>
       <button role="tab" id="t-account" aria-selected="false" aria-controls="v-account">계좌</button>
     </div>
@@ -280,6 +297,23 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
       <div class="panel"><h2 style="margin:0 0 8px">한국 (WICS)</h2><ol class="sec" id="sec-KR"></ol></div>
       <div class="panel"><h2 style="margin:0 0 8px">미국</h2><ol class="sec" id="sec-US"></ol></div>
     </div>
+  </section>
+
+  <section class="view" id="v-story" role="tabpanel" aria-labelledby="t-story" hidden>
+    <p class="muted" id="st-head"></p>
+    <p class="note">시장이 믿는 미래 내러티브와, 그 내러티브가 다음에 옮겨 갈 곳을 적은 <b>가설</b> 지도입니다. 볼 곳을 고르는 용도이고, 사는 건 레이더 규칙(돌파·손익비·손절)이 정합니다. 업종 신호·종목은 매일, 내러티브 목록은 2주마다 점검합니다.</p>
+    <details class="more"><summary>업종 신호 읽는 법</summary><dl class="levels" style="margin:6px 0 4px">
+      <dt><span class="chip ok">초기 신호</span></dt><dd style="font-family:var(--sans)">막 오르기 시작했고 업종 안 종목들이 함께 오르며 거래대금은 아직 과열 아님. 과거 6개월 안 주도 섹터가 될 확률 약 1.8배 (한·미 1990년대~ 일관). 그것만으로 수익 차이는 작았음.</dd>
+      <dt><span class="chip warn">주도 중</span></dt><dd style="font-family:var(--sans)">6개월 시장 대비 수익 상위 10% 업종.</dd>
+      <dt><span class="chip mute">막 오르는 중</span></dt><dd style="font-family:var(--sans)">3개월 상위 30%, 업종 안 확산은 아직.</dd>
+      <dt><span class="chip bad">과열</span></dt><dd style="font-family:var(--sans)">거래대금 비중이 평소(1년 중앙값)의 2배 초과. 새 돌파 성과가 나빴던 구간 (미국 이후 6개월 시장 대비 −4~6%).</dd>
+    </dl></details>
+    <details class="more" id="st-types"><summary>논리 유형 7가지 (과거 주도 섹터가 반복한 구조)</summary><dl class="levels" id="st-typelist" style="margin:6px 0 4px"></dl></details>
+    <div class="mseg" id="st-filter" role="group" aria-label="논리 유형 선택"></div>
+    <div id="st-cards" style="display:flex;flex-direction:column;gap:10px"></div>
+    <h2>데이터가 먼저 가리키는 업종</h2>
+    <p class="muted">초기 신호가 켜졌는데 위 내러티브에 없는 업종 (3개월 수익 순). 왜 오르는지 찾아볼 곳입니다.</p>
+    <div class="panel" id="st-first"></div>
   </section>
 
   <section class="view" id="v-rules" role="tabpanel" aria-labelledby="t-rules" hidden>
@@ -408,7 +442,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
   let DATA = null;
 
   // 탭
-  const tabs = ['picks', 'alloc', 'market', 'rules', 'account'];
+  const tabs = ['picks', 'alloc', 'market', 'story', 'rules', 'account'];
   function show(name) {
     if (!tabs.includes(name)) name = 'picks';
     tabs.forEach((t) => { $('v-' + t).hidden = t !== name; $('t-' + t).setAttribute('aria-selected', String(t === name)); });
@@ -681,6 +715,86 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     return { rows, need };
   }
 
+  // 내러티브 지도 (story.py → DATA.narrative). 후보 배지를 누르면 내러티브 탭의 그 유형·내러티브로 이동
+  const NSC = { '과열': 'bad', '과열 주의': 'bad', '초기 신호': 'ok', '주도 중': 'warn', '막 오르는 중': 'mute', '잠잠': 'mute', '자료 없음': 'mute' };
+  const narTags = (r) => ((DATA && DATA.narrative && DATA.narrative.tags) || {})[`${r.market}:${r.symbol}`] || [];
+  function narBadge(g) {
+    const b = el('button', 'nbadge ' + (NSC[g.stage] || 'mute'), `⚡ ${g.title.replace(/^AI \d막: /, 'AI ')}`);
+    b.type = 'button'; b.title = `${g.type} · ${g.stage} — 누르면 내러티브 탭으로`;
+    b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openStory(g.id, g.type); });
+    return b;
+  }
+  function openStory(id, type) {
+    window.__stType = type || 'ALL';
+    renderStory();
+    show('story');
+    const c = $('nar-' + id);
+    if (c) { c.classList.add('hl'); c.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => c.classList.remove('hl'), 2200); }
+  }
+  function renderStory() {
+    const N = DATA && DATA.narrative;
+    if (!N) { $('st-head').textContent = '내러티브 자료가 아직 없습니다 (다음 자동 실행부터).'; return; }
+    const sd = N.signal_dates || {};
+    $('st-head').textContent = `내러티브 점검 ${N.reviewed} · 업종 신호 ${Object.entries(sd).map(([m, d]) => `${m === 'KR' ? '한국' : '미국'} ${String(d).slice(5)}`).join(' · ') || '—'}`;
+    $('st-typelist').replaceChildren(...Object.entries(N.types || {}).flatMap(([k, v]) => {
+      const dd = el('dd'); dd.style.fontFamily = 'var(--sans)';
+      dd.append(el('div', '', v.desc), el('div', 'muted', '과거: ' + v.past), el('div', 'muted', '볼 것: ' + v.watch));
+      const dt = el('dt'); dt.append(el('span', 'chip mute', k));
+      return [dt, dd];
+    }));
+    const types = ['ALL', ...Object.keys(N.types || {}).filter((k) => N.stories.some((s) => s.type === k))];
+    let cur = window.__stType || 'ALL'; if (!types.includes(cur)) cur = 'ALL';
+    $('st-filter').replaceChildren(...types.map((k) => {
+      const n = k === 'ALL' ? N.stories.length : N.stories.filter((s) => s.type === k).length;
+      const b = el('button', '', `${k === 'ALL' ? '전체' : k} ${n}`); b.type = 'button'; b.setAttribute('aria-pressed', String(k === cur));
+      b.addEventListener('click', () => { window.__stType = k; renderStory(); });
+      return b;
+    }));
+    const sel = N.stories.filter((s) => cur === 'ALL' || s.type === cur);
+    $('st-cards').replaceChildren(...sel.map((s) => {
+      const p = el('div', 'panel nar'); p.id = 'nar-' + s.id;
+      const h = el('div'); h.style.cssText = 'display:flex;justify-content:space-between;gap:8px;align-items:center';
+      h.append(el('h3', '', s.title), el('span', 'chip ' + (NSC[s.stage] || 'mute'), s.stage));
+      const ty = (N.types || {})[s.type] || {};
+      p.append(h, el('div', 'muted', `논리 유형: ${s.type} — ${ty.desc || ''}`), el('p', '', s.logic));
+      const dl = el('dl', 'levels'); dl.style.margin = '0';
+      [['확인', s.check], ['반증', s.falsify]].forEach(([a, b]) => { const dd = el('dd', '', b); dd.style.fontFamily = 'var(--sans)'; dl.append(el('dt', '', a), dd); });
+      p.append(dl);
+      if (s.warn) p.append(el('div', 'nwarn', s.warn));
+      ['US', 'KR'].forEach((m) => {
+        const g = s[m]; if (!g) return;
+        const w = el('div', 'nmk');
+        w.append(el('div', 'nmkh', m === 'US' ? '미국' : '한국'));
+        if (g.chips.length) {
+          const cs = el('div', 'nchips');
+          g.chips.forEach((c) => cs.append(el('span', 'chip ' + (NSC[c.state] || 'mute'), `${c.ind} · ${c.state}${c.r3 == null ? '' : ` ${c.r3 >= 0 ? '+' : ''}${Math.round(c.r3)}%`}`)));
+          w.append(cs);
+        }
+        if (g.stocks.length) {
+          const tb = el('table', 'ntbl');
+          const hr = el('tr'); ['종목', 'RS', '손익비', '레이더'].forEach((x, i) => { const th = el('th', i && i < 3 ? 'r' : '', x); hr.append(th); }); tb.append(hr);
+          g.stocks.forEach((x) => {
+            const tr = el('tr');
+            const a = el('td'); a.append(el('b', '', String(x.name).replace(/\s+(Inc\.?|Corporation|Incorporated|Holdings)\b.*$/, '')), el('span', 'muted', ' ' + x.symbol));
+            tr.append(a, el('td', 'r', isNaN(num(x.rs)) ? '—' : num(x.rs).toFixed(0)), el('td', 'r', x.rr == null ? '—' : num(x.rr).toFixed(1)));
+            const c = el('td'); c.append(el('span', 'chip ' + chipKind(x.action), x.action)); tr.append(c); tb.append(tr);
+          });
+          w.append(tb);
+          if (g.n > g.stocks.length) w.append(el('div', 'muted', `외 ${g.n - g.stocks.length}개 (후보 탭)`));
+        } else w.append(el('div', 'muted', '지금 레이더 후보(RS 80+ 상승 추세)에 없음'));
+        p.append(w);
+      });
+      return p;
+    }));
+    $('st-first').replaceChildren(...Object.entries(N.data_first || {}).map(([m, v]) => {
+      const w = el('div', 'nmk'); w.append(el('div', 'nmkh', m === 'US' ? '미국' : '한국'));
+      const cs = el('div', 'nchips');
+      if (v.length) v.forEach((x) => cs.append(el('span', 'chip ok', `${x.ind} ${x.r3 >= 0 ? '+' : ''}${Math.round(x.r3)}%`)));
+      else cs.append(el('span', 'muted', '없음'));
+      w.append(cs); return w;
+    }));
+  }
+
   function card(r, open) {
     const kr = r.market === 'KR';
     const d = el('details', 'card'); if (open) d.open = true;
@@ -695,6 +809,8 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     left.append(star, nm);
     const right = el('div'); right.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;align-items:start';
     right.append(el('span', 'chip ' + chipKind(r.action), r.action));
+    const ntags = narTags(r);
+    if (ntags.length) { const nb = el('div', 'nchips'); nb.style.margin = '4px 0 0'; ntags.forEach((g) => nb.append(narBadge(g))); nm.append(nb); }
     if ((r.dart || []).some((x) => x.tone === '악재')) right.append(el('span', 'chip bad', '공시 악재'));
     if (r.fv_label) right.append(el('span', 'chip ' + (r.fv_label === '저평가' ? 'ok' : r.fv_label === '고평가' ? 'bad' : 'mute'), r.fv_label));
     s.append(left, right);
@@ -705,7 +821,9 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
      sz ? ['수량', f0(sz.shares) + '주'] : ['기대값', evTxt(r)]].forEach(([a, b]) => {
       const x = el('div'); x.append(el('span', '', a), el('span', '', b)); kv.append(x);
     });
-    s.append(kv); d.append(s);
+    s.append(kv);
+    ntags.filter((g) => g.warn).slice(0, 1).forEach((g) => s.append(el('div', 'nwarn', g.warn)));
+    d.append(s);
     let built = false;
     d.addEventListener('toggle', () => {
       if (!d.open || built) return; built = true;
@@ -946,6 +1064,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
   function render() {
     if (!DATA) return;
     renderAlloc();
+    renderStory();
     const fr = favRows();
     if (fr.need) {
       DROPPED = [];

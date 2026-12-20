@@ -149,6 +149,27 @@ def main():
         keep = ["sig_date", "market", "symbol", "name", "action", "status", "entry_date", "entry_px",
                 "exit_date", "exit_reason", "R", "days"]
         out["track"] = json.loads(t[keep].to_json(orient="records", force_ascii=False))
+    try:                                              # 내러티브 지도 (story.py): 업종 신호 + 내러티브 + 후보 배지
+        import pandas as pd
+        import story as ST
+        sp = ROOT / "track" / "industry_signals.json"  # 시장마다 그 시장 시세를 받은 실행에서만 갱신 (track/ 은 워크플로가 커밋)
+        saved = json.loads(sp.read_text(encoding="utf-8")) if sp.exists() else {}
+        for m, t in ST.live_signals().items():
+            saved[m] = {"date": p["date"], "rows": json.loads(
+                t[["n", "r3", "r6", "share_ratio", "state"]].round(4).to_json(orient="index", force_ascii=False))}
+        sp.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
+        sig = {}
+        for m, v in saved.items():
+            t = pd.DataFrame(v["rows"]).T
+            for c in ("n", "r3", "r6", "share_ratio"):
+                t[c] = pd.to_numeric(t[c], errors="coerce")
+            t["p5"] = t["state"] == "초기 신호"
+            sig[m] = t
+        nar = ST.build(pd.DataFrame(rows), sig)
+        nar["signal_dates"] = {m: v["date"] for m, v in saved.items()}
+        out["narrative"] = nar
+    except Exception as e:
+        print("내러티브 지도 실패:", repr(e)[:200])
     (OUT / "latest.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":"), default=str),
                                      encoding="utf-8")
     pt = price_table(round(p["fx"], 2))
