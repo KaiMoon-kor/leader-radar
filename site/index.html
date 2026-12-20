@@ -430,7 +430,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
       return `마지막 수축이 평소 흔들림(ATR)의 ${czs}배 (기준 ${cmin}). 과거 미국에서 ${hi ? '기준 이상' : '기준 미만'}이던 거래 ${hi ? E.US.n_high : E.US.n_low}건의 평균이 ${evTxt(r)}였습니다.` +
         (hi ? '' : ' 그래서 사지 않습니다.');
     }
-    return `한국은 과거 거래가 ${E.KR ? E.KR.n : 44}건뿐이라 종목별로 나누지 않고 전체 평균(${evTxt(r)})을 씁니다. 몇 건의 큰 수익이 만든 값이라 불확실합니다. (수축/ATR ${czs}배)`;
+    return `한국은 종목별로 나누지 않고 현재 규칙을 통과한 과거 거래 ${E.KR ? E.KR.n : 691}건(2005~, 상장폐지 종목 포함)의 전체 평균(${evTxt(r)})을 씁니다. 2015~24년은 +0.18R로 약했습니다. (수축/ATR ${czs}배)`;
   }
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
