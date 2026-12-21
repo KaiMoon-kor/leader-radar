@@ -826,7 +826,15 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     const draw = (all) => {
       const c = all && all[`${m}:${x.symbol}`];
       if (!c) { box.append(el('p', 'empty', '차트 없음 (오늘 시세를 받지 못함)')); return; }
-      requestAnimationFrame(() => chart(box, { chart: c, market: m, name: x.name, base_pts: [] }));
+      // 피벗·손절: 후보와 같은 식으로 계산한 참고값 (추세·RS 조건을 통과하지 못한 종목이라 매수 신호 아님)
+      const lv = c.lv || {};
+      if (lv.pivot) {
+        const p = el('div', 'muted');
+        p.textContent = `베이스 ${lv.state} · 피벗 ${px(lv.pivot, kr)} (진입 ${px(lv.plan_entry, kr)}) · 손절 ${px(lv.stop, kr)} (${pct(-num(lv.stop_pct))})` +
+          (lv.contractions && lv.contractions.length ? ` · 최근 수축 ${lv.contractions.slice(-3).map((v) => '-' + v + '%').join(' → ')}` : '') + ' · 참고용, 매수 신호 아님';
+        info.after(p);
+      }
+      requestAnimationFrame(() => chart(box, { chart: c, market: m, name: x.name, base_pts: lv.base_pts || [], plan_entry: lv.plan_entry, stop: lv.stop }));
     };
     if (window.__nch) return draw(window.__nch);
     box.append(el('p', 'empty', '차트 불러오는 중…'));

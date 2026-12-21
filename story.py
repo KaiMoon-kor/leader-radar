@@ -180,6 +180,7 @@ def live_members():
     """매일 실행: 오늘 시세 캐시로 내러티브별 소속 종목 전체(레이더 후보가 아니어도) + 차트.
     반환 ({story_id: {market: [행]}}, {"시장:종목": 차트}). 캐시 없으면 ({}, {})."""
     import datetime as dt
+    import json
     import analysis as A
     import config as C
     import data as D
@@ -216,6 +217,16 @@ def live_members():
                 for r in rows[:MEMBERS_MAX * 2]:   # 후보가 앞자리를 차지해도 남는 자리를 채울 만큼
                     ch = chart_series(liq[r["symbol"]], 120)
                     ch["v"] = [int(v) for v in ch["v"]]
+                    try:   # 후보와 같은 식으로 베이스·피벗·손절 (analysis.analyze_base / risk_reward). 참고용
+                        dd = liq[r["symbol"]]
+                        b = A.analyze_base(dd)
+                        if b is not None:
+                            rr = A.risk_reward(b, None, float(dd["High"].max()), cap=C.RR_TARGET_CAP[m])
+                            ch["lv"] = {"pivot": round(b["pivot"], 2), "plan_entry": round(rr["entry"], 2), "stop": round(rr["stop"], 2),
+                                        "stop_pct": round(rr["stop_pct"], 4), "state": b["state"],
+                                        "contractions": b["contractions"], "base_pts": json.loads(b["base_pts"])}
+                    except Exception:
+                        pass
                     charts[f"{m}:{r['symbol']}"] = ch
         except Exception as e:
             print("내러티브 종목 실패", m, repr(e)[:150])
