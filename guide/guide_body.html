@@ -158,8 +158,8 @@ footer { color: var(--muted); font-size: 13px; }
     <div class="dg-rh"><span></span><span>🟢 상승장</span><span>🟡 조정</span><span>🔴 하락장</span></div>
     <div class="dg-rw">
       <b>🇺🇸 미국<small>1/3</small></b>
-      <div><span class="dg-asset"><i class="dg-sw k2"></i>SSO</span><span class="dg-asset"><i class="dg-sw k1"></i>SPY</span></div>
-      <div><span class="dg-asset"><i class="dg-sw k2"></i>SSO</span><span class="dg-asset"><i class="dg-sw k1"></i>SPY</span></div>
+      <div><span class="dg-asset"><i class="dg-sw k1"></i>SPY</span></div>
+      <div><span class="dg-asset"><i class="dg-sw k1"></i>SPY</span></div>
       <div><span class="dg-asset"><i class="dg-sw ksh"></i>IEF·XLP·XLU·XLV</span><span class="dg-asset"><i class="dg-sw k1"></i>VIX30 → SPY ⅓</span></div>
     </div>
     <div class="dg-rw">
@@ -200,13 +200,13 @@ footer { color: var(--muted); font-size: 13px; }
 <div class="dg" role="group" aria-label="칸별 지수 규칙 흐름도">
   <b>🇺🇸 미국</b>
   <div class="dg-flow">
-    <div class="dg-node"><span class="tg">200일선 위</span><b>SSO 100%</b><div class="dg-mix"><i class="k2" style="width:100%"></i></div><small>짝수해 SPY</small></div>
+    <div class="dg-node"><span class="tg">200일선 위</span><b>SPY 100%</b><div class="dg-mix"><i class="k1" style="width:100%"></i></div></div>
     <div class="dg-arr x">200일선 이탈</div>
     <div class="dg-node"><span class="tg">하락장</span><b>IEF · XLP · XLU · XLV</b><div class="dg-mix"><i class="ksh" style="width:100%"></i></div></div>
     <div class="dg-arr">VIX ≥ 30</div>
     <div class="dg-node"><span class="tg">공포 매수</span><b>SPY 33%</b><div class="dg-mix"><i class="k1" style="width:33.3%"></i><i class="ksh" style="width:66.7%"></i></div></div>
     <div class="dg-arr">시장 폭 급반등<br>· 200일선 회복</div>
-    <div class="dg-node"><span class="tg">복귀</span><b>SSO 100%</b><div class="dg-mix"><i class="k2" style="width:100%"></i></div><small>짝수해 SPY</small></div>
+    <div class="dg-node"><span class="tg">복귀</span><b>SPY 100%</b><div class="dg-mix"><i class="k1" style="width:100%"></i></div></div>
   </div>
   <b>🇰🇷 코스피</b>
   <div class="dg-flow">
@@ -295,7 +295,7 @@ footer { color: var(--muted); font-size: 13px; }
     <h2>설명</h2>
     <details><summary>티커 뜻</summary>
       <dl class="labels" style="margin-top:6px">
-        <dt class="num">SPY · SSO</dt><dd>S&amp;P500 1배 · 2배</dd>
+        <dt class="num">SPY</dt><dd>S&amp;P500 1배</dd>
         <dt class="num">069500</dt><dd>KODEX 200 (코스피200 1배)</dd>
         <dt class="num">229200 · 233740</dt><dd>KODEX 코스닥150 · 코스닥150레버리지</dd>
         <dt class="num">IEF</dt><dd>미국 중기채 (대피 자산의 50%)</dd>
@@ -333,12 +333,12 @@ footer { color: var(--muted); font-size: 13px; }
     </details>
     <details><summary>지수 규칙의 근거와 성과</summary>
       <div class="tw" style="margin-top:6px"><table>
-        <thead><tr><th>원화 연수익 (최대 낙폭)</th><th class="r">지수 보유</th><th class="r">이전 규칙</th><th class="r">현재 규칙</th></tr></thead>
+        <thead><tr><th>원화 연수익 (최대 낙폭)</th><th class="r">지수 보유</th><th class="r">현재 규칙</th></tr></thead>
         <tbody>
-          <tr><td>미국 (지수 + 주도주, 2005~)</td><td class="r">12.2% (−30%)</td><td class="r">16.8% (−31%)</td><td class="r">22.7% (−33%)</td></tr>
-          <tr><td>코스피 (지수 + 주도주, 2005~)</td><td class="r">9.2% (−51%)</td><td class="r">15.0% (−41%)</td><td class="r">16.0% (−29%)</td></tr>
-          <tr><td>코스닥 (지수, 2003~)</td><td class="r">1.6% (−68%)</td><td class="r">7.3% (−18%)</td><td class="r">21.0% (−33%)</td></tr>
-          <tr><td>세 칸 1/3씩 (지수, 2005~)</td><td class="r">—</td><td class="r">—</td><td class="r">19.8% (−22%)</td></tr>
+          <tr><td>미국 (1배)</td><td class="r">11.9% (−30%)</td><td class="r">13.2% (−24%)</td></tr>
+          <tr><td>코스피</td><td class="r">7.8% (−55%)</td><td class="r">12.5% (−29%)</td></tr>
+          <tr><td>코스닥 (홀수해 2배)</td><td class="r">2.1% (−68%)</td><td class="r">21.9% (−32%)</td></tr>
+          <tr><td>세 칸 1/3씩</td><td class="r">8.6% (−48%)</td><td class="r">16.9% (−20%)</td></tr>
         </tbody>
       </table></div>
       <ul class="plain" style="margin-top:8px">
@@ -346,7 +346,7 @@ footer { color: var(--muted); font-size: 13px; }
         <li><b>VIX 30에 나눠 사기</b>: 공포가 클수록 이후 수익이 높았습니다(연구와 3개 지수 × 3개 구간 모두). 더 빠질 확률도 30~40%라 나눠 삽니다.</li>
         <li><b>고물가 상승 → 미국 단기국채</b>: 미국 CPI 전년비가 4% 초과이고 6개월 전보다 높으면 미국·코스피 칸의 지수 부분을 SGOV·BIL로 옮깁니다. 이때는 주식과 채권이 같이 빠져서(1970년대·2022년) 채권 대피도 소용이 없었습니다. 원화 기준 2005년 이후 세 구간 모두 샤프가 올랐습니다. 독립된 고물가 국면이 4~5번뿐인 점은 한계입니다.</li>
         <li><b>코스닥 달력</b>: 11~4월 강세 · 5~10월 약세는 37개국 중 36개국에서 확인된 'Sell in May'와 같습니다. 코스닥은 200일선·VIX가 오히려 성과를 낮췄습니다.</li>
-        <li><b>홀수·짝수 해</b>: 짝수해(선거가 있는 해)가 약했습니다. 반복 횟수가 적어 코스피는 절반만, 나머지는 레버리지 배수에만 씁니다.</li>
+        <li><b>홀수·짝수 해</b>: 짝수해(선거가 있는 해)가 약했습니다. 코스닥에서 가장 뚜렷해 홀수해에 2배, 코스피는 짝수해 1~9월에 절반만 담습니다. 미국은 2배로 늘린 몫이 최근 20년 3년차에 손해여서 항상 1배입니다(2026-12-24 변경).</li>
         <li><b>1/3씩 · 연 1회</b>: '최적' 비중은 표본 밖에서 1/3씩보다 못했고, 1년에 한 번 맞춰도 매일 맞추는 것과 거의 같았습니다.</li>
       </ul>
     </details>
@@ -355,7 +355,7 @@ footer { color: var(--muted); font-size: 13px; }
         <li><b>주도주</b>: 종가 &gt; 50일 &gt; 150·200일선, 200일선 상승, 52주 고가 −25% 이내, 상대강도 상위 20%.</li>
         <li><b>베이스</b>: 크게 오른 뒤 흔들림이 줄며 쉬는 구간. 진입가 = 마지막 흔들림 고점 +0.2%.</li>
         <li><b>손절가</b>: 마지막 흔들림 저점과 진입가 −8% 중 가까운 값. 미국은 손익비 3 이상만 (한국은 손익비 조건 없음).</li>
-        <li><b>기대값 필터(미국)</b>: 마지막 눌림이 평소 흔들림의 1.77배 미만이면 과거 평균 0R이라 안 삼. 이상이면 +0.41R.</li>
+        <li><b>기대값 필터(미국)</b>: 마지막 눌림이 평소 흔들림의 1.77배 미만이면 안 삼. 이 기준은 재검증 중이며 미국 신호는 지금 참고용입니다.</li>
         <li><b>한국</b>: 마지막 흔들림 8% 이하만. 손익비 3 조건은 1990년 이후 상장폐지 종목까지 넣은 검증에서 매수를 10분의 1로 줄이면서 성과를 높이지 못해 뺐습니다(v6).</li>
         <li>적정주가 · 실적 · 수급 메모는 참고 표시만.</li>
       </ul>
@@ -371,7 +371,7 @@ footer { color: var(--muted); font-size: 13px; }
     <details><summary>자주 묻는 질문</summary>
       <dl class="labels" style="margin-top:6px">
         <dt>신호가 없어요</dt><dd>약한 시장에선 정상입니다. 지수 배분대로 들고 기다리면 됩니다.</dd>
-        <dt>2배가 부담돼요</dt><dd>SSO·233740 대신 SPY·229200(1배)으로 들어도 됩니다. 수익과 낙폭이 함께 줄어듭니다.</dd>
+        <dt>2배가 부담돼요</dt><dd>233740 대신 229200(1배)으로 들어도 됩니다. 수익과 낙폭이 함께 줄어듭니다.</dd>
         <dt>입력한 금액은 안전한가요</dt><dd>내 폰 브라우저에만 저장되고 서버로 보내지 않습니다.</dd>
         <dt>숫자가 어제와 같아요</dt><dd>휴장일이거나 갱신이 늦은 경우입니다. 맨 위 기준일을 확인하세요.</dd>
       </dl>

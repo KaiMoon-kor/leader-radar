@@ -3,7 +3,7 @@
 계좌를 미국 S&P500 · 코스피 · 코스닥 세 칸에 1/3씩 (매년 1월 첫 거래일에 다시 맞춤). 각 칸의 지수 부분:
 
 미국 S&P500 (배당 반영 SPY 종가 기준. 개별주 매수 보류는 S&P500 지수 기준 — data.stock_gate)
-  200일선 위            : 지수 전부. 홀수해 2배, 짝수해 1배
+  200일선 위            : 지수 전부, 항상 1배 (2026-12-24 사용자 지시로 홀수해 2배 삭제. 근거: election_cycle.py — 2005년 이후 임기 3년차의 추가 한 배는 연 -1%)
   200일선 아래 (하락장) : 전부 대피 자산 (미국 중기채 IEF 50% + 방어섹터 XLP·XLU·XLV 50%)
     VIX 30 이상 마감    : 지수 1/3 (1배)
     1/3 이후 시장 폭 급반등(상승 종목 비율 10일 평균이 40% 아래 -> 10일 안에 61.5% 위) : 지수 전부
@@ -33,6 +33,7 @@ MAIN = {"US": ("SPY", "S&P500"), "KR": ("KOSPI", "코스피")}
 SHELTER = "미국 중기채(IEF) 50% + 미국 방어섹터(XLP·XLU·XLV) 50%"
 SHELTER_NOTE = "국내 상장 ETF로 대신할 때는 환노출형만. 이름에 (H)가 붙은 환헤지형은 달러 효과가 없어 제외."
 TBILL = "미국 단기국채 (SGOV·BIL)"
+US_ODD_2X = False        # 미국 칸 홀수해 2배 (2026-12-24 끔). 코스닥 홀수해 2배는 유지
 CPI_FILE = Path(__file__).parent / "track" / "cpi.json"
 SLEEVES = {"US": "미국 S&P500", "KS": "코스피", "KQ": "코스닥"}
 PRODUCTS = {"US": ("S&P500 1배 (SPY·VOO)", "S&P500 2배 (SSO)"),
@@ -171,7 +172,7 @@ def sleeve_targets(spy, kospi, kosdaq, vix_df, thrust=None, infl=None):
     # 미국
     d = next_day(spy.index[-1])
     w, step, info = _index_part(spy, vix, v3, use_s2=False, thrust=thrust)
-    lev = 2.0 if (d.year % 2 == 1 and (step == "평상시" or step == "급반등 복귀")) else 1.0
+    lev = 2.0 if (US_ODD_2X and d.year % 2 == 1 and (step == "평상시" or step == "급반등 복귀")) else 1.0
     out["US"] = dict(w=w, L=lev, step=step, info=info, asof=str(spy.index[-1].date()))
     # 코스피: 한국 날짜보다 앞선 미국 VIX 만
     kd = kospi.index[-1]
