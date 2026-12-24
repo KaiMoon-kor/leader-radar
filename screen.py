@@ -1,6 +1,7 @@
 """주도주 스크리너. 실행: .venv\\Scripts\\python.exe screen.py [kr|us|all]"""
 import datetime as dt
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -124,7 +125,30 @@ def screen(market: str) -> dict:
             print("경고: 시가총액 조회 실패", int(df["mcap"].isna().sum()), "/", len(df), "-> 시총 필터 생략")
         else:
             df = df[df["mcap"].fillna(0) >= C.US_MIN_MCAP]
-    return {"regime": reg, "candidates": df, "sectors": sec_stat.sort_values("rank_pct", ascending=False)}
+    return {"bar_date": bar_date(idx, liquid), "regime": reg, "candidates": df, "sectors": sec_stat.sort_values("rank_pct", ascending=False)}
+
+
+DATES = Path(__file__).parent / "track" / "data_dates.json"   # 시장별 마지막으로 쓴 봉 날짜 (워크플로가 커밋)
+
+
+def bar_date(idx, prices):
+    """이번에 받은 시세의 기준일: 지수 마지막 봉과 종목 대다수의 마지막 봉 중 이른 쪽."""
+    stocks = pd.Series([d.index[-1] for d in prices.values() if len(d)]).mode().iloc[-1]
+    return min(pd.Timestamp(stocks), pd.Timestamp(next(iter(idx.values())).index[-1])).strftime("%Y-%m-%d")
+
+
+def check_date(m, new):
+    """이미 쓴 날짜보다 옛 시세면(야후가 최근 봉을 비워 줄 때가 있음) 알림 대상 시장은 중단해 이전 사이트를 유지한다.
+    다른 시장이면 그 시장 알림까지 막지 않도록 경고만 남긴다 (화면에 시장별 기준일이 표시됨)."""
+    old = json.loads(DATES.read_text(encoding="utf-8")) if DATES.exists() else {}
+    if new < old.get(m, ""):
+        msg = f"{m} 시세가 뒤로 감: 받은 것 {new} < 이미 쓴 것 {old[m]}"
+        if os.environ.get("FORCE_SESSION", "") in (m, ""):
+            raise RuntimeError(msg + " - 이전 사이트 유지")
+        print("경고:", msg)
+        return
+    old[m] = new
+    DATES.write_text(json.dumps(old), encoding="utf-8")
 
 
 def main():
@@ -132,6 +156,8 @@ def main():
     today = dt.date.today().isoformat()
     for m in (["kr", "us"] if which == "all" else [which]):
         r = screen(m)
+        check_date(m.upper(), r["bar_date"])
+        print(m.upper(), "시세 기준일", r["bar_date"])
         df = r["candidates"]
         df.to_csv(OUT / f"{today}_{m}_candidates.csv", index=False, encoding="utf-8-sig")
         (OUT / f"{today}_{m}_regime.json").write_text(

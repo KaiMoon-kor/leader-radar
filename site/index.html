@@ -219,7 +219,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
 <div class="wrap">
   <header class="top">
     <h1>주도주 레이더</h1>
-    <div class="sub">기준일 <span id="asof" class="mono">—</span> · 환율 <span id="fx" class="mono">—</span>원 <span id="stale" class="stale"></span> · <a href="guide.html" style="color:var(--accent)">사용법</a></div>
+    <div class="sub">종가 기준 <span id="asof" class="mono">—</span> · 환율 <span id="fx" class="mono">—</span>원 <span id="stale" class="stale"></span> · <a href="guide.html" style="color:var(--accent)">사용법</a></div>
     <p class="lede" id="lede">불러오는 중…</p>
   </header>
 
@@ -1152,7 +1152,9 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
   }
 
   function renderStatic() {
-    $('asof').textContent = DATA.date; $('fx').textContent = f0(DATA.fx);
+    // 시장마다 실제로 반영된 마지막 장 날짜 (갱신한 날이 아니라 시세 날짜)
+    const bar = (m) => { const r = DATA.candidates.find((x) => x.market === m && x.chart && x.chart.d); return r ? r.chart.d[r.chart.d.length - 1] : '—'; };
+    $('asof').textContent = `미국 ${bar('US')} · 한국 ${bar('KR')}`; $('fx').textContent = f0(DATA.fx);
     const days = (Date.now() - new Date(DATA.date + 'T00:00:00+09:00').getTime()) / 864e5;
     $('stale').textContent = days > 4 ? ` · ${Math.floor(days)}일 전 데이터` : '';
     const R = DATA.regime;

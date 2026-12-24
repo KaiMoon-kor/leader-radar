@@ -1,0 +1,40 @@
+"""화면만 배포할 때 쓰는 데이터 준비 (site.yml). 시세를 다시 받지 않는다.
+
+  python site_only.py live          현재 공개 사이트의 데이터를 그대로 사용
+  python site_only.py dir <폴더>    과거 실행의 Pages 산출물(data/ 포함 폴더)에서 데이터를 가져옴
+NaN 등 잘못된 값은 build_site.dump 가 정리하고, latest.json 이 없으면 실패한다.
+"""
+import json
+import sys
+from pathlib import Path
+
+import requests
+
+import build_site as B
+
+FILES = ("latest.json", "prices.json", "dropped.json", "narrative_charts.json")
+LIVE = "https://kaimoon-kor.github.io/leader-radar/data/"
+
+
+def main():
+    for f in FILES:
+        try:
+            if sys.argv[1] == "live":
+                r = requests.get(LIVE + f, timeout=60)
+                r.raise_for_status()
+                o = json.loads(r.content.decode("utf-8"))
+            else:
+                o = json.loads((Path(sys.argv[2]) / "data" / f).read_text(encoding="utf-8"))
+        except Exception as e:
+            if f == "latest.json":
+                raise
+            print("건너뜀", f, repr(e)[:120])
+            continue
+        if f == "latest.json":
+            o["sectors"] = {m: [s for s in v if isinstance(s.get("sector"), str)] for m, v in o["sectors"].items()}
+        B.dump(f, o)
+        print("데이터", f, o.get("date", "") if isinstance(o, dict) else len(o))
+
+
+if __name__ == "__main__":
+    main()

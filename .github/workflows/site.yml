@@ -1,0 +1,65 @@
+name: 화면만 배포
+
+# 시세를 다시 받지 않고 화면(site/)만 바꿔 올린다. 데이터는 현재 사이트 것 또는 과거 실행 것을 쓴다.
+# (2026-12-24: 화면 수정 때문에 전체 갱신을 돌렸다가 야후가 하루 전 시세를 줘서 사이트가 뒤로 간 일이 있음)
+on:
+  workflow_dispatch:
+    inputs:
+      data_run:
+        description: "데이터를 가져올 일일 갱신 실행 번호 (비우면 현재 사이트 데이터)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONIOENCODING: utf-8
+      DATA_RUN: ${{ inputs.data_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - name: 과거 실행의 산출물 받기
+        if: inputs.data_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: old
+          run-id: ${{ inputs.data_run }}
+          github-token: ${{ github.token }}
+      - name: 데이터 준비
+        run: |
+          if [ -n "$DATA_RUN" ]; then
+            mkdir -p old/site && tar -xf old/artifact.tar -C old/site
+            python site_only.py dir old/site
+          else
+            python site_only.py live
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
