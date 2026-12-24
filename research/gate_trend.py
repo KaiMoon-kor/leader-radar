@@ -41,7 +41,8 @@ def shelter_us(cal):
     return (0.5 * r["IEF"] + 0.5 * r[["XLP", "XLU", "XLV"]].mean(axis=1)).where(r["IEF"].notna(), bill).fillna(0)
 
 
-def main(m):
+def main(m, syms=None, idx=None, free_only=False):
+    """syms: 살 수 있는 종목 제한(코스피/코스닥 나누기), idx: 빈칸을 채울 지수 일별 수익, free_only: 관문 없는 일별 수익만 돌려줌 (full_rules.py)"""
     pd.set_option("display.width", 250)
     px = B3.us_full() if m == "US" else B3.kr_full()
     st = "1996" if m == "US" else "2003"
@@ -54,6 +55,8 @@ def main(m):
     tr = (C > s50) & (s50 > s150) & (s150 > s200) & (s200 > s200.shift(22)) & (C >= C.rolling(252).min() * 1.3) & (C >= C.rolling(252).max() * 0.75)
     rs = (0.4 * (C / C.shift(63) - 1) + 0.2 * (C / C.shift(126) - 1) + 0.2 * (C / C.shift(189) - 1) + 0.2 * (C / C.shift(252) - 1)).where(ok).rank(axis=1, pct=True) * 100
     lead = (tr & (rs >= 80)).fillna(False)
+    if syms is not None:
+        lead = lead & pd.Series(C.columns.isin(syms), index=C.columns)
     lr = np.log(C / C.shift(1)).clip(-.4, .4)
     vq = lr.rolling(120, min_periods=100).std().where(ok).rank(axis=1, pct=True)
     cal, cols = C.index, list(C.columns)
@@ -63,6 +66,8 @@ def main(m):
     fv, gone = F.values, C.isna().rolling(10).sum().ge(10).values
     b50, b200 = (F < s50.ffill()).values, (F < s200.ffill()).values
     ix = V.index_tr(m).reindex(cal).ffill().pct_change().fillna(0)
+    if idx is not None:
+        ix = idx.reindex(cal).fillna(0)
     g = bt3._index_close("US").dropna()
     gu = (g > g.rolling(200).mean()).astype(float)
     if m == "US":
@@ -174,6 +179,8 @@ def main(m):
     M = [("T1 50일선 이탈 매도", "50", "all"), ("T2 200일선 이탈 매도", "200", "all"), ("T3 고점 -25% 매도", "trail", "all"), ("T4 매월 RS 상위 20", "month", "all"), ("T5 낮은 변동성·200일선", "200", "low")]
     if m == "US":
         M.append(("T6 강한 업종 큰 주도주(이미 본 단서)", "big", "big"))
+    if free_only:
+        return {nm: sim(kind, always, src)[0] for nm, kind, src in M}
     for gn, gate in gates.items():
         gi, gw = gated(ix, gate, .001), gated(ew, gate, .0015)
         print(f"\n===== {m} 주식, 관문 {gn} 200일선 | 관문 열린 날 {gate[cal >= '2010'].mean() * 100:.0f}%, 전환 연 {np.abs(np.diff(gate[cal >= '2010'].astype(int))).sum() / 17:.1f}번 | 자료 끝 {cal[-1].date()}")
