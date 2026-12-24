@@ -152,7 +152,7 @@ def kr():
         pre = safe & (rs < 80) & ~D["was"]
         ld = safe & D["lead"]
         half = c3.where(ld).rank(axis=1, pct=True)
-        S = {"K1 외국인 1개월 증가 상위": (c1, safe & has & (c1 > 0)), "K2 외국인 3개월 증가 상위": (c3, safe & has & (c3 > 0)), "K3 조용한 매집 · 되기 전": (c3, pre & (c3 > 0) & F["r63"].between(-.1, .1)),
+        S = {"K1 외국인 1개월 증가 상위": (c1, safe & has & (c1 > 0)), "K2 외국인 3개월 증가 상위": (c3, safe & has & (c3 > 0)), "K3 조용한 매집 · 되기 전": (c3, pre & (c3 > 0) & (F["r63"] >= -.1) & (F["r63"] <= .1)),
              "K4 주도주 · 외국인 증가 절반": (rs, ld & (half > .5)), "K5 주도주 · 외국인 감소 절반": (rs, ld & (half <= .5))}
         ix = V.index_tr("KR").reindex(D["close"].index).ffill().pct_change()
         uni = PL.port(D, safe.astype(float).where(safe), safe, 100000, 1, 0.0025)[0]
@@ -190,7 +190,7 @@ def kr():
         x = x[x["v"] <= .6]
         if len(x) >= 40:
             k = x["s"].rank(pct=True)
-            rows.append((t, x["f"][k > .9].mean() - x["f"].mean(), x["f"][k <= .1].mean() - x["f"].mean(), x["s"].corr(x["f"], method="spearman")))
+            rows.append((t, x["f"][k > .9].mean() - x["f"].mean(), x["f"][k <= .1].mean() - x["f"].mean(), x["s"].rank().corr(x["f"].rank())))
     z = pd.DataFrame(rows, columns=["t", "상위10%", "하위10%", "순위상관"]).set_index("t")
     h = len(z) // 2
     print("K6 기관+외국인 20일 순매수 (위험 1~3), 다음 3개월 평균 대비 %p:", {n: {c: round(float(q[c].mean()) * (100 if c != "순위상관" else 1), 2) for c in z} for n, q in ((f"앞 {str(z.index[0])[:7]}~", z.iloc[:h]), (f"뒤 {str(z.index[h])[:7]}~", z.iloc[h:]))})
