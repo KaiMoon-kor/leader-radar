@@ -12,6 +12,7 @@
 기간: 반응만 쓰는 것 2011~17 / 2018~26, 이익을 쓰는 것 2016~20 / 2021~26.
 합격: 두 기간 모두 계좌 연수익과 샤프가 지금 운영(v6.4)보다, 그리고 지수만 있는 계좌보다 높음 + 지금 운영 대비 월 t >= 2.9 (2~2.9 단서, 20가지를 봄) + 매수를 3거래일 늦춰도 지금 운영보다 높음.
 한계: '매출액·손익구조 30% 변경' 공시는 자료에 없음(잠정실적과 정기보고서만). 월별 영업실적 공시가 섞일 수 있음(40일 간격으로 걸러 냄). 제출 시각을 몰라 하루 더 기다림.
+결과를 보기 전에 고친 것(실제 운영과 다르던 점): [나] 는 거른 뒤에 중복 신호를 정리, [다] 는 이미 보유 중인 종목을 또 사지 않음.
 """
 import pickle
 
@@ -41,14 +42,15 @@ def main():
     got, oseq = {}, V.seq
 
     def keep(t, ex, d=True):
-        got["t"] = oseq(t, ex, d)
-        return got["t"]
+        got["t"] = t
+        return oseq(t, ex, d)
     V.seq = keep
-    now = {}
+    raw, now = {}, {}
+    ends = lambda t: t.assign(exit_date=t["d_E5"], exit_px=t["x_E5"])
     for k in ("KS", "KQ"):
         FR.live_trades(k, S, meta)
-        t = got["t"]
-        now[k] = t.assign(exit_date=t["d_E5"], exit_px=t["x_E5"])
+        raw[k] = got["t"]
+        now[k] = ends(oseq(raw[k], "E5"))
     V.seq = oseq
 
     def acct(T):
@@ -112,9 +114,9 @@ def main():
         """v6.4 거래마다 신호 전 마지막 발표(반응까지 다 나온 것, 120일 안)의 백분위"""
         by = {s: (cal[np.minimum(x["d"].values + 1, len(cal) - 1)], x[col].values) for s, x in e.groupby("s")}
         f = {}
-        for k in now:
+        for k in raw:
             v = []
-            for s, sd in zip(now[k]["sym"], now[k]["sig_date"]):
+            for s, sd in zip(raw[k]["sym"], raw[k]["sig_date"]):
                 z = np.nan
                 if s in by:
                     j = by[s][0].searchsorted(sd, side="right") - 1
@@ -124,12 +126,22 @@ def main():
             f[k] = np.array(v, float)
         return f
     gg, rr = recent(G, "p_g"), recent(R, "p_car")
-    print("v6.4 거래 중 최근 실적이 있는 비율:", {k: f"이익 {np.isfinite(gg[k][(now[k].entry_date >= '2016').values]).mean():.0%} 반응 {np.isfinite(rr[k][(now[k].entry_date >= '2011').values]).mean():.0%}" for k in now})
-    cut = lambda f, q: {k: now[k][~np.isfinite(f[k]) | q(f[k])] for k in now}
+    print("v6.4 거래 중 최근 실적이 있는 비율:", {k: f"이익 {np.isfinite(gg[k][(raw[k].entry_date >= '2016').values]).mean():.0%} 반응 {np.isfinite(rr[k][(raw[k].entry_date >= '2011').values]).mean():.0%}" for k in raw})
+    cut = lambda f, q: {k: ends(V.seq(raw[k][~np.isfinite(f[k]) | q(f[k])], "E5")) for k in raw}
+    assert all(cut(gg, lambda x: x > -1)[k].equals(now[k]) for k in now)       # 아무것도 안 거르면 지금 운영과 같아야 함
     Fz = {"F1 이익 증가 하위 30% 제외": (gg, lambda x: x >= .3, PG), "F2 이익 증가 상위 50% 만": (gg, lambda x: x >= .5, PG), "F3 발표 반응 하위 30% 제외": (rr, lambda x: x >= .3, PR), "F4 발표 반응 상위 50% 만": (rr, lambda x: x >= .5, PR)}
 
     mo = lambda r, lo: (1 + r.loc[lo:]).resample("ME").prod() - 1
     f = lambda x: "{:.1f}%({:.0f}) {:.2f}".format(x[0] * 100, x[1] * 100, x[2])
+
+    def one(t):
+        """같은 종목을 보유 중이면 새 신호는 무시 (같은 날이면 v6.4 신호가 먼저)"""
+        keep, end = [], {}
+        for i, s, a, b in t.reset_index()[["index", "sym", "entry_date", "exit_date"]].sort_values(["entry_date", "index"]).itertuples(index=False):
+            if s not in end or a > end[s]:
+                keep.append(i)
+                end[s] = b
+        return t.loc[sorted(keep)]
 
     def row(nm, T, P, late=None):
         a, n = acct(T)
@@ -150,7 +162,7 @@ def main():
             if A[n][1] is P:
                 def both(late):
                     t = trades(A[n][0], late)
-                    return {k: pd.concat([now[k], t[k]], ignore_index=True) for k in now}
+                    return {k: one(pd.concat([now[k], t[k]], ignore_index=True)) for k in now}
                 rows.append(row("[다] v6.4 + " + n, both(0), P, both(3)))
         print(pd.DataFrame(rows).to_string(index=False))
 

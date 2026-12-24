@@ -48,7 +48,7 @@ def call(path, raw=False, **p):
         if j.get("status") == "020":
             raise SystemExit("DART 하루 한도 초과")
         return j
-    return {"status": "999"}
+    raise SystemExit(f"DART 접속 실패: {path}")               # 빈 파일이 '성공'으로 남지 않게 작업을 실패로 끝낸다 (2026-12-24 2011년이 그랬음)
 
 
 def filings(end, y):
