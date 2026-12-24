@@ -19,10 +19,49 @@ MAX_ROWS = 5
 NARTAG = {}         # "시장:종목" -> 내러티브 배지 (site/data/latest.json narrative.tags), build()에서 채움
 
 
-def nar_rank(r):
-    """내러티브에 속하고 경고(과열·정책·반증) 없는 후보를 위로 (사용자 지시 2026-12-21). 같은 매수 단계 안에서만."""
-    g = NARTAG.get(f"{r['market']}:{r['symbol']}") or []
-    return 0 if any(not x.get("warn") for x in g) else 1
+TIER1_MAX = 8
+
+
+def _f(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return float("nan")
+
+
+def gap(r):
+    return _f(r.get("plan_entry")) / _f(r.get("close")) - 1      # + 면 아직 진입가 아래
+
+
+def noisy(r):
+    return r["market"] == "US" and _f(r.get("vol5")) >= 1
+
+
+def tiers(rows):
+    """한 시장 후보를 (1순위, 2순위)로. site/index.html 의 tiers() 와 같은 규칙 — 한쪽을 바꾸면 다른 쪽도 바꿀 것."""
+    step = lambda r: 0 if r["action"] in BUY else 1
+    over = lambda r: _f(r.get("close")) > _f(r.get("entry_max"))
+    last = lambda r: _f((r.get("contractions") or [99])[-1])
+    key = lambda r: (step(r), noisy(r), last(r) if r["market"] == "KR" else abs(gap(r)))
+    c = sorted([r for r in rows if r["action"] in BUY + WAIT], key=key)
+    ok = [r for r in c if (step(r) == 0 and not over(r)) or (r["action"] == "지수 약세 보류" and gap(r) > 0 and not noisy(r))]
+    ids = {id(r) for r in ok}
+    rest = ok[TIER1_MAX:] + [r for r in c if id(r) not in ids]
+    rest.sort(key=lambda r: (step(r), r["action"] == "관찰"))    # 안정 정렬: 같은 단계 안 순서 유지
+    return ok[:TIER1_MAX], rest
+
+
+def why(r):
+    """진입가까지 거리 등 한 줄 이유 (사이트 카드와 같은 내용, 짧게)."""
+    g = gap(r)
+    if g != g:
+        return ""
+    s = f"진입가까지 +{g * 100:.1f}%" if g > 0 else f"진입가 {-g * 100:.1f}% 넘음"
+    if _f(r.get("close")) > _f(r.get("entry_max")):
+        s += "(시가 상한 초과)"
+    if r["market"] == "US":
+        s += " · 거래량 늘어남" if noisy(r) else " · 거래량 조용"
+    return s
 
 
 def e(s):
@@ -54,7 +93,7 @@ def cand(r):
         bits.append(f"손절 -{r['stop_pct'] * 100:.0f}%")
     if rr and rr == rr:   # NaN 제외 (v6 한국은 손익비 없이도 매수 후보)
         bits.append(f"손익비 {rr:.1f}")
-    tag = [r["action"]]
+    tag = [r["action"]] + ([why(r)] if why(r) else [])
     if r.get("ev") is not None:
         tag.append(f"기대값 {r['ev']:+.2f}R")
     if r.get("fv_label"):
@@ -157,15 +196,15 @@ def todo_block(m, d, hs, st, sleeves=None, prev=None):
             out.append(f"🔴 {when}: <b>{e(short(h['name'], 14))}</b> ({why})")
             done.add(h.get("symbol"))
     held = {str(h.get("symbol")) for h in hs}            # 신규 매수 주문 (이미 보유한 종목 제외)
-    buys = [r for r in d["candidates"] if r["market"] == m and r["action"] in BUY and str(r["symbol"]) not in held]
-    buys.sort(key=lambda r: (BUY.index(r["action"]), -(r.get("ev") or 0), -(r.get("cz") or 0)))
+    one, two = tiers([r for r in d["candidates"] if r["market"] == m])
+    buys = [r for r in one + two if r["action"] in BUY and str(r["symbol"]) not in held]   # 사이트와 같은 순서
     kr = m == "KR"
     for r in buys[:3]:
         nm = short(r["name"], 10) if kr else r["symbol"]
         mx = f" (시가 {price(r['entry_max'], kr)}↑면 패스)" if r.get("entry_max") else ""
         out.append(f"🛒 매수 주문: <b>{e(nm)}</b> {price(r['plan_entry'], kr)}{mx} · 손절 {price(r['stop'], kr)}")
     if len(buys) > 3:
-        out.append(f"   외 {len(buys) - 3}건은 아래 후보 참고")
+        out.append(f"   외 {len(buys) - 3}건은 대시보드 참고")
     for h in hs:                                         # 4) 지켜볼 것
         if h.get("level") == 1 and h.get("symbol") not in done:
             out.append(f"👀 관찰: {e(short(h['name'], 14))} ({e(str(h.get('status')).split('→')[0].strip())})")
@@ -328,21 +367,27 @@ def build(m=None):
     lines += tb
 
     c = [r for r in d["candidates"] if r["market"] == m]
-    buy = [r for r in c if r["action"] in BUY]
-    wait = [r for r in c if r["action"] in WAIT]
+    one, two = tiers(c)                                  # 사이트 후보 탭과 같은 단계·순서
+    buy = [r for r in one + two if r["action"] in BUY]
+    hold = [r for r in one if r["action"] not in BUY]
+    rest = [r for r in two if r["action"] not in BUY]
     NARTAG.clear()
     NARTAG.update((d.get("narrative") or {}).get("tags") or {})
-    key = lambda r: (BUY.index(r["action"]) if r["action"] in BUY else 9, nar_rank(r), -(r.get("ev") or 0), -(r.get("cz") or 0))
     lines += ["", "<b>🎯 매수 후보</b>"]
     if buy:
-        for r in sorted(buy, key=key)[:MAX_ROWS]:
-            lines += [cand(r)]
+        lines += [cand(r) for r in buy[:MAX_ROWS]]
+        if len(buy) > MAX_ROWS:
+            lines.append(f"외 {len(buy) - MAX_ROWS}개는 대시보드")
     else:
         lines.append("오늘 매수 신호 없음")
-    if wait:
-        lines += ["", f"<b>👀 대기 {len(wait)}</b> (지수 회복·돌파 시 후보)"]
-        for r in sorted(wait, key=lambda r: (nar_rank(r), -(r.get("ev") or 0), -(r.get("cz") or 0)))[:MAX_ROWS - min(len(buy), MAX_ROWS - 2)]:
-            lines += [cand(r)]
+    if hold:
+        lines += ["", f"<b>👀 1순위 대기 {len(hold)}</b> (지수 회복 시 먼저 볼 종목, 지금은 매수 보류)"]
+        lines += [cand(r) for r in hold[:MAX_ROWS]]
+        if len(hold) > MAX_ROWS:
+            lines.append(f"외 {len(hold) - MAX_ROWS}개는 대시보드")
+    if rest:
+        nm = [short(r["name"], 8) if r["market"] == "KR" else r["symbol"] for r in rest[:8]]
+        lines += ["", f"<b>{'2순위' if hold else '지켜보기'} {len(rest)}</b> " + e(", ".join(nm)) + (" 등" if len(rest) > 8 else "")]
     return "\n".join(lines), snap
 
 
