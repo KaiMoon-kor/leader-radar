@@ -79,6 +79,7 @@ def main(m):
         if x2 is None and (w > p0).all():
             B["안 눌림"].append((i, d + 41))
         B["무작위 날"].append((i, d + 4 + int(rng.integers(0, 38))))
+    REC["_B"], REC["_ev"], REC["_cal"] = B, ev, cal          # kr_earn_full.py 가 진입일을 다시 씀
     np_ = (~ev["lead"]) & (~ev["was"]) & ev["rs"].between(40, 80)
     lu = np.log1p(uni).cumsum().values
 

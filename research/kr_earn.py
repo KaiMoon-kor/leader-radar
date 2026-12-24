@@ -1,4 +1,5 @@
-"""한국 실적 발표로 이길 수 있나 (2026-12-24). python research/kr_earn.py   자료: data/bt/dart/{filings,accounts}.csv.gz
+"""한국 실적 발표로 이길 수 있나 (2026-12-24). python research/kr_earn.py   자료: data/bt/dart2/dart-연도/{filings,accounts}_연도.csv.gz + data/bt/dart/accounts.csv.gz(2015·2016)
+이 파일은 진단용(대피·3시장 규칙 없음). 판정은 kr_earn_full.py (전체 규칙 계좌)
 
 ===== 결과 전에 고정 =====
 발표일: 잠정실적 공시(I002) 제출일. 그 분기에 없으면 정기보고서 제출일. 제출 시각을 모르므로 반응 = 제출 전날 종가 ~ 다음 날 종가 (전 종목 평균 대비).
@@ -26,8 +27,26 @@ PG = [("2016~20", "2016", "2020"), ("2021~26", "2021", "2026")]
 tt = lambda d: d.mean() / (d.std() / np.sqrt(len(d)))
 
 
+def load(kind):
+    import csv
+    import glob
+    import gzip
+    d = [pd.read_csv(f, dtype=str) for f in sorted(glob.glob(f"data/bt/dart2/*/{kind}_*.csv.gz"))]
+    if kind == "accounts":                                   # 첫 실행이 시간 초과로 끊겨 파일 끝이 잘렸음 -> 온전히 받은 2015·2016 만
+        rows = []
+        try:
+            with gzip.open("data/bt/dart/accounts.csv.gz", "rt", encoding="utf-8") as fh:
+                for r in csv.DictReader(fh):
+                    if r["year"] in ("2015", "2016"):
+                        rows.append(r)
+        except EOFError:
+            pass
+        d.insert(0, pd.DataFrame(rows))
+    return pd.concat(d, ignore_index=True)
+
+
 def quarters():
-    a = pd.read_csv("data/bt/dart/accounts.csv.gz", dtype=str)
+    a = load("accounts")
     a["stock_code"] = a["stock_code"].str.strip().str.zfill(6)
     num = lambda s: pd.to_numeric(s.astype(str).str.replace(",", ""), errors="coerce")
     for c in ("q_amt", "cum_amt", "prev_q_amt", "prev_cum_amt"):
@@ -144,10 +163,10 @@ def main():
         print(f"{nm} 5등분 뒤 63일 (전 종목 평균 대비 %):", {pn: {int(k): round(v * 100, 1) for k, v in f[(y >= int(a)) & (y <= int(b))].groupby(q).mean().items()} for pn, a, b in PER})
         return f
 
-    F = pd.read_csv("data/bt/dart/filings.csv.gz", dtype=str)
+    F = load("filings")
     F["stock_code"] = F["stock_code"].fillna("")
     F = F[F["stock_code"].str.len() == 6]
-    pre = F[(F["kind"] == "I002") & F["report_nm"].str.contains("잠정") & ~F["report_nm"].str.contains("자회사|정정|월")]
+    pre = F[(F["kind"] == "I002") & F["report_nm"].str.contains("잠정") & ~F["report_nm"].str.contains("자회사|정정|첨부|월")]
     rep = F[F["kind"].str.startswith("A") & ~F["report_nm"].str.contains("정정|첨부")]
     print("잠정실적", len(pre), "정기보고서", len(rep), "|", pre["report_nm"].value_counts().head(4).to_dict())
     pre, rep = pre.assign(t=pd.to_datetime(pre["date"])), rep.assign(t=pd.to_datetime(rep["date"]))
