@@ -38,6 +38,13 @@ def regate(o):
             c["action"], c["risk_pct"] = "참고용", 0.0
         if c.get("ev") is not None:
             c["ev"] = A.ev_estimate(c["market"], c.get("cz") or float("nan"))
+    import risk_model as RM
+    kr = RM.saved()
+    for c in o["candidates"]:                        # 한국 위험 등급 (없는 데이터면 마지막 등급으로 채움)
+        if c["market"] == "KR":
+            c["risk"] = c.get("risk") or kr.get(c["symbol"])
+            if (c["risk"] or {}).get("grade", 0) > RM.MAX_GRADE and c["action"] in ("매수 검토", "매수 검토(거래량 확인)", "돌파 대기"):
+                c["action"], c["risk_pct"] = "위험 제외", 0.0
     o["rules"].update(ev=C.EV_EST, expect=C.EXPECT, version=C.RULE_VERSION, ref_only=C.REF_ONLY)
     print("미국 매수 기준", g, "| 보류로 바꾼 종목", n)
 

@@ -97,6 +97,8 @@ def cand(r):
     tag = [r["action"]] + ([why(r)] if why(r) else [])
     if r.get("ev") is not None:
         tag.append(f"기대값 {r['ev']:+.2f}R")
+    if r.get("risk"):
+        tag.append(f"위험 {r['risk']['grade']}등급")
     if r.get("fv_label"):
         tag.append(r["fv_label"])
     if any(x.get("tone") == "악재" for x in (r.get("dart") or [])):
@@ -389,6 +391,9 @@ def build(m=None):
         lines += [cand(r) for r in hold[:MAX_ROWS]]
         if len(hold) > MAX_ROWS:
             lines.append(f"외 {len(hold) - MAX_ROWS}개는 대시보드")
+    ex = [short(r["name"], 8) for r in c if r["action"] == "위험 제외"]
+    if ex:
+        lines += ["", f"<b>⚠️ 위험 등급으로 제외 {len(ex)}</b> " + e(", ".join(ex[:6])) + (" 등" if len(ex) > 6 else "")]
     if rest:
         nm = [short(r["name"], 8) if r["market"] == "KR" else r["symbol"] for r in rest[:8]]
         lines += ["", f"<b>{'2순위' if hold else '지켜보기'} {len(rest)}</b> " + e(", ".join(nm)) + (" 등" if len(rest) > 8 else "")]

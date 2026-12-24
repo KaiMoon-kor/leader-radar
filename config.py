@@ -47,7 +47,7 @@ KR_MAX_LAST_CONTR = 8.0            # 한국: 마지막 수축 8% 이하만 매�
 # ---- 실전 추적·규칙 변경 정책 (track.py / review.py) ----
 # 매수 신호를 내지 않고 참고용으로만 보여 줄 시장 (미국: 재검증 끝날 때까지, 사용자 지시 2026-12-24)
 REF_ONLY = {"US": True, "KR": False}
-RULE_VERSION = "v6.2 2026-12-24"          # 규칙을 바꿀 때마다 올리고 CHANGELOG.md 에 기록
+RULE_VERSION = "v6.3 2026-12-24"          # 규칙을 바꿀 때마다 올리고 CHANGELOG.md 에 기록
 # 손익비 계산 시 1차 목표를 2년 고점에서 자를지. 미국은 자르지 않음 (bt2.py: 학습·검증 모두 개선)
 RR_TARGET_CAP = {"US": False, "KR": True}
 REVIEW_MIN_TRADES = 50                   # 시장별 현재 버전 종료 거래가 이만큼 쌓이기 전엔 규칙 변경 금지

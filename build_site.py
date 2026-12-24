@@ -17,7 +17,7 @@ KEEP = ["market", "symbol", "name", "sector", "close", "rs", "sector_rank", "sec
         "state", "action", "grade", "is_vcp", "new_high_zone", "pivot", "plan_entry", "stop", "stop_pct",
         "target1", "rr", "base_depth", "base_len", "dry_up", "vol5", "breakout_vol",
         "ev", "cz", "entry_max", "earn_note", "retail_note", "risk_pct", "sma50_now", "contractions",
-        "fv", "fv_up", "fv_label", "fv_method", "fv_note", "rr_value", "dart", "base_pts"]
+        "fv", "fv_up", "fv_label", "fv_method", "fv_note", "rr_value", "dart", "base_pts", "risk"]
 
 
 def clean(o):

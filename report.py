@@ -9,6 +9,7 @@ import pandas as pd
 
 import analysis as A
 import config as C
+import risk_model as RM
 import data as D
 import narrative as N
 import valuation as V
@@ -36,6 +37,9 @@ def action(row, idx_above200):
         return "지수 약세 보류"
     if C.REF_ONLY.get(row["market"]) and (st.startswith("돌파") or st == "피벗 근접"):
         return "참고용"                     # 재검증 중인 시장: 매수 신호를 내지 않음
+    # 한국 위험 등급 4·5 (risk_model.py): 매수 신호에서 제외. 등급을 못 매긴 종목(상장 1년 미만 등)은 그대로
+    if row["market"] == "KR" and row.get("risk_grade", 0) > RM.MAX_GRADE and (st.startswith("돌파") or st == "피벗 근접"):
+        return "위험 제외"
     if st.startswith("돌파"):
         return "매수 검토" if st == "돌파" else "매수 검토(거래량 확인)"
     if st == "피벗 근접":
@@ -121,6 +125,16 @@ def main():
     # 백테스트와 같은 기준 지수: 미국 S&P500 지수(^GSPC, 배당 미반영), 한국 KOSPI. 미국은 확인 안 되면(None) 보류
     idx_above200 = {"US": regimes.get("US", {}).get("stock_gate", {}).get("above200") is True,
                     "KR": regimes.get("KR", {}).get("KOSPI", {}).get("above200", True)}
+    kr_risk = {}
+    try:
+        kr_risk = RM.live()
+        if kr_risk:
+            RM.save(kr_risk, today)
+    except Exception as e:
+        print("위험 등급 실패 -> 마지막 등급 사용:", repr(e)[:150])
+    kr_risk = kr_risk or RM.saved()
+    df["risk_grade"] = [kr_risk.get(s, {}).get("grade", 0) if m == "KR" else 0 for m, s in zip(df["market"], df["symbol"])]
+    print("한국 위험 등급:", len(kr_risk), "종목")
     df["action"] = df.apply(lambda r: action(r, idx_above200), axis=1)
     # 내러티브 점수는 손익비 기준을 통과한 종목만 (조회 시간 절약)
     # 실적·수급 메모는 참고 표시용 (v5: 점수·비중에는 쓰지 않음 — 백테스트에서 수익과 관계없음)
@@ -165,6 +179,7 @@ def main():
         rec = {k: (None if isinstance(v, float) and np.isnan(v) else v) for k, v in r.to_dict().items()}
         rec.update(v)
         rec["dart"] = disc.get(r["symbol"])
+        rec["risk"] = kr_risk.get(r["symbol"]) if kr else None
         rec["ev"] = A.ev_estimate(r["market"], r.get("cz", np.nan))
         if v.get("fv") and entry > r["stop"]:
             rec["rr_value"] = round((v["fv"] - entry) / (entry - r["stop"]), 2)
@@ -179,7 +194,7 @@ def main():
         rec["chart"] = chart_series(prices[r["symbol"]]) if r["symbol"] in prices else None
         out.append(rec)
     order = {"매수 검토": 0, "매수 검토(거래량 확인)": 1, "돌파 대기": 2, "참고용": 3, "지수 약세 보류": 3, "관찰": 4,
-             "기대값 낮음": 5, "수축 미완성": 6, "베이스 미완성": 7, "손익비 부족": 8, "추격 금지": 9}
+             "위험 제외": 5, "기대값 낮음": 5, "수축 미완성": 6, "베이스 미완성": 7, "손익비 부족": 8, "추격 금지": 9}
     out.sort(key=lambda x: (order.get(x["action"], 10), -(x.get("ev") or 0), -(x.get("cz") or 0)))
     dropped = remember_and_dropped(out, prices, today)
     payload = {"date": today, "fx": fx, "regime": regimes, "sectors": sectors,

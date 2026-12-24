@@ -28,6 +28,20 @@ def grades(prices: dict) -> dict:
     return {s: {"grade": int(np.ceil(min(max(p[s] * 5, 1e-9), 5))), "vol": round(float(v[s] * np.sqrt(252)), 3), "pct": round(float(p[s]) * 100)} for s in v}
 
 
+def save(g: dict, date: str):
+    """화면만 배포(site_only.py)할 때 쓰도록 마지막 등급을 보관 (track/ 은 워크플로가 커밋)."""
+    import json
+    from pathlib import Path
+    (Path(__file__).parent / "track" / "kr_risk.json").write_text(json.dumps({"date": date, "grades": g}, separators=(",", ":")), encoding="utf-8")
+
+
+def saved() -> dict:
+    import json
+    from pathlib import Path
+    p = Path(__file__).parent / "track" / "kr_risk.json"
+    return json.loads(p.read_text(encoding="utf-8"))["grades"] if p.exists() else {}
+
+
 def live() -> dict:
     """오늘 시세 캐시로 한국 등급. 없으면 빈 dict."""
     import datetime as dt

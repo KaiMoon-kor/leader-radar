@@ -243,6 +243,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
       <h2 style="margin-top:0">★ 즐겨찾기</h2>
       <div id="fav" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px"></div>
     </div>
+    <div class="panel" id="risk-box" hidden style="margin-bottom:14px"></div>
     <h2 style="margin-top:0">1순위 <span class="muted" id="t1-n"></span></h2>
     <p class="muted" id="t1-note" style="margin-top:0"></p>
     <details class="more">
@@ -251,6 +252,8 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
         <dt><span class="chip ok">매수 검토</span></dt><dd style="font-family:var(--sans)">이미 진입가를 넘었습니다. 다음 거래일 시가가 '시가 상한' 이하면 시가에 삽니다. 그보다 높게 시작하면 사지 않습니다.</dd>
         <dt><span class="chip warn">돌파 대기</span></dt><dd style="font-family:var(--sans)">5거래일 안에 진입가를 넘으면 삽니다. 증권사 앱에 진입가로 '감시 주문'을 걸고, 시가가 상한보다 높게 시작한 날은 취소합니다.</dd>
         <dt><span class="chip mute">참고용</span></dt><dd style="font-family:var(--sans)">미국 개별주 규칙을 다시 검증하는 동안 매수 신호 대신 붙는 표시입니다. 실제 운영 방식으로 다시 계산하니 지수를 이긴다는 증거가 부족했습니다. 사라는 뜻이 아닙니다.</dd>
+        <dt><span class="chip bad">위험 제외</span></dt><dd style="font-family:var(--sans)">한국에서 돌파 자리지만 많이 흔들리는 4·5등급이라 매수 신호를 내지 않는 종목. 이런 주도주는 이후 3개월 안에 20% 넘게 떨어진 경우가 셋 중 하나를 넘었습니다.</dd>
+        <dt>위험 등급</dt><dd style="font-family:var(--sans)">한국만. 최근 120일 흔들림을 전 종목과 비교해 1(작음)~5(큼).</dd>
         <dt><span class="chip bad">기대값 낮음</span></dt><dd style="font-family:var(--sans)">미국에서 마지막 눌림이 평소 흔들림(ATR)의 1.77배 미만인 종목. 이 기준이 효과가 있는지 재검증 중입니다.</dd>
         <dt><span class="chip bad">지수 약세 보류</span></dt><dd style="font-family:var(--sans)">종목은 좋지만 미국 S&amp;P500 지수가 200일선 아래라 새로 사지 않고 기다립니다. 백테스트와 같은 지수로 판정하며, 지수 배분(SPY 기준)과 며칠 다를 수 있습니다.</dd>
         <dt><span class="chip mute">관찰</span></dt><dd style="font-family:var(--sans)">모양이 아직 덜 만들어졌습니다. 지켜만 봅니다.</dd>
@@ -439,7 +442,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
 (function () {
   const BUY = ['매수 검토', '매수 검토(거래량 확인)', '돌파 대기', '참고용', '지수 약세 보류', '관찰'];
   const HOLD = ['참고용', '지수 약세 보류'];   // 1순위에 올 수 있는 비매수 상태
-  const MID = ['기대값 낮음', '수축 미완성', '베이스 미완성', '추격 금지'];
+  const MID = ['위험 제외', '기대값 낮음', '수축 미완성', '베이스 미완성', '추격 금지'];
   const TRADE = ['매수 검토', '매수 검토(거래량 확인)', '돌파 대기'];
   const evTxt = (r) => isNaN(num(r.ev)) ? '—' : (num(r.ev) >= 0 ? '+' : '') + num(r.ev).toFixed(2) + 'R';
   // 기대값 근거 문장 (config.EV_EST, 백테스트 2005~ 현재 규칙 통과 거래 평균)
@@ -458,7 +461,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
   const f0 = (v) => isNaN(num(v)) ? '—' : num(v).toLocaleString('ko-KR', { maximumFractionDigits: 0 });
   const px = (v, kr) => isNaN(num(v)) ? '—' : kr ? f0(v) : '$' + num(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const pct = (v, d = 1) => isNaN(num(v)) ? '—' : (num(v) * 100).toFixed(d) + '%';
-  const chipKind = (a) => a.startsWith('매수') ? 'ok' : a === '돌파 대기' ? 'warn' : ['추격 금지', '손익비 부족', '지수 약세 보류', '수축 미완성', '기대값 낮음'].includes(a) ? 'bad' : 'mute';
+  const chipKind = (a) => a.startsWith('매수') ? 'ok' : a === '돌파 대기' ? 'warn' : ['추격 금지', '손익비 부족', '지수 약세 보류', '수축 미완성', '기대값 낮음', '위험 제외'].includes(a) ? 'bad' : 'mute';
   let DATA = null;
 
   // 탭
@@ -876,6 +879,32 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
   const loadNch = () => window.__nch ? Promise.resolve(window.__nch) :
     fetch('data/narrative_charts.json', { cache: 'no-cache' }).then((res) => res.ok ? res.json() : {}).catch(() => ({})).then((all) => (window.__nch = all));
 
+  // 한국 위험 등급 (risk_model.py): 최근 120일 흔들림을 전 종목과 비교. 4·5등급 주도주는 이후 3개월 성과가 크게 나빴음
+  const riskKind = (g) => g <= 2 ? 'ok' : g === 3 ? 'mute' : 'bad';
+  function renderRisk(inMk) {
+    const b = $('risk-box'), k = DATA.candidates.filter((r) => r.market === 'KR' && r.risk);
+    b.hidden = !k.length || !inMk({ market: 'KR' }); if (b.hidden) return;
+    const by = (a, z) => (a.risk.grade - z.risk.grade) || (num(z.rs) - num(a.rs));
+    const good = k.filter((r) => r.risk.grade <= 3).sort(by), bad = k.filter((r) => r.risk.grade > 3).sort((a, z) => -by(a, z));
+    b.replaceChildren(el('h2', '', `한국 저위험 주도주 ${good.length}개`),
+      el('p', 'muted', '주도주 중 흔들림이 작은 1~3등급. 한국 개별주를 산다면 과거에는 이 안에서 고른 쪽이 훨씬 나았습니다. 사면 오른다는 신호가 아니라, 크게 잃는 종목을 피하는 목록입니다.'));
+    b.firstChild.style.margin = '0 0 4px';
+    if (good.length) {
+      const tb = el('table', 'ntbl'), hr = el('tr'); ['종목', 'RS', '등급', '레이더'].forEach((x, i) => hr.append(el('th', i && i < 3 ? 'r' : '', x))); tb.append(hr);
+      good.forEach((r) => { const x = { name: r.name, symbol: r.symbol, sector: r.sector, rs: r.rs, action: r.action, cand: true }, tr = narRow('KR', x, false); tr.children[2].textContent = r.risk.grade; tb.append(tr); });
+      b.append(tb);
+    } else b.append(el('p', 'empty', '오늘은 해당 종목이 없습니다.'));
+    if (bad.length) { const p = el('p', 'nwarn'); p.append(el('b', '', `피할 주도주 ${bad.length}개 (4·5등급): `), bad.map((r) => r.name).join(', ')); b.append(p); }
+    const d = el('details', 'more'); d.append(el('summary', '', '쓰는 법과 근거'));
+    const u = el('ul', 'rules'); u.style.marginTop = '6px';
+    ['시험한 방법: 1~3등급 주도주를 같은 금액으로 나눠, 매달 1/3씩 사서 3개월 뒤 교체. 손절은 쓰지 않았습니다.',
+      '한국 주도주 10개를 아무거나 산 300명의 연수익 중앙값 (2018~26): 그냥 −9.2%, 4·5등급을 피하면 +15.7%, 코스피 12.6%.',
+      '3개월 안에 20% 넘게 떨어진 비율 (2018~26): 1등급 16%, 2등급 18%, 3등급 23%, 4등급 32%, 5등급 44%.',
+      '한계: 저위험 주도주가 코스피를 이긴다는 증거는 부족하고, 최대 낙폭은 −68%였습니다. 계좌에 섞는 시험은 20% 비중으로 했고, 지수 배분만 했을 때와 성과가 비슷했습니다.',
+      '4·5등급은 돌파 자리에 와도 매수 신호를 내지 않습니다 (2026-12-24~).', '공개매수처럼 가격이 묶인 종목도 흔들림이 작아 1등급이 될 수 있으니 이유를 확인하세요.', '미국에서는 이 등급의 효과가 뚜렷하지 않아 표시하지 않습니다.'].forEach((x) => u.append(el('li', '', x)));
+    d.append(u); b.append(d);
+  }
+
   function card(r, open, why) {
     const kr = r.market === 'KR';
     const d = el('details', 'card'); if (open) d.open = true;
@@ -893,6 +922,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     const ntags = narTags(r);
     if (ntags.length) { const nb = el('div', 'nchips'); nb.style.margin = '4px 0 0'; ntags.forEach((g) => nb.append(narBadge(g))); nm.append(nb); }
     if ((r.dart || []).some((x) => x.tone === '악재')) right.append(el('span', 'chip bad', '공시 악재'));
+    if (r.risk) right.append(el('span', 'chip ' + riskKind(r.risk.grade), `위험 ${r.risk.grade}등급`));
     if (r.fv_label) right.append(el('span', 'chip ' + (r.fv_label === '저평가' ? 'ok' : r.fv_label === '고평가' ? 'bad' : 'mute'), r.fv_label));
     s.append(left, right);
     const kv = el('div', 'kv');
@@ -1215,6 +1245,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     $('mid').replaceChildren(...mid.map((r) => card(r, false)));
     $('weak-n').textContent = weak.length;
     $('weak').replaceChildren(...weak.map((r) => { const tr = el('tr'); tr.append(el('td', '', `${r.name} (${r.symbol})`), el('td', '', r.state), el('td', 'r', num(r.rs).toFixed(0)), el('td', 'r', num(r.rr).toFixed(1))); return tr; }));
+    renderRisk(inMk);
     const a = getAcct();
     $('acct-hint').textContent = (a.KR || a.US) ? '' : '계좌 탭에 금액을 넣으면 종목별 매수 수량이 계산됩니다.';
   }
