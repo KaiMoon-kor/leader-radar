@@ -16,6 +16,24 @@ FILES = ("latest.json", "prices.json", "dropped.json", "narrative_charts.json")
 LIVE = "https://kaimoon-kor.github.io/leader-radar/data/"
 
 
+def regate(o):
+    """이미 만든 데이터에 현재 미국 매수 기준(S&P500 지수)을 다시 적용. 보류로만 바꾸고, 보류를 풀지는 않는다."""
+    import datetime as dt
+    import data as D
+    bar = next((c["chart"]["d"][-1] for c in o["candidates"] if c["market"] == "US" and c.get("chart")), None)
+    if not bar:
+        return
+    y = int(o["date"][:4]) - (1 if bar > o["date"][5:] else 0)
+    g = o["stock_gate"] = D.stock_gate(dt.date(y, int(bar[:2]), int(bar[3:])).isoformat())
+    n = 0
+    if g["above200"] is not True:
+        for c in o["candidates"]:
+            if c["market"] == "US" and c["action"] in ("매수 검토", "매수 검토(거래량 확인)", "돌파 대기"):
+                c["action"], c["risk_pct"] = "지수 약세 보류", 0.0
+                n += 1
+    print("미국 매수 기준", g, "| 보류로 바꾼 종목", n)
+
+
 def main():
     for f in FILES:
         try:
@@ -32,6 +50,7 @@ def main():
             continue
         if f == "latest.json":
             o["sectors"] = {m: [s for s in v if isinstance(s.get("sector"), str)] for m, v in o["sectors"].items()}
+            regate(o)
         B.dump(f, o)
         print("데이터", f, o.get("date", "") if isinstance(o, dict) else len(o))
 

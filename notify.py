@@ -282,7 +282,7 @@ def build(m=None):
     d = json.loads((ROOT / "site" / "data" / "latest.json").read_text(encoding="utf-8"))
     hp = ROOT / "results" / "holdings.json"
     hs = [h for h in (json.loads(hp.read_text(encoding="utf-8")) if hp.exists() else []) if h.get("market") == m]
-    flag, title, ik, ilab = (("🇰🇷", "국장 마감", "KOSPI", "코스피") if m == "KR" else ("🇺🇸", "미장 마감", "SPY", "S&P500"))
+    flag, title, ik, ilab = (("🇰🇷", "국장 마감", "KOSPI", "코스피") if m == "KR" else ("🇺🇸", "미장 마감", "SPY", "S&P500(SPY)"))
     md = market_date(d, m)
     if day and md and md != day[5:]:
         return f"{flag} <b>{title}</b> · {day[5:].replace('-', '/')}\n오늘은 휴장이라 변경 사항이 없습니다.", {}
@@ -295,6 +295,10 @@ def build(m=None):
     lines = [f"{flag} <b>{title}</b> · {(md or d['date'][5:]).replace('-', '/')}",
              f"{ilab} 200일선 {'위 ▲' if above else '아래 ▼'} · 20일 {v.get('chg20', 0) * 100:+.1f}%"
              + (f" · {PB.EMOJI[cur]} {cur}" if cur else "")]
+    g = d.get("stock_gate") or {}
+    if m == "US" and g.get("above200") is not True:      # 개별주 매수 보류 이유 (지수 배분은 SPY 기준이라 서로 다를 수 있음)
+        lines.append("⛔ 개별주 신규 매수 보류: " + (f"S&P500 지수가 200일선보다 {abs(g['pct']) * 100:.1f}% 아래"
+                                            if g.get("above200") is False else "S&P500 지수 확인 불가"))
     # 국면 전환 알림 (하락장 대응 플레이북)
     sp = ROOT / "track" / "regime_state.json"
     state = json.loads(sp.read_text(encoding="utf-8-sig")) if sp.exists() else {}

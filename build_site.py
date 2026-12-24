@@ -131,9 +131,10 @@ def main():
     reg = {}
     for m, g in p["regime"].items():
         reg[m] = {"score": g["score"], "breadth": g["breadth"],
-                  "index": {k: v for k, v in g.items() if k not in ("breadth", "score")}}
+                  "index": {k: v for k, v in g.items() if k not in ("breadth", "score", "stock_gate")}}
     out = {
-        "date": p["date"], "fx": round(p["fx"], 2), "regime": reg, "sectors": p["sectors"],
+        "date": p["date"], "fx": round(p["fx"], 2), "regime": reg,
+        "stock_gate": p["regime"].get("US", {}).get("stock_gate"), "sectors": p["sectors"],
         "rules": {"min_rr": C.MIN_RR, "max_pos": C.MAX_POSITION_PCT, "exit": C.EXIT_RULE,
                   "kr_risk_mult": C.KR_RISK_MULT_BELOW_200, "version": C.RULE_VERSION, "risk": C.RISK_PCT,
                   "ev": C.EV_EST, "cz_min": C.EV_CZ_MIN, "expect": C.EXPECT},

@@ -116,8 +116,8 @@ def main():
         sectors[m.upper()] = sc[sc["sector"].notna() & (sc["sector"] != "기타")].head(10).to_dict("records")   # 업종 미상 묶음은 강한 업종에서 제외
     df = pd.concat(frames, ignore_index=True)
     df["rr_now"] = np.where(df["close"] > df["pivot"], df["rr_now"], np.nan)
-    # 백테스트와 같은 기준 지수: 미국 SPY(≈S&P500), 한국 KOSPI
-    idx_above200 = {"US": regimes.get("US", {}).get("SPY", {}).get("above200", True),
+    # 백테스트와 같은 기준 지수: 미국 S&P500 지수(^GSPC, 배당 미반영), 한국 KOSPI. 미국은 확인 안 되면(None) 보류
+    idx_above200 = {"US": regimes.get("US", {}).get("stock_gate", {}).get("above200") is True,
                     "KR": regimes.get("KR", {}).get("KOSPI", {}).get("above200", True)}
     df["action"] = df.apply(lambda r: action(r, idx_above200), axis=1)
     # 내러티브 점수는 손익비 기준을 통과한 종목만 (조회 시간 절약)

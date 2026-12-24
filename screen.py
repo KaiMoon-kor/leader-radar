@@ -157,6 +157,8 @@ def main():
     for m in (["kr", "us"] if which == "all" else [which]):
         r = screen(m)
         check_date(m.upper(), r["bar_date"])
+        if m == "us":                      # 개별주 신규 매수 기준 (v6.1): SPY 가 아니라 S&P500 지수
+            r["regime"]["stock_gate"] = D.stock_gate(r["bar_date"])
         print(m.upper(), "시세 기준일", r["bar_date"])
         df = r["candidates"]
         df.to_csv(OUT / f"{today}_{m}_candidates.csv", index=False, encoding="utf-8-sig")

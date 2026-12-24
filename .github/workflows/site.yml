@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q requests
+      - run: pip install -q -r requirements.txt
       - name: 과거 실행의 산출물 받기
         if: inputs.data_run != ''
         uses: actions/download-artifact@v4

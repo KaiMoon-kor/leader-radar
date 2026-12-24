@@ -231,6 +231,34 @@ def us_index():
     return _cached("us_index", load)
 
 
+def stock_gate(asof):
+    """미국 개별주 신규 매수 판정: S&P500 지수(^GSPC, 배당 미반영) 종가 vs 200일선. 백테스트(bt2/bt3)와 같은 지수.
+    asof(종목 시세 날짜)까지만 쓴다. 지수에 그날 봉이 없으면 above200=None -> 확인될 때까지 매수 보류."""
+    def load():
+        import yfinance as yf
+        try:
+            c = yf.download("^GSPC", start=START, auto_adjust=False, progress=False, multi_level_index=False)["Close"].dropna()
+        except Exception as e:
+            print("S&P500 지수(야후) 실패:", repr(e)[:100])
+            c = pd.Series(dtype=float)
+        if not len(c) or c.index[-1] < pd.Timestamp(asof):
+            import FinanceDataReader as fdr
+            try:
+                c = fdr.DataReader("US500", START)["Close"].dropna()
+            except Exception as e:
+                print("S&P500 지수(FDR) 실패:", repr(e)[:100])
+        return c
+    c = _cached(f"sp500_{asof}", load)
+    c = c[c.index <= pd.Timestamp(asof)]
+    out = {"name": "S&P500", "date": None, "close": None, "pct": None, "above200": None}
+    if len(c) >= 200:
+        ma = float(c.iloc[-200:].mean())
+        out.update(date=str(c.index[-1].date()), close=float(c.iloc[-1]), pct=float(c.iloc[-1] / ma - 1))
+        if out["date"] == str(asof):
+            out["above200"] = bool(c.iloc[-1] > ma)
+    return out
+
+
 def vix():
     """VIX·VIX3M 종가 (지수 배분 규칙용). 장중이면 오늘 값은 뺀다."""
     import yfinance as yf
