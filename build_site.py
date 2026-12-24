@@ -137,7 +137,7 @@ def main():
         "stock_gate": p["regime"].get("US", {}).get("stock_gate"), "sectors": p["sectors"],
         "rules": {"min_rr": C.MIN_RR, "max_pos": C.MAX_POSITION_PCT, "exit": C.EXIT_RULE,
                   "kr_risk_mult": C.KR_RISK_MULT_BELOW_200, "version": C.RULE_VERSION, "risk": C.RISK_PCT,
-                  "ev": C.EV_EST, "cz_min": C.EV_CZ_MIN, "expect": C.EXPECT},
+                  "ev": C.EV_EST, "cz_min": C.EV_CZ_MIN, "expect": C.EXPECT, "ref_only": C.REF_ONLY},
         "candidates": rows,
     }
     # 오늘 후보에서 빠진 최근 60일 후보: 별도 파일 (즐겨찾기 종목이 빠졌을 때만 폰이 내려받음)

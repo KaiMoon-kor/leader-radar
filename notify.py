@@ -14,7 +14,8 @@ import requests
 SITE = "https://kaimoon-kor.github.io/leader-radar/"
 ROOT = Path(__file__).parent
 BUY = ["매수 검토", "매수 검토(거래량 확인)", "돌파 대기"]
-WAIT = ["지수 약세 보류", "관찰"]
+WAIT = ["참고용", "지수 약세 보류", "관찰"]
+HOLD = ["참고용", "지수 약세 보류"]          # 1순위에 올 수 있는 비매수 상태
 MAX_ROWS = 5
 NARTAG = {}         # "시장:종목" -> 내러티브 배지 (site/data/latest.json narrative.tags), build()에서 채움
 
@@ -44,7 +45,7 @@ def tiers(rows):
     last = lambda r: _f((r.get("contractions") or [99])[-1])
     key = lambda r: (step(r), noisy(r), last(r) if r["market"] == "KR" else abs(gap(r)))
     c = sorted([r for r in rows if r["action"] in BUY + WAIT], key=key)
-    ok = [r for r in c if (step(r) == 0 and not over(r)) or (r["action"] == "지수 약세 보류" and gap(r) > 0 and not noisy(r))]
+    ok = [r for r in c if (step(r) == 0 and not over(r)) or (r["action"] in HOLD and gap(r) > 0 and not noisy(r))]
     ids = {id(r) for r in ok}
     rest = ok[TIER1_MAX:] + [r for r in c if id(r) not in ids]
     rest.sort(key=lambda r: (step(r), r["action"] == "관찰"))    # 안정 정렬: 같은 단계 안 순서 유지
@@ -338,6 +339,9 @@ def build(m=None):
     if m == "US" and g.get("above200") is not True:      # 개별주 매수 보류 이유 (지수 배분은 SPY 기준이라 서로 다를 수 있음)
         lines.append("⛔ 개별주 신규 매수 보류: " + (f"S&P500 지수가 200일선보다 {abs(g['pct']) * 100:.1f}% 아래"
                                             if g.get("above200") is False else "S&P500 지수 확인 불가"))
+    ref = bool(((d.get("rules") or {}).get("ref_only") or {}).get(m))
+    if ref:
+        lines.append(f"🔬 {'미국' if m == 'US' else '한국'} 개별주 규칙 재검증 중: 아래 종목은 참고용, 매수 주문 없음")
     # 국면 전환 알림 (하락장 대응 플레이북)
     sp = ROOT / "track" / "regime_state.json"
     state = json.loads(sp.read_text(encoding="utf-8-sig")) if sp.exists() else {}
@@ -379,9 +383,9 @@ def build(m=None):
         if len(buy) > MAX_ROWS:
             lines.append(f"외 {len(buy) - MAX_ROWS}개는 대시보드")
     else:
-        lines.append("오늘 매수 신호 없음")
+        lines.append("재검증 중이라 매수 신호를 내지 않습니다" if ref else "오늘 매수 신호 없음")
     if hold:
-        lines += ["", f"<b>👀 1순위 대기 {len(hold)}</b> (지수 회복 시 먼저 볼 종목, 지금은 매수 보류)"]
+        lines += ["", f"<b>👀 1순위 {'참고' if ref else '대기'} {len(hold)}</b> ({'재검증 중, 매수 신호 아님' if ref else '지수 회복 시 먼저 볼 종목, 지금은 매수 보류'})"]
         lines += [cand(r) for r in hold[:MAX_ROWS]]
         if len(hold) > MAX_ROWS:
             lines.append(f"외 {len(hold) - MAX_ROWS}개는 대시보드")

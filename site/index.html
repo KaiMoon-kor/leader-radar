@@ -248,14 +248,15 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     <details class="more">
       <summary>표시 뜻 보기</summary>
       <dl class="levels" style="margin:6px 0 4px">
-        <dt><span class="chip ok">매수 검토</span></dt><dd style="font-family:var(--sans)">이미 진입가를 넘었습니다. 다음 거래일 시가가 '시가 상한' 이하면 시가에 삽니다. 그보다 높게 시작하면 사지 않습니다(백테스트와 같은 조건).</dd>
+        <dt><span class="chip ok">매수 검토</span></dt><dd style="font-family:var(--sans)">이미 진입가를 넘었습니다. 다음 거래일 시가가 '시가 상한' 이하면 시가에 삽니다. 그보다 높게 시작하면 사지 않습니다.</dd>
         <dt><span class="chip warn">돌파 대기</span></dt><dd style="font-family:var(--sans)">5거래일 안에 진입가를 넘으면 삽니다. 증권사 앱에 진입가로 '감시 주문'을 걸고, 시가가 상한보다 높게 시작한 날은 취소합니다.</dd>
-        <dt><span class="chip bad">기대값 낮음</span></dt><dd style="font-family:var(--sans)">미국에서 마지막 눌림이 평소 흔들림(ATR)의 1.77배 미만인 종목. 과거 거래당 기대값이 0R이라 사지 않습니다.</dd>
+        <dt><span class="chip mute">참고용</span></dt><dd style="font-family:var(--sans)">미국 개별주 규칙을 다시 검증하는 동안 매수 신호 대신 붙는 표시입니다. 실제 운영 방식으로 다시 계산하니 지수를 이긴다는 증거가 부족했습니다. 사라는 뜻이 아닙니다.</dd>
+        <dt><span class="chip bad">기대값 낮음</span></dt><dd style="font-family:var(--sans)">미국에서 마지막 눌림이 평소 흔들림(ATR)의 1.77배 미만인 종목. 이 기준이 효과가 있는지 재검증 중입니다.</dd>
         <dt><span class="chip bad">지수 약세 보류</span></dt><dd style="font-family:var(--sans)">종목은 좋지만 미국 S&amp;P500 지수가 200일선 아래라 새로 사지 않고 기다립니다. 백테스트와 같은 지수로 판정하며, 지수 배분(SPY 기준)과 며칠 다를 수 있습니다.</dd>
         <dt><span class="chip mute">관찰</span></dt><dd style="font-family:var(--sans)">모양이 아직 덜 만들어졌습니다. 지켜만 봅니다.</dd>
         <dt>진입 · 손절</dt><dd style="font-family:var(--sans)">살 가격과, 이 가격 아래로 내려가면 바로 파는 가격(진입가 대비 %).</dd>
         <dt>손익비</dt><dd style="font-family:var(--sans)">예상 수익 ÷ 예상 손실. 3 이상만 후보에 올립니다.</dd>
-        <dt>기대값</dt><dd style="font-family:var(--sans)">같은 조건의 과거 거래에서 한 번 살 때 평균적으로 번 손절폭의 배수(R). +0.41R이면 손절폭 8%짜리 거래에서 평균 +3.3%. 승률이 아니라 이 값으로 판단합니다.</dd>
+        <dt>기대값</dt><dd style="font-family:var(--sans)">같은 조건의 과거 거래에서 한 번 살 때 평균적으로 번 손절폭의 배수(R). +0.36R이면 손절폭 8%짜리 거래에서 평균 +2.9%. 승률이 아니라 이 값으로 판단합니다.</dd>
         <dt>차트</dt><dd style="font-family:var(--sans)">초록 점선 상자가 베이스, 주황 선이 수축(고점→저점)과 그 폭입니다. 거래량 칸의 점선은 50일 평균입니다.</dd>
         <dt>저평가 · 고평가</dt><dd style="font-family:var(--sans)">적정주가 대비 위치. 참고용이며 매수 판단에는 쓰지 않습니다.</dd>
       </dl>
@@ -382,7 +383,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
             <li>종가 &gt; 50일 &gt; 150·200일선, 200일선 상승, 52주 고가 −25% 이내, 상대강도 상위 20%.</li>
             <li>베이스(A·B 등급) 피벗 +0.2%가 진입가, 시가가 +3% 넘게 뜨면 패스, 5거래일 유효.</li>
             <li>손절 = 마지막 수축 저점과 −8% 중 가까운 값. 미국만 손익비 3 이상 (한국은 v6부터 손익비 조건 없음).</li>
-            <li>미국: 마지막 수축 ÷ ATR &lt; 1.77이면 '기대값 낮음'(과거 0R). 한국: 마지막 수축 8% 이하.</li>
+            <li>미국: 마지막 수축 ÷ ATR &lt; 1.77이면 '기대값 낮음'(재검증 중). 한국: 마지막 수축 8% 이하.</li>
             <li>미국 S&amp;P500 200일선 아래면 미국 신규 매수 쉼. 코스피 200일선 아래면 한국 종목 0.5%.</li>
             <li>지수 ETF에는 손절·50일선 매도를 쓰지 않음. 적정주가·실적·수급은 참고 표시만.</li>
           </ul>
@@ -436,7 +437,8 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script>
 (function () {
-  const BUY = ['매수 검토', '매수 검토(거래량 확인)', '돌파 대기', '지수 약세 보류', '관찰'];
+  const BUY = ['매수 검토', '매수 검토(거래량 확인)', '돌파 대기', '참고용', '지수 약세 보류', '관찰'];
+  const HOLD = ['참고용', '지수 약세 보류'];   // 1순위에 올 수 있는 비매수 상태
   const MID = ['기대값 낮음', '수축 미완성', '베이스 미완성', '추격 금지'];
   const TRADE = ['매수 검토', '매수 검토(거래량 확인)', '돌파 대기'];
   const evTxt = (r) => isNaN(num(r.ev)) ? '—' : (num(r.ev) >= 0 ? '+' : '') + num(r.ev).toFixed(2) + 'R';
@@ -446,10 +448,9 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     const cz = num(r.cz), czs = isNaN(cz) ? '—' : cz.toFixed(2);
     if (r.market === 'US' && E.US) {
       const hi = cz >= cmin;
-      return `마지막 수축이 평소 흔들림(ATR)의 ${czs}배 (기준 ${cmin}). 과거 미국에서 ${hi ? '기준 이상' : '기준 미만'}이던 거래 ${hi ? E.US.n_high : E.US.n_low}건의 평균이 ${evTxt(r)}였습니다.` +
-        (hi ? '' : ' 그래서 사지 않습니다.');
+      return `마지막 수축이 평소 흔들림(ATR)의 ${czs}배 (기준 ${cmin}). 실제 운영 방식(매일 신호)으로 다시 계산한 미국 거래 ${E.US.n_high}건(2005~)의 평균이 ${evTxt(r)}입니다. 지수를 이긴다는 증거가 부족해 재검증 중이며, 매수 신호로 쓰지 않습니다.`;
     }
-    return `한국은 종목별로 나누지 않고 현재 규칙을 통과한 과거 거래 ${E.KR ? E.KR.n : 691}건(2005~, 상장폐지 종목 포함)의 전체 평균(${evTxt(r)})을 씁니다. 2015~24년은 +0.18R로 약했습니다. (수축/ATR ${czs}배)`;
+    return `한국은 종목별로 나누지 않고 현재 규칙을 통과한 과거 거래 ${E.KR ? E.KR.n : 691}건(2005~, 상장폐지 종목 포함)의 전체 평균(${evTxt(r)})을 씁니다. 2015~24년은 +0.25R였습니다. (수축/ATR ${czs}배)`;
   }
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -1157,7 +1158,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     const one = [], two = [];
     ['US', 'KR'].forEach((m) => {
       const c = list.filter((r) => r.market === m && BUY.includes(r.action)).sort(cmp);
-      const ok = c.filter((r) => (step(r) === 0 && !over(r)) || (r.action === '지수 약세 보류' && gap(r) > 0 && !noisy(r)));
+      const ok = c.filter((r) => (step(r) === 0 && !over(r)) || (HOLD.includes(r.action) && gap(r) > 0 && !noisy(r)));
       ok.slice(0, TIER1_MAX).forEach((r, i) => one.push([r, i]));
       const rest = ok.slice(TIER1_MAX).concat(c.filter((r) => !ok.includes(r)));
       rest.forEach((r, i) => two.push([r, i + (r.action === '관찰' ? 100 : 0)]));
@@ -1206,8 +1207,9 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     $('buy').replaceChildren(...(t1.length ? t1.map((r) => card(r, false, whyText(r, 1, peers))) : [el('p', 'empty', '오늘 1순위에 해당하는 종목이 없습니다.')]));
     const act = t1.filter((r) => TRADE.includes(r.action)).length;
     $('t1-n').textContent = `${t1.length}개`;
-    $('t1-note').textContent = !t1.length ? '' : (act ? `오늘 규칙상 살 수 있거나 돌파를 기다리는 종목 ${act}개.` : '지금 살 수 있는 종목은 없습니다.') +
-      (t1.length > act ? ` S&P500이 200일선을 회복하면 먼저 볼 종목 ${t1.length - act}개 (지금은 매수 보류).` : '') + ' 확인할 순서이며, 더 오를 순서가 아닙니다.';
+    const nRef = t1.filter((r) => (DATA.rules.ref_only || {})[r.market]).length, nHold = t1.length - act - nRef;
+    $('t1-note').textContent = !t1.length ? '' : [act ? `오늘 규칙상 살 수 있거나 돌파를 기다리는 종목 ${act}개.` : '지금 살 수 있는 종목은 없습니다.',
+      nRef ? `미국 ${nRef}개는 재검증 중이라 참고용입니다 (매수 신호 아님).` : '', nHold > 0 ? `지수가 200일선을 회복하면 먼저 볼 종목 ${nHold}개 (지금은 매수 보류).` : '', '확인할 순서이며, 더 오를 순서가 아닙니다.'].filter(Boolean).join(' ');
     $('tier2').replaceChildren(...t2.map((r) => card(r, false, whyText(r, 2, peers))));
     $('t2-n').textContent = `${t2.length}개`; $('t3-n').textContent = `${mid.length}개`;
     $('mid').replaceChildren(...mid.map((r) => card(r, false)));
@@ -1261,7 +1263,8 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     const hold = cnt('지수 약세 보류');
     const G = DATA.stock_gate, gate = !G || G.above200 === true ? '' :
       G.above200 === false ? `S&P500 지수가 200일선보다 ${(-G.pct * 100).toFixed(1)}% 아래라 미국 개별주 신규 매수는 보류합니다. ` : 'S&P500 지수를 확인하지 못해 미국 개별주 신규 매수는 보류합니다. ';
-    $('lede').textContent = gate + (down === tot ? '미국·한국 지수가 모두 200일선 아래인 조정장입니다. ' : down === 0 ? '지수가 모두 200일선 위라 돌파 매매에 우호적입니다. ' : `지수 ${tot}개 중 ${down}개가 200일선 아래입니다. `) +
+    const ref = (DATA.rules.ref_only || {}).US ? '미국 개별주 규칙은 재검증 중이라 참고용입니다 (매수 신호 아님). ' : '';
+    $('lede').textContent = ref + gate + (down === tot ? '미국·한국 지수가 모두 200일선 아래인 조정장입니다. ' : down === 0 ? '지수가 모두 200일선 위라 돌파 매매에 우호적입니다. ' : `지수 ${tot}개 중 ${down}개가 200일선 아래입니다. `) +
       `매수 검토 ${buyN} · 돌파 대기 ${cnt('돌파 대기')} · 관찰 ${cnt('관찰')}` + (hold ? ` · 지수 약세로 보류 ${hold}` : '') +
       (cnt('기대값 낮음') ? ` · 기대값 낮아 제외 ${cnt('기대값 낮음')}` : '') + '.';
   }

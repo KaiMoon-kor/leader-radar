@@ -34,6 +34,8 @@ def action(row, idx_above200):
         return "기대값 낮음"
     if row["market"] == "US" and C.US_BLOCK_BELOW_200 and not idx_above200.get("US", True) and st != "형성 중":
         return "지수 약세 보류"
+    if C.REF_ONLY.get(row["market"]) and (st.startswith("돌파") or st == "피벗 근접"):
+        return "참고용"                     # 재검증 중인 시장: 매수 신호를 내지 않음
     if st.startswith("돌파"):
         return "매수 검토" if st == "돌파" else "매수 검토(거래량 확인)"
     if st == "피벗 근접":
@@ -122,7 +124,7 @@ def main():
     df["action"] = df.apply(lambda r: action(r, idx_above200), axis=1)
     # 내러티브 점수는 손익비 기준을 통과한 종목만 (조회 시간 절약)
     # 실적·수급 메모는 참고 표시용 (v5: 점수·비중에는 쓰지 않음 — 백테스트에서 수익과 관계없음)
-    live = df[df["action"].isin(["매수 검토", "매수 검토(거래량 확인)", "돌파 대기", "관찰", "지수 약세 보류", "기대값 낮음"])]
+    live = df[df["action"].isin(["매수 검토", "매수 검토(거래량 확인)", "돌파 대기", "관찰", "지수 약세 보류", "참고용", "기대값 낮음"])]
     notes = pd.DataFrame(N.score_all(live, {k: v["score"] for k, v in regimes.items()}))
     if len(notes):
         df = df.merge(notes[["symbol", "earn_note", "retail_note"]], on="symbol", how="left")
@@ -176,7 +178,7 @@ def main():
         rec["base_pts"] = json.loads(bp) if isinstance(bp, str) and bp.startswith("[") else None
         rec["chart"] = chart_series(prices[r["symbol"]]) if r["symbol"] in prices else None
         out.append(rec)
-    order = {"매수 검토": 0, "매수 검토(거래량 확인)": 1, "돌파 대기": 2, "지수 약세 보류": 3, "관찰": 4,
+    order = {"매수 검토": 0, "매수 검토(거래량 확인)": 1, "돌파 대기": 2, "참고용": 3, "지수 약세 보류": 3, "관찰": 4,
              "기대값 낮음": 5, "수축 미완성": 6, "베이스 미완성": 7, "손익비 부족": 8, "추격 금지": 9}
     out.sort(key=lambda x: (order.get(x["action"], 10), -(x.get("ev") or 0), -(x.get("cz") or 0)))
     dropped = remember_and_dropped(out, prices, today)

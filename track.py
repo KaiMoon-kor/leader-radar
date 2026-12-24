@@ -25,7 +25,7 @@ ROOT = Path(__file__).parent
 LOG = ROOT / "track" / "signals.csv"
 SRC = ROOT / "results" / "latest.json"
 TAKE = ["매수 검토", "매수 검토(거래량 확인)", "돌파 대기"]
-SHADOW = ["지수 약세 보류", "기대값 낮음"]   # 규칙이 막은 신호: 필터 효과 검증용으로 따로 추적
+SHADOW = ["지수 약세 보류", "기대값 낮음", "참고용"]   # 규칙이 막은 신호: 필터 효과 검증용으로 따로 추적
 COST = {"US": 0.002, "KR": 0.005}
 COLS = ["id", "rule_version", "sig_date", "market", "symbol", "name", "action", "taken", "grade", "conf", "ev", "cz",
         "risk_pct", "fv_label", "dart_neg", "rr", "plan_entry", "stop", "target1",

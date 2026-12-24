@@ -31,6 +31,14 @@ def regate(o):
             if c["market"] == "US" and c["action"] in ("매수 검토", "매수 검토(거래량 확인)", "돌파 대기"):
                 c["action"], c["risk_pct"] = "지수 약세 보류", 0.0
                 n += 1
+    import analysis as A
+    import config as C
+    for c in o["candidates"]:                        # 재검증 중인 시장은 참고용, 기대값·규칙 표시는 현재 설정으로
+        if C.REF_ONLY.get(c["market"]) and c["action"] in ("매수 검토", "매수 검토(거래량 확인)", "돌파 대기"):
+            c["action"], c["risk_pct"] = "참고용", 0.0
+        if c.get("ev") is not None:
+            c["ev"] = A.ev_estimate(c["market"], c.get("cz") or float("nan"))
+    o["rules"].update(ev=C.EV_EST, expect=C.EXPECT, version=C.RULE_VERSION, ref_only=C.REF_ONLY)
     print("미국 매수 기준", g, "| 보류로 바꾼 종목", n)
 
 
