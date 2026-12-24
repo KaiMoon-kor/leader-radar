@@ -27,6 +27,7 @@ from beat_index import met
 from bt2 import MIN_VAL
 
 H = 63
+LEAK = {"주가수준", "크기"}   # 크기(가격×거래량): 한국은 가격만 분할 반영되고 거래량은 아닐 수 있어 같은 문제가 생길 수 있음
 P = [("2000~09", "2000", "2009"), ("검증10~17", "2010", "2017"), ("시험18~26", "2018", "2026")]
 
 
@@ -118,7 +119,8 @@ def feats(markets=("US", "KR"), off=0):
 def model(D):
     """연 1회 재학습 릿지. 반환 점수(월×종목), 연도별 계수"""
     F, U, y, me = D["F"], D["U"].values, D["y"], D["me"]
-    names = list(F)
+    # 주가수준은 분할·배당 반영 가격이라 미래 정보가 섞임 (나중에 오른 종목일수록 과거 가격이 낮게 기록) -> 제외 (2026-12-24 발견)
+    names = [n for n in F if n not in LEAK]
     X = []
     for n in names:
         z = F[n].where(D["U"]).rank(axis=1, pct=True).values - 0.5
