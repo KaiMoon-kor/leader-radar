@@ -194,8 +194,9 @@ def main():
         nar = ST.build(pd.DataFrame(rows), sig, {sid: {m: x["rows"] for m, x in v.items()} for sid, v in msaved.items()})
         nar["signal_dates"] = {m: v["date"] for m, v in saved.items()}
         nar["member_dates"] = {m: max((x[m]["date"] for x in msaved.values() if m in x), default=None) for m in ("US", "KR")}
-        shown = {f"{m}:{x['symbol']}" for s in nar["stories"] for m in ("US", "KR") if m in s for x in s[m]["stocks"] if not x.get("cand")}
-        dump("narrative_charts.json", {k: v for k, v in charts.items() if k in shown})   # 후보가 아닌 표시 종목만 (후보 차트는 latest.json에 있음)
+        shown = {f"{m}:{x['symbol']}" for s in nar["stories"] for m in ("US", "KR") if m in s for x in s[m]["stocks"]
+                 if not x.get("cand") or x["action"] == "손익비 부족"}
+        dump("narrative_charts.json", {k: v for k, v in charts.items() if k in shown})   # latest.json 에 차트가 없는 표시 종목만
         out["narrative"] = nar
     except Exception as e:
         print("내러티브 지도 실패:", repr(e)[:200])

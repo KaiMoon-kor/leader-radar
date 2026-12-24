@@ -205,6 +205,8 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
 .ntbl tr.nrow[aria-expanded="true"] td { font-weight: 600; }
 .ntbl tr.ndet > td { padding: 6px 0 10px; }
 .ntbl { table-layout: fixed; }
+.tier > summary { font-size: 17px; font-weight: 700; padding: 10px 0; }
+.why { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
 .ntbl th:nth-child(1) { width: 44%; } .ntbl th:nth-child(2) { width: 11%; } .ntbl th:nth-child(3) { width: 16%; }
 .ntbl td:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ntbl tr.ndet > td:first-child { white-space: normal; overflow: visible; }
@@ -237,12 +239,12 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
   <section class="view" id="v-picks" role="tabpanel" aria-labelledby="t-picks">
     <p class="muted" id="acct-hint"></p>
     <div class="mseg" id="mseg" role="group" aria-label="시장 선택"></div>
-    <label class="vfilt"><input type="checkbox" id="vfilt"> 미장: 거래량 조용한 종목만 <span class="muted" id="vfilt-n"></span></label>
     <div id="fav-wrap" hidden>
       <h2 style="margin-top:0">★ 즐겨찾기</h2>
       <div id="fav" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px"></div>
     </div>
-    <h2 style="margin-top:0">오늘 볼 종목</h2>
+    <h2 style="margin-top:0">1순위 <span class="muted" id="t1-n"></span></h2>
+    <p class="muted" id="t1-note" style="margin-top:0"></p>
     <details class="more">
       <summary>표시 뜻 보기</summary>
       <dl class="levels" style="margin:6px 0 4px">
@@ -260,9 +262,14 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
       <p class="note"><a href="guide.html">사용법 전체 보기</a></p>
     </details>
     <div id="buy" style="display:flex;flex-direction:column;gap:10px"></div>
-    <h2>지금은 자리가 아닌 주도주</h2>
-    <p class="muted">추세·상대강도는 통과했지만 수축이 덜 됐거나 이미 많이 오른 종목.</p>
-    <div id="mid" style="display:flex;flex-direction:column;gap:10px"></div>
+    <details class="more tier"><summary>2순위 · 지켜보기 <span class="muted" id="t2-n"></span></summary>
+      <p class="muted">이미 진입가를 넘었거나, 거래량이 늘었거나, 모양이 덜 된 종목. 각 종목에 이유를 적었습니다.</p>
+      <div id="tier2" style="display:flex;flex-direction:column;gap:10px"></div>
+    </details>
+    <details class="more tier"><summary>지금은 자리가 아닌 주도주 <span class="muted" id="t3-n"></span></summary>
+      <p class="muted">추세·상대강도는 통과했지만 수축이 덜 됐거나 이미 많이 오른 종목.</p>
+      <div id="mid" style="display:flex;flex-direction:column;gap:10px"></div>
+    </details>
     <details class="more">
       <summary>손익비 부족 종목 전체 (<span id="weak-n">0</span>)</summary>
       <div class="tw"><table><thead><tr><th>종목</th><th>상태</th><th class="r">RS</th><th class="r">손익비</th></tr></thead><tbody id="weak"></tbody></table></div>
@@ -320,6 +327,9 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     <details class="more" id="st-types"><summary>논리 유형 7가지 (과거 주도 섹터가 반복한 구조)</summary><dl class="levels" id="st-typelist" style="margin:6px 0 4px"></dl></details>
     <div class="mseg" id="st-filter" role="group" aria-label="논리 유형 선택"></div>
     <div id="st-cards" style="display:flex;flex-direction:column;gap:10px"></div>
+    <h2>내러티브 없는 강한 업종</h2>
+    <p class="muted">위 내러티브에 없는데 레이더 종목(추세·RS 80 통과)이 시장 평균의 2배 넘게 몰린 업종. 매일 갱신. 왜 오르는지 찾아볼 곳이며, 매수 신호나 수익 예측이 아닙니다. 종목을 누르면 카드가 열립니다.</p>
+    <div class="panel" id="st-strong"></div>
     <h2>데이터가 먼저 가리키는 업종</h2>
     <p class="muted">초기 신호가 켜졌는데 위 내러티브에 없는 업종 (3개월 수익 순). 왜 오르는지 찾아볼 곳입니다.</p>
     <div class="panel" id="st-first"></div>
@@ -726,7 +736,6 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
 
   // 내러티브 지도 (story.py → DATA.narrative). 후보 배지를 누르면 내러티브 탭의 그 유형·내러티브로 이동
   const NSC = { '과열': 'bad', '과열 주의': 'bad', '초기 신호': 'ok', '주도 중': 'warn', '막 오르는 중': 'mute', '잠잠': 'mute', '자료 없음': 'mute' };
-  const narRank = (r) => (narTags(r).some((g) => !g.warn) ? 0 : 1);
   const narTags = (r) => ((DATA && DATA.narrative && DATA.narrative.tags) || {})[`${r.market}:${r.symbol}`] || [];
   function narBadge(g) {
     const b = el('button', 'nbadge ' + (NSC[g.stage] || 'mute'), `⚡ ${g.title.replace(/^AI \d막: /, 'AI ')}`);
@@ -784,20 +793,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
           const tb = el('table', 'ntbl');
           const hr = el('tr'); ['종목', 'RS', '3개월', '레이더'].forEach((x, i) => { const th = el('th', i && i < 3 ? 'r' : '', x); hr.append(th); }); tb.append(hr);
           g.stocks.forEach((x) => {
-            const tr = el('tr', 'nrow'); tr.tabIndex = 0; tr.setAttribute('role', 'button'); tr.setAttribute('aria-expanded', 'false');
-            const a = el('td'); a.append(el('b', '', String(x.name).replace(/\s+(Inc\.?|Corporation|Incorporated|Holdings)\b.*$/, '')), el('span', 'muted', ' ' + x.symbol));
-            const r3 = num(x.r3);
-            tr.append(a, el('td', 'r', isNaN(num(x.rs)) ? '—' : num(x.rs).toFixed(0)),
-              el('td', 'r' + (isNaN(r3) ? '' : r3 >= 0 ? ' pos' : ' neg'), isNaN(r3) ? '—' : `${r3 >= 0 ? '+' : ''}${r3.toFixed(0)}%`));
-            const c = el('td'); c.append(el('span', 'chip ' + (x.cand === false ? 'mute' : chipKind(x.action)), x.action)); tr.append(c); tb.append(tr);
-            const toggle = () => {   // 누르면 바로 아래 줄에 차트 (다시 누르면 닫힘)
-              if (tr.getAttribute('aria-expanded') === 'true') { tr.nextSibling.remove(); tr.setAttribute('aria-expanded', 'false'); return; }
-              tr.setAttribute('aria-expanded', 'true');
-              const dr = el('tr', 'ndet'); const td = el('td'); td.colSpan = 4; dr.append(td); tr.after(dr);
-              narDetail(td, m, x);
-            };
-            tr.addEventListener('click', toggle);
-            tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+            tb.append(narRow(m, x, true));
           });
           w.append(tb);
           const tot = g.n_all || g.n;
@@ -806,6 +802,20 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
         p.append(w);
       });
       return p;
+    }));
+    $('st-strong').replaceChildren(...['US', 'KR'].map((m) => {
+      const v = (N.strong || {})[m] || [], w = el('div', 'nmk'); w.append(el('div', 'nmkh', m === 'US' ? '미국' : '한국'));
+      if (!v.length) { w.append(el('div', 'muted', '없음')); return w; }
+      v.forEach((g) => {
+        const d = el('details', 'more'), s = el('summary', '', `${g.ind} `);
+        s.append(el('span', 'muted', `${g.n}개 중 ${g.k}개 통과 (${g.pct}%) · 업종 ${g.state}`)); d.append(s);
+        const tb = el('table', 'ntbl');
+        const hr = el('tr'); ['종목', 'RS', '', '레이더'].forEach((x, i) => hr.append(el('th', i === 1 ? 'r' : '', x))); tb.append(hr);
+        g.stocks.forEach((x) => tb.append(narRow(m, x, false)));
+        d.append(tb); if (g.k > g.stocks.length) d.append(el('div', 'muted', `외 ${g.k - g.stocks.length}개`));
+        w.append(d);
+      });
+      return w;
     }));
     $('st-first').replaceChildren(...Object.entries(N.data_first || {}).map(([m, v]) => {
       const w = el('div', 'nmk'); w.append(el('div', 'nmkh', m === 'US' ? '미국' : '한국'));
@@ -816,10 +826,33 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     }));
   }
 
+  // 내러티브 탭의 종목 한 줄. 누르면 바로 아래에 차트
+  function narRow(m, x, withR3) {
+    const tr = el('tr', 'nrow'); tr.tabIndex = 0; tr.setAttribute('role', 'button'); tr.setAttribute('aria-expanded', 'false');
+    const a = el('td'); a.append(el('b', '', String(x.name).replace(/\s+(Inc\.?|Corporation|Incorporated|Holdings)\b.*$/, '')), el('span', 'muted', ' ' + x.symbol));
+    const r3 = num(x.r3);
+    tr.append(a, el('td', 'r', isNaN(num(x.rs)) ? '—' : num(x.rs).toFixed(0)),
+      el('td', 'r' + (isNaN(r3) ? '' : r3 >= 0 ? ' pos' : ' neg'), !withR3 ? '' : isNaN(r3) ? '—' : `${r3 >= 0 ? '+' : ''}${r3.toFixed(0)}%`));
+    const c = el('td'); c.append(el('span', 'chip ' + (x.cand === false ? 'mute' : chipKind(x.action)), x.action)); tr.append(c);
+    const toggle = () => {   // 누르면 바로 아래 줄에 차트 (다시 누르면 닫힘)
+      if (tr.getAttribute('aria-expanded') === 'true') { tr.nextSibling.remove(); tr.setAttribute('aria-expanded', 'false'); return; }
+      tr.setAttribute('aria-expanded', 'true');
+      const dr = el('tr', 'ndet'); const td = el('td'); td.colSpan = 4; dr.append(td); tr.after(dr);
+      narDetail(td, m, x);
+    };
+    tr.addEventListener('click', toggle);
+    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+    return tr;
+  }
+
   // 내러티브 종목 행을 누르면: 레이더 후보면 후보 카드(차트·진입·손절), 아니면 일봉 차트만
   function narDetail(td, m, x) {
     const r = (DATA.candidates || []).find((c) => c.market === m && c.symbol === x.symbol);
-    if (r) { td.append(card(r, true)); return; }
+    if (r) {
+      const put = (all) => { const c = all && all[`${m}:${x.symbol}`]; td.replaceChildren(card(r.chart || !c ? r : Object.assign({ chart: c }, r, { chart: c }), true)); };
+      if (r.chart) return put(null);
+      return loadNch().then(put);
+    }
     const kr = m === 'KR';
     const info = el('div', 'muted', `레이더 후보 아님 · 52주 고가 대비 ${isNaN(num(x.hi52)) ? '—' : num(x.hi52).toFixed(0) + '%'} · 50일선 ${x.up50 ? '위' : '아래'}${x.sector ? ' · ' + x.sector : ''}`);
     const box = el('div', 'chart'); td.append(info, box);
@@ -836,13 +869,13 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
       }
       requestAnimationFrame(() => chart(box, { chart: c, market: m, name: x.name, base_pts: lv.base_pts || [], plan_entry: lv.plan_entry, stop: lv.stop }));
     };
-    if (window.__nch) return draw(window.__nch);
-    box.append(el('p', 'empty', '차트 불러오는 중…'));
-    fetch('data/narrative_charts.json', { cache: 'no-cache' }).then((res) => res.ok ? res.json() : {}).catch(() => ({}))
-      .then((all) => { window.__nch = all; box.replaceChildren(); draw(all); });
+    if (!window.__nch) box.append(el('p', 'empty', '차트 불러오는 중…'));
+    loadNch().then((all) => { box.replaceChildren(); draw(all); });
   }
+  const loadNch = () => window.__nch ? Promise.resolve(window.__nch) :
+    fetch('data/narrative_charts.json', { cache: 'no-cache' }).then((res) => res.ok ? res.json() : {}).catch(() => ({})).then((all) => (window.__nch = all));
 
-  function card(r, open) {
+  function card(r, open, why) {
     const kr = r.market === 'KR';
     const d = el('details', 'card'); if (open) d.open = true;
     const s = el('summary');
@@ -869,6 +902,7 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
       const x = el('div'); x.append(el('span', '', a), el('span', '', b)); kv.append(x);
     });
     s.append(kv);
+    if (why) s.append(el('div', 'why', why));
     ntags.filter((g) => g.warn).slice(0, 1).forEach((g) => s.append(el('div', 'nwarn', g.warn)));
     d.append(s);
     let built = false;
@@ -1108,6 +1142,40 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     $('alloc-cards').replaceChildren(...cards);
   }
 
+  // 후보 우선순위 (research/priority.py·priority_acct.py, 2026-12-24)
+  // 점수 순위는 과거 수익을 가르지 못해 쓰지 않는다. '지금 행동할 수 있는가'로 단계를 나누고,
+  // 미국은 거래량 조용 -> 진입가에 가까운 순, 한국은 마지막 수축이 얕은 순. 시장마다 최대 8개 (동시 보유 8개까지는 계좌 성과가 거의 같음)
+  const TIER1_MAX = 8;
+  const gap = (r) => num(r.plan_entry) / num(r.close) - 1;                       // + 면 아직 진입가 아래
+  const noisy = (r) => r.market === 'US' && num(r.vol5) >= 1;                    // 거래량 조건은 미국만 (한국은 성과를 낮춤, weak_fix.py)
+  const over = (r) => num(r.close) > num(r.entry_max);                            // 종가가 이미 시가 상한 위
+  const lastC = (r) => { const c = r.contractions || []; return c.length ? num(c[c.length - 1]) : 99; };
+  function tiers(list) {
+    const step = (r) => TRADE.includes(r.action) ? 0 : 1;
+    const cmp = (a, b) => (step(a) - step(b)) || (noisy(a) - noisy(b)) ||
+      (a.market === 'KR' ? lastC(a) - lastC(b) : Math.abs(gap(a)) - Math.abs(gap(b)));
+    const one = [], two = [];
+    ['US', 'KR'].forEach((m) => {
+      const c = list.filter((r) => r.market === m && BUY.includes(r.action)).sort(cmp);
+      const ok = c.filter((r) => (step(r) === 0 && !over(r)) || (r.action === '지수 약세 보류' && gap(r) > 0 && !noisy(r)));
+      ok.slice(0, TIER1_MAX).forEach((r, i) => one.push([r, i]));
+      const rest = ok.slice(TIER1_MAX).concat(c.filter((r) => !ok.includes(r)));
+      rest.forEach((r, i) => two.push([r, i + (r.action === '관찰' ? 100 : 0)]));
+    });
+    const mix = (x) => x.sort((a, b) => (step(a[0]) - step(b[0])) || (a[1] - b[1])).map((v) => v[0]);   // 두 시장을 번갈아
+    return [mix(one), mix(two)];
+  }
+  function whyText(r, tier, peers) {
+    const g = gap(r), w = [];
+    if (g > 0) w.push(`진입가까지 +${(g * 100).toFixed(1)}%`); else w.push(`진입가를 이미 ${(-g * 100).toFixed(1)}% 넘음${over(r) ? ' (시가 상한 초과)' : ''}`);
+    if (r.market === 'KR') w.push(`마지막 수축 -${lastC(r).toFixed(1)}%`);
+    else if (!isNaN(num(r.vol5))) w.push(noisy(r) ? `거래량 늘어남 (평소의 ${num(r.vol5).toFixed(1)}배)` : '거래량 조용');
+    if (tier === 2 && r.action === '관찰') w.push('모양 미완성');
+    const same = peers.filter((x) => x !== r && x.market === r.market && x.sector && x.sector !== '기타' && x.sector === r.sector);
+    if (same.length) w.push('같은 업종: ' + same.slice(0, 3).map((x) => x.market === 'KR' ? x.name : x.symbol).join(', '));
+    return w.join(' · ');
+  }
+
   function render() {
     if (!DATA) return;
     renderAlloc();
@@ -1120,14 +1188,8 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     // 국장/미장 선택 (이 폰에 기억)
     let mk = window.__mk || 'ALL'; if (!window.__mk) try { mk = localStorage.getItem('lr-mkt') || 'ALL'; } catch (e) {}
     const inMk = (r) => mk === 'ALL' || r.market === mk;
-    // 거래량 필터: 최근(돌파했으면 돌파 직전) 5일 거래량 < 50일 평균 (bt_vol.py). 값이 없는 옛 데이터는 통과. 기본 켜짐
-    let vf = window.__vf; if (vf === undefined) { vf = true; try { vf = localStorage.getItem('lr-vol') !== '0'; } catch (e) {} }
-    const quiet = (r) => !vf || r.market !== 'US' || r.vol5 == null || !(num(r.vol5) >= 1);   // 미국만 (한국은 이 필터가 계좌 성과를 크게 낮춤, weak_fix.py 2026-12-21)
-    const vb = $('vfilt'); vb.checked = vf;
-    vb.onchange = () => { window.__vf = vb.checked; try { localStorage.setItem('lr-vol', vb.checked ? '1' : '0'); } catch (e) {} render(); };
-    const hid = DATA.candidates.filter((r) => inMk(r) && r.market === 'US' && r.action !== '손익비 부족' && r.vol5 != null && num(r.vol5) >= 1).length;
-    $('vfilt-n').textContent = vf ? `· ${hid}개 숨김` : `· 켜면 ${hid}개 숨김`;
-    const shownN = (m) => DATA.candidates.filter((r) => (m === 'ALL' || r.market === m) && r.action !== '손익비 부족' && quiet(r)).length;
+    // 버튼 숫자 = 1순위 + 2순위 (자리가 아닌 종목은 세지 않음)
+    const shownN = (m) => DATA.candidates.filter((r) => (m === 'ALL' || r.market === m) && BUY.includes(r.action)).length;
     $('mseg').replaceChildren(...[['ALL', '전체'], ['KR', '국장'], ['US', '미장']].map(([k, t]) => {
       const b = el('button', '', `${t} ${shownN(k)}`); b.type = 'button'; b.setAttribute('aria-pressed', String(k === mk));
       b.addEventListener('click', () => { window.__mk = k; try { localStorage.setItem('lr-mkt', k); } catch (e) {} render(); });
@@ -1137,13 +1199,17 @@ table.dt tr.grow td { background: var(--soft); font-weight: 700; font-size: 12.5
     const favSet = new Set(fr.rows.map(favKey));
     $('fav-wrap').hidden = !favs.length;
     $('fav').replaceChildren(...favs.map((r) => card(r, false)));
-    const C = DATA.candidates.filter((r) => !favSet.has(favKey(r)) && inMk(r) && quiet(r));
-    // 같은 단계 안에서 내러티브(경고 없는 것) 종목을 위로 (사용자 지시 2026-12-21). 그다음 기존 순서
-    const buy = C.filter((r) => BUY.includes(r.action)).map((r, i) => [r, i])
-      .sort((a, b) => (BUY.indexOf(a[0].action) - BUY.indexOf(b[0].action)) || (narRank(a[0]) - narRank(b[0])) || (a[1] - b[1])).map((x) => x[0]);
-    const mid = C.filter((r) => MID.includes(r.action)).sort((a, b) => (narRank(a) - narRank(b)) || (num(b.rs) - num(a.rs)));
-    const weak = C.filter((r) => r.action === '손익비 부족').sort((a, b) => (narRank(a) - narRank(b)) || (num(b.rs) - num(a.rs)));
-    $('buy').replaceChildren(...(buy.length ? buy.map((r, i) => card(r, false)) : [el('p', 'empty', '오늘은 조건을 모두 통과한 종목이 없습니다.')]));
+    const C = DATA.candidates.filter((r) => !favSet.has(favKey(r)) && inMk(r));
+    const [t1, t2] = tiers(C), peers = t1.concat(t2);
+    const mid = C.filter((r) => MID.includes(r.action)).sort((a, b) => num(b.rs) - num(a.rs));
+    const weak = C.filter((r) => r.action === '손익비 부족').sort((a, b) => num(b.rs) - num(a.rs));
+    $('buy').replaceChildren(...(t1.length ? t1.map((r) => card(r, false, whyText(r, 1, peers))) : [el('p', 'empty', '오늘 1순위에 해당하는 종목이 없습니다.')]));
+    const act = t1.filter((r) => TRADE.includes(r.action)).length;
+    $('t1-n').textContent = `${t1.length}개`;
+    $('t1-note').textContent = !t1.length ? '' : (act ? `오늘 규칙상 살 수 있거나 돌파를 기다리는 종목 ${act}개.` : '지금 살 수 있는 종목은 없습니다.') +
+      (t1.length > act ? ` S&P500이 200일선을 회복하면 먼저 볼 종목 ${t1.length - act}개 (지금은 매수 보류).` : '') + ' 확인할 순서이며, 더 오를 순서가 아닙니다.';
+    $('tier2').replaceChildren(...t2.map((r) => card(r, false, whyText(r, 2, peers))));
+    $('t2-n').textContent = `${t2.length}개`; $('t3-n').textContent = `${mid.length}개`;
     $('mid').replaceChildren(...mid.map((r) => card(r, false)));
     $('weak-n').textContent = weak.length;
     $('weak').replaceChildren(...weak.map((r) => { const tr = el('tr'); tr.append(el('td', '', `${r.name} (${r.symbol})`), el('td', '', r.state), el('td', 'r', num(r.rs).toFixed(0)), el('td', 'r', num(r.rr).toFixed(1))); return tr; }));

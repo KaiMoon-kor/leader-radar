@@ -262,6 +262,33 @@ def _stage(states):
             else "주도 중" if "주도 중" in states else "막 오르는 중" if "막 오르는 중" in states else "잠잠")
 
 
+def strong_unmapped(cands: pd.DataFrame, sig: dict, tags: dict) -> dict:
+    """내러티브가 없는데 레이더 종목(추세 + RS 80 통과)이 몰린 업종: {시장: [{ind, k, n, pct, r3, state, stocks}]}.
+    시장 전체 통과 비율의 2배 이상이고 3종목 이상. 새 내러티브를 찾을 곳을 알려 주는 용도 (수익 예측 아님, narrative_overlap.py)."""
+    out = {}
+    for m, t in sig.items():
+        c = cands[(cands["market"] == m) & (cands["sector"] != "기타")]
+        if not len(t) or not len(c):
+            out[m] = []
+            continue
+        base = len(c) / t["n"].sum()
+        c = c[[f"{m}:{s}" not in tags for s in c["symbol"]]]
+        rows = []
+        for ind, x in c.groupby("sector"):
+            if ind not in t.index:
+                continue
+            k, n = len(x), max(int(t.loc[ind, "n"]), len(x))
+            if k < 3 or k / n < 2 * base:
+                continue
+            x = x.assign(_o=x["action"].map(ACTION_ORDER).fillna(9)).sort_values(["_o", "rs"], ascending=[True, False])
+            rows.append({"ind": ind, "k": k, "n": n, "pct": round(k / n * 100), "r3": round(float(t.loc[ind, "r3"]) * 100, 1),
+                         "state": t.loc[ind, "state"],
+                         "stocks": [{"symbol": r["symbol"], "name": r["name"], "sector": ind, "rs": r["rs"], "action": r["action"], "cand": True}
+                                    for _, r in x.head(5).iterrows()]})
+        out[m] = sorted(rows, key=lambda r: -r["pct"])[:8]
+    return out
+
+
 def build(cands: pd.DataFrame, sig: dict, members: dict | None = None) -> dict:
     """cands: 레이더 후보 표, sig: {'US': industry_signals, 'KR': ...} -> 대시보드용 dict."""
     out = []
@@ -309,5 +336,6 @@ def build(cands: pd.DataFrame, sig: dict, members: dict | None = None) -> dict:
             mapped = {i for s in STORIES for i in s[f"{m.lower()}_ind"]}
             f = t[t["p5"] & ~t.index.isin(mapped)].sort_values("r3", ascending=False).head(8)
             first[m] = [{"ind": i, "r3": round(float(f.loc[i, "r3"]) * 100, 1), "n": int(f.loc[i, "n"])} for i in f.index]
+    tags = tag_candidates(cands, out)
     return {"reviewed": REVIEWED, "types": TYPES, "stories": out, "data_first": first,
-            "tags": tag_candidates(cands, out), "has_signals": sorted(sig.keys())}
+            "strong": strong_unmapped(cands, sig, tags), "tags": tags, "has_signals": sorted(sig.keys())}

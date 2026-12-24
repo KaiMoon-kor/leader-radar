@@ -34,6 +34,18 @@ def regate(o):
     print("미국 매수 기준", g, "| 보류로 바꾼 종목", n)
 
 
+def strong(o):
+    """'내러티브 없는 강한 업종' 목록이 없는 데이터면 저장된 업종 신호로 채운다."""
+    nar = o.get("narrative")
+    if not nar or nar.get("strong"):
+        return
+    import pandas as pd
+    import story as ST
+    sv = json.loads((B.ROOT / "track" / "industry_signals.json").read_text(encoding="utf-8"))
+    sig = {m: pd.DataFrame(v["rows"]).T for m, v in sv.items()}
+    nar["strong"] = ST.strong_unmapped(pd.DataFrame(o["candidates"]), sig, nar["tags"])
+
+
 def main():
     for f in FILES:
         try:
@@ -51,6 +63,7 @@ def main():
         if f == "latest.json":
             o["sectors"] = {m: [s for s in v if isinstance(s.get("sector"), str)] for m, v in o["sectors"].items()}
             regate(o)
+            strong(o)
         B.dump(f, o)
         print("데이터", f, o.get("date", "") if isinstance(o, dict) else len(o))
 
