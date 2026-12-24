@@ -12,7 +12,9 @@ import full_rules as FR
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import playbook as PB
 
-S = FR.rules()
+OLD = "v6" in sys.argv[1:]                               # 2026-12-24 변경 전 규칙
+S = FR.rules(OLD)
+PB.US_ODD_2X = OLD
 D, K = FR.D, FR.K
 spy, kospi, kq = D.BP.index_tr("US").dropna(), FR.B3.indices()["KOSPI"]["Close"].astype(float), K.kq
 vix = D.px[["^VIX", "^VIX3M"]]
@@ -37,6 +39,8 @@ for i in pick:
             bad[k].append((str(s.index[-1].date()), round(float(r["w"]), 2), round(t[k]["w"], 2), r["L"], t[k]["L"]))
 print("비교한 날", n, "다른 날", {k: len(v) for k, v in bad.items()})
 print({k: v[:8] for k, v in bad.items()})
+if OLD:
+    sys.exit()
 hot = S["US"]["hot"]
 print("고물가 구간(월):", sorted({str(x) for x in hot[hot].index.to_period("M")}))
 B = {k: FR.sleeve(S, k) for k in S}

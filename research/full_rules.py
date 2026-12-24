@@ -12,6 +12,10 @@
 시험: 각 방법을 '그 칸의 지수 자리' 에 넣는다 (대피·비중·달력 규칙은 그대로, 개별주는 2배 없음). 칸은 하나씩, 그리고 주도주 추세추종 T1~T5 는 세 칸 모두.
 비교 = 지수로 채운 같은 전체 계좌. 합격 = 2010~17, 2018~26 모두 계좌 연수익·샤프 높음 + 합친 월 t >= 2.9 (2~2.9 단서).
 한국 방법은 코스피 종목과 코스닥 종목을 나눠 각자 자기 칸에 넣는다.
+
+python research/full_rules.py v6 : 2026-12-24 변경 전 규칙(v6)으로 (사용자 지시, 결과 전에 고정)
+ 미국 칸 홀수해 200일선 위 2배 / 미국 개별주 실제 매수(등급 C 제외, 손익비 3, cz 1.77, SPY 200일선 위) / 한국 위험 등급 제외 없음. 나머지는 같음.
+ 판정 기준과 방법 목록은 위와 같음. 개별주는 2배가 없어 홀수해에 불리하므로, 추세추종은 '홀수해 2배인 날은 지수를 그대로 두고 1배인 날만 주도주' 도 같이 봄.
 """
 import contextlib
 import io
@@ -35,7 +39,7 @@ mo = lambda r: (1 + r.loc["2010":]).resample("ME").prod() - 1
 tt = lambda d: d.mean() / (d.std() / np.sqrt(len(d)))
 
 
-def rules():
+def rules(old=False):
     """칸별 {w 지수 비중, L 배수, i 지수 1배 수익, i2 2배 수익, off 나머지 자산 수익, fx}"""
     out = {}
     for k, m in (("US", "US"), ("KS", "KR")):
@@ -43,14 +47,14 @@ def rules():
         w = np.where(hot, 0.0, w)
         off = pd.Series(np.where(hot, tb, sh), cal)
         fr = D.px["KRW=X"].reindex(cal).ffill().pct_change().fillna(0) if k == "US" else pd.Series(0.0, cal)
-        out[k] = pd.DataFrame({"w": w, "L": 1.0, "i": risk, "i2": r2, "off": off, "fx": fr, "hot": hot}, index=cal)
+        out[k] = pd.DataFrame({"w": w, "L": np.where(hot, 1.0, L) if old and k == "US" else 1.0, "i": risk, "i2": r2, "off": off, "fx": fr, "hot": hot}, index=cal)
     cal = K.cal
     w = (K.season & ~K.even_bad).astype(float)
     out["KQ"] = pd.DataFrame({"w": w, "L": np.where((w > 0) & (cal.year.values % 2 == 1), 2.0, 1.0), "i": K.ir, "i2": K.lev2, "off": K.shelter, "fx": 0.0, "hot": False}, index=cal).loc["2005-06-01":]
     return out
 
 
-def sleeve(S, k, strat=None):
+def sleeve(S, k, strat=None, keep2=False):
     """strat: 그 칸 지수 자리에 넣을 방법의 현지 통화 일별 수익 (없는 날은 지수). 2배는 지수에만."""
     s = S[k]
     if strat is None:
@@ -58,6 +62,11 @@ def sleeve(S, k, strat=None):
     else:
         x = strat.reindex(s.index)
         on, L, c = ((1 + x) * (1 + s["fx"]) - 1).where(x.notna(), s["i"]).values, 1.0, 0.0015 if k == "US" else 0.003
+        if keep2:                                            # 2배인 날은 지수 2배를 그대로
+            two = (s["L"] >= 2).values
+            on, L = np.where(two, s["i2"], on), np.where(two, 2.0, 1.0)
+            sw = pd.Series(two & (s["w"] > 0).values, s.index).astype(int).diff().abs().fillna(0)
+            return s["w"] * on + (1 - s["w"]) * s["off"] - (s["w"] * L).diff().abs().fillna(0).clip(upper=1) * c - sw * 0.001
     return s["w"] * on + (1 - s["w"]) * s["off"] - (s["w"] * L).diff().abs().fillna(0) * c
 
 
@@ -84,15 +93,18 @@ def verdict(r, base):
     return round(t, 1), "합격" if w and t >= 2.9 else "단서" if w and t >= 2 else "둘 다 위" if w else "-"
 
 
-def live_trades(k, S, meta):
+def live_trades(k, S, meta, old=False):
     """지금 한국 개별주 규칙(v6.3)을 그 칸 돈으로 돌린 칸 수익. 미국은 참고용이 되기 전 규칙(v6.1)."""
     import audit_value as AV
     import reval as V
     m = "US" if k == "US" else "KR"
     T = pd.read_pickle(bt3.OUT / f"reval_{m}.pkl").sort_values(["sym", "i"]).reset_index(drop=True)
     t = T[T["kind"].isin(["P", "B"])]
-    for f in (["등급C제외", "손익비3+", "cz1.77+", "지수200일선위"] if m == "US" else ["등급C제외", "수축8이하"]):
+    for f in ((["등급C제외", "손익비3+", "cz1.77+"] + ([] if old else ["지수200일선위"])) if m == "US" else ["등급C제외", "수축8이하"]):
         t = t[V.FILT[f](t)]
+    if m == "US" and old:                                   # v6: SPY(배당 반영) 200일선 위
+        y = V.index_tr("US")
+        t = t[(y > y.rolling(200).mean()).reindex(t["sig_date"], method="ffill").values]
     if m == "KR":
         t = t[t["sym"].map(meta["market"]).eq({"KS": "KOSPI", "KQ": "KOSDAQ"}[k])]
         P = pickle.load(open(bt3.OUT / "pre_leader_KR.pkl", "rb"))
@@ -100,7 +112,7 @@ def live_trades(k, S, meta):
         i = g.index.searchsorted(t["sig_date"], side="right") - 1
         j = g.columns.get_indexer(t["sym"])
         z = np.where((i >= 0) & (j >= 0), g.values[np.maximum(i, 0), np.maximum(j, 0)], np.nan)
-        t = t[z <= .6]
+        t = t if old else t[z <= .6]
     t = V.seq(t, "E5")
     t = t.assign(exit_date=t["d_E5"], exit_px=t["x_E5"])
     px = B3.us_full() if m == "US" else B3.kr_full()
@@ -109,20 +121,22 @@ def live_trades(k, S, meta):
     return AV.sim(m, t, px, ic, (1 + base).cumprod(), True, .01, 8)[0].pct_change().reindex(base.index).fillna(0), len(t)
 
 
-def main():
+def main(old=False):
     pd.set_option("display.width", 250)
     pd.set_option("display.max_colwidth", 60)
-    S, meta = rules(), B3.kr_meta()
+    S, meta = rules(old), B3.kr_meta()
     B = {k: sleeve(S, k) for k in S}
     base = account(B)
     hold = account({k: S[k]["i"] for k in S})
     daily = pd.DataFrame(B).loc["2005-06-01":].fillna(0).mean(axis=1)
     live, nt = dict(B), {}
     for k in ("KS", "KQ"):
-        live[k], nt[k] = live_trades(k, S, meta)
-    us_old, nt["US"] = live_trades("US", S, meta)
-    rows = [{"계좌": "세 지수 그냥 보유", **f3(hold)}, {"계좌": "전체 규칙 · 지수만", **f3(base)}, {"계좌": " (이전 계산: 매일 1/3로 맞춤)", **f3(daily)}, {"계좌": "전체 규칙 + 한국 개별주 v6.3 = 지금 운영", **f3(account(live))}]
-    for nm, r in ((" 코스피 개별주만 더함", {**B, "KS": live["KS"]}), (" 코스닥 개별주만 더함", {**B, "KQ": live["KQ"]}), (" 미국 개별주 옛 규칙(v6.1)만 더함", {**B, "US": us_old})):
+        live[k], nt[k] = live_trades(k, S, meta, old)
+    us_old, nt["US"] = live_trades("US", S, meta, old)
+    if old:
+        live["US"] = us_old
+    rows = [{"계좌": "세 지수 그냥 보유", **f3(hold)}, {"계좌": "전체 규칙 · 지수만", **f3(base)}, {"계좌": " (이전 계산: 매일 1/3로 맞춤)", **f3(daily)}, {"계좌": "전체 규칙 + 미국·한국 개별주 (v6, 어제까지)" if old else "전체 규칙 + 한국 개별주 v6.3 = 지금 운영", **f3(account(live))}]
+    for nm, r in ((" 코스피 개별주만 더함", {**B, "KS": live["KS"]}), (" 코스닥 개별주만 더함", {**B, "KQ": live["KQ"]}), (" 미국 개별주만 더함", {**B, "US": us_old})):
         rows.append({"계좌": nm, **f3(account(r))})
     for x, r in zip(rows[3:], (live, {**B, "KS": live["KS"]}, {**B, "KQ": live["KQ"]}, {**B, "US": us_old})):
         x["지수만 대비 t"], x["판정"] = verdict(account(r), base)
@@ -132,7 +146,9 @@ def main():
     y = pd.concat([hold, base, account(live)], axis=1)
     print("해마다 (보유/규칙/지금 운영 %):", {int(a): "/".join(f"{((1 + v.iloc[:, j]).prod() - 1) * 100:.0f}" for j in range(3)) for a, v in y.groupby(y.index.year)})
 
-    # 방법들을 지수 자리에
+    # 방법들을 지수 자리에 (방법의 일별 수익은 규칙과 무관하므로 저장해 둔 것을 다시 씀)
+    if old:
+        return methods(S, B, base, pickle.load(open(bt3.OUT / "full_rules_methods.pkl", "rb")), True)
     import earn_pullback as EP
     import event_flow as EF
     import gate_trend as GT
@@ -171,6 +187,10 @@ def main():
                 mix[off] = PL.port(P, P["rs"], P["U"] & P["lead"] & (q <= .6), 20, 3, .0025)[0]
             Q[k]["저위험 주도주 3개월 보유"] = pd.DataFrame(mix).mean(axis=1)
     pickle.dump(Q, open(bt3.OUT / "full_rules_methods.pkl", "wb"))
+    methods(S, B, base, Q)
+
+
+def methods(S, B, base, Q, old=False):
     n = 0
     for k in Q:
         rows = []
@@ -188,10 +208,16 @@ def main():
         t, v = verdict(a, base)
         rows.append({"방법": nm, **f3(a), "t": t, "판정": v})
         n += 1
+        if old:
+            a = account({k: sleeve(S, k, Q[k][nm], True) for k in Q})
+            t, v = verdict(a, base)
+            rows.append({"방법": "   〃 (2배인 날은 지수 유지)", **f3(a), "t": t, "판정": v})
+            n += 1
     print("\n===== 세 칸 모두 주도주 추세추종 (사용자 제안을 전체 규칙으로)")
     print(pd.DataFrame(rows).to_string(index=False))
     print("시험한 조합", n)
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main("v6" in sys.argv[1:])
