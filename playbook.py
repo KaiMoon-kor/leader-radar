@@ -17,6 +17,7 @@
   미국 CPI 전년비 > 4% 이고 6개월 전보다 높으면 미국·코스피 칸의 지수 부분을 전부 미국 단기국채(SGOV·BIL)로.
   코스닥 칸은 달력 규칙 그대로 (검증 안 함). CPI 는 노동통계국 API, 실패하면 track/cpi.json 에 남은 마지막 값.
 
+코스닥 개별주도 코스닥 칸이 지수를 보유하는 기간에만 새로 산다 (v6.4, kosdaq_hold. 근거: improve_rules.py)
 판정은 매일 지수 기록에서 다시 계산 (상태 저장 없음). 종가 판정 -> 다음 거래일에 실행.
 코스피는 장 마감(15:30) 때 그날 미국 VIX 를 모르므로 한국 날짜보다 앞선 미국 VIX 를 쓴다.
 """
@@ -62,12 +63,29 @@ def even_year_caution(d: date | None = None) -> bool:
     return d.year % 2 == 0 and d.month <= 9
 
 
-def next_day(d):
-    """판정일 다음 거래일(주말 건너뜀) — 실행일 기준 연·월 판단용."""
+def _closed(d, m):
+    """주말, 1월 1일, 한국 연말 휴장일(그해 마지막 평일). 명절 등 다른 휴장일은 연·월 판단에 영향이 거의 없어 넣지 않음."""
+    if d.weekday() >= 5 or (d.month == 1 and d.day == 1):
+        return True
+    if m == "KR" and d.month == 12:
+        e = pd.Timestamp(d.year, 12, 31)
+        while e.weekday() >= 5:
+            e -= timedelta(days=1)
+        return (d.month, d.day) == (e.month, e.day)
+    return False
+
+
+def next_day(d, m="US"):
+    """판정일 다음 거래일 — 실행일 기준 연·월 판단용."""
     d = pd.Timestamp(d) + timedelta(days=1)
-    while d.weekday() >= 5:
+    while _closed(d, m):
         d += timedelta(days=1)
     return d
+
+
+def kosdaq_hold(d) -> bool:
+    """실행일 d 가 코스닥 보유 기간인가 (11~4월, 짝수해 1~9월 제외). 지수 배분과 코스닥 개별주 매수가 같이 쓴다."""
+    return d.month in (11, 12, 1, 2, 3, 4) and not (d.year % 2 == 0 and d.month <= 9)
 
 
 def _episode(close):
@@ -177,17 +195,16 @@ def sleeve_targets(spy, kospi, kosdaq, vix_df, thrust=None, infl=None):
     # 코스피: 한국 날짜보다 앞선 미국 VIX 만
     kd = kospi.index[-1]
     w, step, info = _index_part(kospi, vix.loc[vix.index < kd], v3.loc[v3.index < kd], use_s2=True)
-    d = next_day(kd)
+    d = next_day(kd, "KR")
     half = d.year % 2 == 0 and d.month <= 9
     if half and w > 0:
         info["짝수해 1~9월"] = "지수 비중 절반"
     out["KS"] = dict(w=w * (0.5 if half else 1.0), L=1.0, step=step, info=info, asof=str(kd.date()))
     # 코스닥: 달력
     qd = kosdaq.index[-1]
-    d = next_day(qd)
-    season = d.month in (11, 12, 1, 2, 3, 4)
+    d = next_day(qd, "KR")
     even_block = d.year % 2 == 0 and d.month <= 9
-    hold = season and not even_block
+    hold = kosdaq_hold(d)
     why = ("11~4월 보유 기간" if hold else "짝수해 1~9월 대피" if even_block else "5~10월 대피")
     out["KQ"] = dict(w=1.0 if hold else 0.0, L=2.0 if (hold and d.year % 2 == 1) else 1.0,
                      step="보유" if hold else "대피", info={"달력": f"{d.year}년 {d.month}월 · {why}"}, asof=str(qd.date()))
@@ -220,13 +237,19 @@ def describe(k, s):
     return " · ".join(parts) or "—"
 
 
+def rebalance_date(today: date | None = None) -> date | None:
+    """연 1회 재조정 날(1월 첫 거래일). 한국 마지막 거래일부터 그날까지만 날짜를 돌려주고, 아니면 None.
+    알림은 장 마감 뒤에 오므로 전날(연말)부터 알려야 첫 거래일에 맞춰 매매할 수 있다."""
+    t = pd.Timestamp(today or date.today())
+    first = next_day(pd.Timestamp(t.year if t.month == 1 else t.year + 1, 1, 1), "KR")
+    last = pd.Timestamp(first.year - 1, 12, 31)          # 한국 그해 마지막 거래일
+    while _closed(last, "KR"):
+        last -= timedelta(days=1)
+    return first.date() if last <= t <= first else None
+
+
 def rebalance_due(today: date | None = None) -> bool:
-    """매년 1월 첫 거래일(근사: 1월 첫 평일)에 세 칸 1/3 재조정."""
-    d = today or date.today()
-    first = date(d.year, 1, 1)
-    while first.weekday() >= 5:
-        first += timedelta(days=1)
-    return d == first
+    return rebalance_date(today) is not None
 
 
 def actions(m: str, st: str) -> list[str]:

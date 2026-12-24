@@ -165,8 +165,9 @@ def todo_block(m, d, hs, st, sleeves=None, prev=None):
     """오늘 할 일 (지수 배분 + 보유 종목 + 신규 신호). 짧게."""
     import playbook as PB
     out, done = [], set()
-    if PB.rebalance_due():
-        out.append("🗓 <b>오늘 연 1회 리밸런싱</b>: 미국 · 코스피 · 코스닥 1/3씩 다시 맞추기")
+    rd = PB.rebalance_date()
+    if rd:
+        out.append(f"🗓 <b>{rd.month}/{rd.day}(1월 첫 거래일) 연 1회 리밸런싱</b>: 미국 · 코스피 · 코스닥 1/3씩 다시 맞추기")
     if sleeves:
         out += index_lines(m, sleeves, prev)
     for h in hs:                                         # 보유 지수 ETF: 목표와 다른 형태면 교체 안내
@@ -393,7 +394,10 @@ def build(m=None):
             lines.append(f"외 {len(hold) - MAX_ROWS}개는 대시보드")
     ex = [short(r["name"], 8) for r in c if r["action"] == "위험 제외"]
     if ex:
-        lines += ["", f"<b>⚠️ 위험 등급으로 제외 {len(ex)}</b> " + e(", ".join(ex[:6])) + (" 등" if len(ex) > 6 else "")]
+        lines += ["", f"<b>⚠️ 코스피 위험 4·5등급 제외 {len(ex)}</b> " + e(", ".join(ex[:6])) + (" 등" if len(ex) > 6 else "")]
+    off = [short(r["name"], 8) for r in c if r["action"] == "코스닥 쉬는 기간"]
+    if off:
+        lines += ["", f"<b>⏸ 코스닥 쉬는 기간이라 안 사는 종목 {len(off)}</b> " + e(", ".join(off[:6])) + (" 등" if len(off) > 6 else "")]
     if rest:
         nm = [short(r["name"], 8) if r["market"] == "KR" else r["symbol"] for r in rest[:8]]
         lines += ["", f"<b>{'2순위' if hold else '지켜보기'} {len(rest)}</b> " + e(", ".join(nm)) + (" 등" if len(rest) > 8 else "")]

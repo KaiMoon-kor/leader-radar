@@ -15,10 +15,12 @@ import narrative as N
 import valuation as V
 
 RES = Path(__file__).parent / "results"
+KQ_OFF = "코스닥 쉬는 기간"
 TRADE = ["매수 검토", "매수 검토(거래량 확인)", "돌파 대기"]   # 규칙상 매수 주문을 내는 종목
 
 
-def action(row, idx_above200):
+def action(row, idx_above200, kq_hold=True):
+    """kq_hold: 다음 거래일이 코스닥 보유 기간인가 (playbook.kosdaq_hold)"""
     st = row["state"]
     if st == "연장":
         return "추격 금지"
@@ -37,8 +39,10 @@ def action(row, idx_above200):
         return "지수 약세 보류"
     if C.REF_ONLY.get(row["market"]) and (st.startswith("돌파") or st == "피벗 근접"):
         return "참고용"                     # 재검증 중인 시장: 매수 신호를 내지 않음
-    # 한국 위험 등급 4·5 (risk_model.py): 매수 신호에서 제외. 등급을 못 매긴 종목(상장 1년 미만 등)은 그대로
-    if row["market"] == "KR" and row.get("risk_grade", 0) > RM.MAX_GRADE and (st.startswith("돌파") or st == "피벗 근접"):
+    if C.KQ_STOCK_IN_SEASON and row.get("board") == "KQ" and not kq_hold and (st.startswith("돌파") or st == "피벗 근접"):
+        return KQ_OFF                       # v6.4: 코스닥 칸이 대피 중이면 코스닥 개별주도 새로 안 삼
+    # 위험 등급 4·5 (risk_model.py): 코스피 종목만 매수 신호에서 제외. 등급을 못 매긴 종목(상장 1년 미만 등)은 그대로
+    if row.get("board") in C.RISK_BOARDS and row.get("risk_grade", 0) > RM.MAX_GRADE and (st.startswith("돌파") or st == "피벗 근접"):
         return "위험 제외"
     if st.startswith("돌파"):
         return "매수 검토" if st == "돌파" else "매수 검토(거래량 확인)"
@@ -135,7 +139,13 @@ def main():
     kr_risk = kr_risk or RM.saved()
     df["risk_grade"] = [kr_risk.get(s, {}).get("grade", 0) if m == "KR" else 0 for m, s in zip(df["market"], df["symbol"])]
     print("한국 위험 등급:", len(kr_risk), "종목")
-    df["action"] = df.apply(lambda r: action(r, idx_above200), axis=1)
+    import playbook as PB
+    board = {c: "KQ" if "KOSDAQ" in str(mk) else "KS" for c, mk in zip(*(D.kr_listing()[k] for k in ("Code", "Market")))}
+    df["board"] = [board.get(s, "KS") if m == "KR" else None for m, s in zip(df["market"], df["symbol"])]
+    kq_day = PB.next_day(D.kr_index()["KOSDAQ"]["Close"].dropna().index[-1], "KR")   # 지수 배분(sleeve_targets)과 같은 날짜 기준
+    kq_hold = PB.kosdaq_hold(kq_day)
+    print("코스닥 개별주:", kq_day.date(), "보유 기간" if kq_hold else "쉬는 기간", df["board"].value_counts().to_dict())
+    df["action"] = df.apply(lambda r: action(r, idx_above200, kq_hold), axis=1)
     # 내러티브 점수는 손익비 기준을 통과한 종목만 (조회 시간 절약)
     # 실적·수급 메모는 참고 표시용 (v5: 점수·비중에는 쓰지 않음 — 백테스트에서 수익과 관계없음)
     live = df[df["action"].isin(["매수 검토", "매수 검토(거래량 확인)", "돌파 대기", "관찰", "지수 약세 보류", "참고용", "기대값 낮음"])]
@@ -194,7 +204,7 @@ def main():
         rec["chart"] = chart_series(prices[r["symbol"]]) if r["symbol"] in prices else None
         out.append(rec)
     order = {"매수 검토": 0, "매수 검토(거래량 확인)": 1, "돌파 대기": 2, "참고용": 3, "지수 약세 보류": 3, "관찰": 4,
-             "위험 제외": 5, "기대값 낮음": 5, "수축 미완성": 6, "베이스 미완성": 7, "손익비 부족": 8, "추격 금지": 9}
+             "위험 제외": 5, KQ_OFF: 5, "기대값 낮음": 5, "수축 미완성": 6, "베이스 미완성": 7, "손익비 부족": 8, "추격 금지": 9}
     out.sort(key=lambda x: (order.get(x["action"], 10), -(x.get("ev") or 0), -(x.get("cz") or 0)))
     dropped = remember_and_dropped(out, prices, today)
     payload = {"date": today, "fx": fx, "regime": regimes, "sectors": sectors,

@@ -4,7 +4,7 @@
  미국   : S&P500 200일선 위 지수(홀수해 2배는 playbook.US_ODD_2X 를 따름) / 아래 대피(IEF 50 + XLP·XLU·XLV 50) -> VIX 30 이상 1/3 -> 시장 폭 급반등이면 전부. 고물가 상승이면 전부 단기국채
  코스피 : 200일선 위 지수 1배 / 아래 대피 -> VIX 30 이상 1/3 -> VIX < 0.95 VIX3M 이면 2/3. 짝수해 1~9월 절반. 고물가 상승이면 전부 단기국채
  코스닥 : 11~4월 보유, 5~10월 대피, 짝수해 1~9월 대피, 홀수해 2배. 200일선·고물가 규칙 없음
- 개별주 : v6.3 - 미국 매수 없음(참고용). 한국은 등급 C 제외, 마지막 수축 8% 이하, 위험 등급 1~3, 1회 1%(코스피 200일선 아래 0.5%), 종목당 25%, 칸당 최대 8종목,
+ 개별주 : v6.4 - 미국 매수 없음(참고용). 한국은 등급 C 제외, 마지막 수축 8% 이하, 코스피는 위험 등급 1~3, 코스닥은 지수 보유 기간에만(등급 무관), 1회 1%(코스피 200일선 아래 0.5%), 종목당 25%, 칸당 최대 8종목,
           거래량 실린 50일선 이탈·손절가에서 매도. 살 돈은 그 칸에서 빼고 팔면 그 칸으로.
 다르거나 단순화한 점: 위험 등급은 월말 값, 코스피·코스닥 지수와 개별주 모두 배당 제외, 한국 계좌를 칸별로 따로 1% 적용, 세금 전.
 
@@ -98,8 +98,8 @@ def verdict(r, base):
     return round(t, 1), "합격" if w and t >= 2.9 else "단서" if w and t >= 2 else "둘 다 위" if w else "-"
 
 
-def live_trades(k, S, meta, old=False):
-    """지금 한국 개별주 규칙(v6.3)을 그 칸 돈으로 돌린 칸 수익. 미국은 참고용이 되기 전 규칙(v6.1)."""
+def live_trades(k, S, meta, old=False, ver="v6.4"):
+    """지금 한국 개별주 규칙(v6.4. v6.3 은 코스닥도 위험 1~3 만, 기간 제한 없음)을 그 칸 돈으로 돌린 칸 수익. 미국은 참고용이 되기 전 규칙(v6.1)."""
     import audit_value as AV
     import reval as V
     m = "US" if k == "US" else "KR"
@@ -117,7 +117,10 @@ def live_trades(k, S, meta, old=False):
         i = g.index.searchsorted(t["sig_date"], side="right") - 1
         j = g.columns.get_indexer(t["sym"])
         z = np.where((i >= 0) & (j >= 0), g.values[np.maximum(i, 0), np.maximum(j, 0)], np.nan)
-        t = t if old else t[z <= .6]
+        if not old and (k == "KS" or ver == "v6.3"):
+            t = t[z <= .6]
+        if k == "KQ" and not old and ver != "v6.3":           # v6.4: 코스닥 지수 보유 기간에만
+            t = t[S[k]["w"].reindex(t["entry_date"], method="ffill").fillna(0).values > 0]
     t = V.seq(t, "E5")
     t = t.assign(exit_date=t["d_E5"], exit_px=t["x_E5"])
     px = B3.us_full() if m == "US" else B3.kr_full()
@@ -140,7 +143,7 @@ def main(old=False):
     us_old, nt["US"] = live_trades("US", S, meta, old)
     if old:
         live["US"] = us_old
-    rows = [{"계좌": "세 지수 그냥 보유", **f3(hold)}, {"계좌": "전체 규칙 · 지수만", **f3(base)}, {"계좌": " (이전 계산: 매일 1/3로 맞춤)", **f3(daily)}, {"계좌": "전체 규칙 + 미국·한국 개별주 (v6, 어제까지)" if old else "전체 규칙 + 한국 개별주 v6.3 = 지금 운영", **f3(account(live))}]
+    rows = [{"계좌": "세 지수 그냥 보유", **f3(hold)}, {"계좌": "전체 규칙 · 지수만", **f3(base)}, {"계좌": " (이전 계산: 매일 1/3로 맞춤)", **f3(daily)}, {"계좌": "전체 규칙 + 미국·한국 개별주 (v6, 어제까지)" if old else "전체 규칙 + 한국 개별주 v6.4 = 지금 운영", **f3(account(live))}]
     for nm, r in ((" 코스피 개별주만 더함", {**B, "KS": live["KS"]}), (" 코스닥 개별주만 더함", {**B, "KQ": live["KQ"]}), (" 미국 개별주만 더함", {**B, "US": us_old})):
         rows.append({"계좌": nm, **f3(account(r))})
     for x, r in zip(rows[3:], (live, {**B, "KS": live["KS"]}, {**B, "KQ": live["KQ"]}, {**B, "US": us_old})):

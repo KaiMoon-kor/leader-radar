@@ -167,7 +167,7 @@ def main():
     fx = lambda r: {**{n: "{:.1f}%({:.0f}) {:.2f}".format(x[0] * 100, x[1] * 100, x[2]) for (n, _, _), x in zip(P3, m3(r))}, "전체": "{:.1f}%({:.0f}) {:.2f}".format(*[u * v for u, v in zip(met(r), (100, 100, 1))])}
     mo = lambda r: (1 + r).resample("ME").prod() - 1
     b0 = m3(base)
-    chk = FR.account({**{k: FR.sleeve(FR.rules(), k) for k in ("US",)}, **{k: FR.live_trades(k, FR.rules(), B3.kr_meta())[0] for k in ("KS", "KQ")}})
+    chk = FR.account({**{k: FR.sleeve(FR.rules(), k) for k in ("US",)}, **{k: FR.live_trades(k, FR.rules(), B3.kr_meta(), ver="v6.3")[0] for k in ("KS", "KQ")}})
     print("기준 계좌가 full_rules 와 같은가:", f"{abs(chk - base).max():.1e}")
     rows, ok = [{"구분": "기준", "바꾼 것": "지금 운영", **fx(base)}], []
     for g, n, ch in V_:

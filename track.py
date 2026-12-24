@@ -20,16 +20,17 @@ import numpy as np
 import pandas as pd
 
 import config as C
+import playbook as PB
 
 ROOT = Path(__file__).parent
 LOG = ROOT / "track" / "signals.csv"
 SRC = ROOT / "results" / "latest.json"
 TAKE = ["매수 검토", "매수 검토(거래량 확인)", "돌파 대기"]
-SHADOW = ["지수 약세 보류", "기대값 낮음", "참고용", "위험 제외"]   # 규칙이 막은 신호: 필터 효과 검증용으로 따로 추적
+SHADOW = ["지수 약세 보류", "기대값 낮음", "참고용", "위험 제외", "코스닥 쉬는 기간"]   # 규칙이 막은 신호: 필터 효과 검증용으로 따로 추적
 COST = {"US": 0.002, "KR": 0.005}
 COLS = ["id", "rule_version", "sig_date", "market", "symbol", "name", "action", "taken", "grade", "conf", "ev", "cz",
         "risk_pct", "fv_label", "dart_neg", "rr", "plan_entry", "stop", "target1",
-        "status", "entry_date", "entry_px", "exit_date", "exit_px", "exit_reason", "R", "days"]
+        "status", "entry_date", "entry_px", "exit_date", "exit_px", "exit_reason", "R", "days", "board"]
 
 
 def history(market, symbol, start):
@@ -62,6 +63,8 @@ def simulate(r, d):
     # (알림은 장 마감 뒤 오므로 신호일 종가에는 살 수 없다)
     j = px = None
     for k in range(i0 + 1, min(len(c), i0 + 1 + C.ENTRY_VALID_DAYS)):
+        if r.get("board") == "KQ" and int(r["taken"]) == 1 and C.KQ_STOCK_IN_SEASON and not PB.kosdaq_hold(idx[k]):
+            return {"status": "미발동"}            # v6.4: 4월 말 신호는 4월 안에 체결된 것만
         if o[k] > p * (1 + C.ENTRY_MAX_GAP):
             return {"status": "미발동"}
         if o[k] >= p:
@@ -152,7 +155,7 @@ def main():
                     "dart_neg": int(any(x.get("tone") == "악재" for x in (c.get("dart") or []))),
                     "rr": c.get("rr"),
                     "plan_entry": c["plan_entry"], "stop": c["stop"], "target1": c.get("target1"),
-                    "status": "대기"})
+                    "status": "대기", "board": c.get("board")})
     if new:
         log = pd.DataFrame(new) if log.empty else pd.concat([log, pd.DataFrame(new)], ignore_index=True)
     # 열린 기록 재계산

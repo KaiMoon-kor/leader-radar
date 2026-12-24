@@ -17,7 +17,7 @@ KEEP = ["market", "symbol", "name", "sector", "close", "rs", "sector_rank", "sec
         "state", "action", "grade", "is_vcp", "new_high_zone", "pivot", "plan_entry", "stop", "stop_pct",
         "target1", "rr", "base_depth", "base_len", "dry_up", "vol5", "breakout_vol",
         "ev", "cz", "entry_max", "earn_note", "retail_note", "risk_pct", "sma50_now", "contractions",
-        "fv", "fv_up", "fv_label", "fv_method", "fv_note", "rr_value", "dart", "base_pts", "risk"]
+        "fv", "fv_up", "fv_label", "fv_method", "fv_note", "rr_value", "dart", "base_pts", "risk", "board"]
 
 
 def clean(o):
@@ -148,7 +148,7 @@ def main():
     import playbook as PB
     st = PB.stages(reg)
     out["playbook"] = {"shelter": PB.SHELTER, "shelter_note": PB.SHELTER_NOTE, "even_year": PB.even_year_caution(),
-                       "rebalance_due": PB.rebalance_due(),
+                       "rebalance_due": PB.rebalance_due(), "rebalance_date": str(PB.rebalance_date() or ""),
                        "markets": {m: {"stage": s, "index": PB.MAIN[m][1], "actions": PB.actions(m, s)}
                                    for m, s in st.items()}}
     try:                                              # 지수 배분 세 칸 (미국·코스피·코스닥)
