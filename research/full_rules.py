@@ -1,7 +1,7 @@
 """실제 규칙 전부를 그대로 돌리는 공용 계좌 백테스트 (2026-12-24 사용자 지시: 앞으로 모든 시험의 판정은 여기서). python research/full_rules.py
 
 계좌 (원화, 2005-06~): 미국·코스피·코스닥 세 칸 1/3씩, 매년 1월 첫 거래일에만 다시 맞춤. 칸마다 playbook.py 규칙
- 미국   : S&P500 200일선 위 지수 1배 / 아래 대피(IEF 50 + XLP·XLU·XLV 50) -> VIX 30 이상 1/3 -> 시장 폭 급반등이면 전부. 고물가 상승이면 전부 단기국채
+ 미국   : S&P500 200일선 위 지수(홀수해 2배는 playbook.US_ODD_2X 를 따름) / 아래 대피(IEF 50 + XLP·XLU·XLV 50) -> VIX 30 이상 1/3 -> 시장 폭 급반등이면 전부. 고물가 상승이면 전부 단기국채
  코스피 : 200일선 위 지수 1배 / 아래 대피 -> VIX 30 이상 1/3 -> VIX < 0.95 VIX3M 이면 2/3. 짝수해 1~9월 절반. 고물가 상승이면 전부 단기국채
  코스닥 : 11~4월 보유, 5~10월 대피, 짝수해 1~9월 대피, 홀수해 2배. 200일선·고물가 규칙 없음
  개별주 : v6.3 - 미국 매수 없음(참고용). 한국은 등급 C 제외, 마지막 수축 8% 이하, 위험 등급 1~3, 1회 1%(코스피 200일선 아래 0.5%), 종목당 25%, 칸당 최대 8종목,
@@ -20,12 +20,17 @@ python research/full_rules.py v6 : 2026-12-24 변경 전 규칙(v6)으로 (사�
 import contextlib
 import io
 import pickle
+import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 import bt3
 import bt3_data as B3
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import playbook as PB
 from beat_index import met
 
 with contextlib.redirect_stdout(io.StringIO()):
@@ -47,7 +52,7 @@ def rules(old=False):
         w = np.where(hot, 0.0, w)
         off = pd.Series(np.where(hot, tb, sh), cal)
         fr = D.px["KRW=X"].reindex(cal).ffill().pct_change().fillna(0) if k == "US" else pd.Series(0.0, cal)
-        out[k] = pd.DataFrame({"w": w, "L": np.where(hot, 1.0, L) if old and k == "US" else 1.0, "i": risk, "i2": r2, "off": off, "fx": fr, "hot": hot}, index=cal)
+        out[k] = pd.DataFrame({"w": w, "L": np.where(hot, 1.0, L) if (old or PB.US_ODD_2X) and k == "US" else 1.0, "i": risk, "i2": r2, "off": off, "fx": fr, "hot": hot}, index=cal)
     cal = K.cal
     w = (K.season & ~K.even_bad).astype(float)
     out["KQ"] = pd.DataFrame({"w": w, "L": np.where((w > 0) & (cal.year.values % 2 == 1), 2.0, 1.0), "i": K.ir, "i2": K.lev2, "off": K.shelter, "fx": 0.0, "hot": False}, index=cal).loc["2005-06-01":]
@@ -219,5 +224,4 @@ def methods(S, B, base, Q, old=False):
 
 
 if __name__ == "__main__":
-    import sys
     main("v6" in sys.argv[1:])

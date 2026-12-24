@@ -158,8 +158,8 @@ footer { color: var(--muted); font-size: 13px; }
     <div class="dg-rh"><span></span><span>🟢 상승장</span><span>🟡 조정</span><span>🔴 하락장</span></div>
     <div class="dg-rw">
       <b>🇺🇸 미국<small>1/3</small></b>
-      <div><span class="dg-asset"><i class="dg-sw k1"></i>SPY</span></div>
-      <div><span class="dg-asset"><i class="dg-sw k1"></i>SPY</span></div>
+      <div><span class="dg-asset"><i class="dg-sw k2"></i>SSO</span><span class="dg-asset"><i class="dg-sw k1"></i>SPY</span></div>
+      <div><span class="dg-asset"><i class="dg-sw k2"></i>SSO</span><span class="dg-asset"><i class="dg-sw k1"></i>SPY</span></div>
       <div><span class="dg-asset"><i class="dg-sw ksh"></i>IEF·XLP·XLU·XLV</span><span class="dg-asset"><i class="dg-sw k1"></i>VIX30 → SPY ⅓</span></div>
     </div>
     <div class="dg-rw">
@@ -200,13 +200,13 @@ footer { color: var(--muted); font-size: 13px; }
 <div class="dg" role="group" aria-label="칸별 지수 규칙 흐름도">
   <b>🇺🇸 미국</b>
   <div class="dg-flow">
-    <div class="dg-node"><span class="tg">200일선 위</span><b>SPY 100%</b><div class="dg-mix"><i class="k1" style="width:100%"></i></div></div>
+    <div class="dg-node"><span class="tg">200일선 위</span><b>SSO 100%</b><div class="dg-mix"><i class="k2" style="width:100%"></i></div><small>짝수해 SPY</small></div>
     <div class="dg-arr x">200일선 이탈</div>
     <div class="dg-node"><span class="tg">하락장</span><b>IEF · XLP · XLU · XLV</b><div class="dg-mix"><i class="ksh" style="width:100%"></i></div></div>
     <div class="dg-arr">VIX ≥ 30</div>
     <div class="dg-node"><span class="tg">공포 매수</span><b>SPY 33%</b><div class="dg-mix"><i class="k1" style="width:33.3%"></i><i class="ksh" style="width:66.7%"></i></div></div>
     <div class="dg-arr">시장 폭 급반등<br>· 200일선 회복</div>
-    <div class="dg-node"><span class="tg">복귀</span><b>SPY 100%</b><div class="dg-mix"><i class="k1" style="width:100%"></i></div></div>
+    <div class="dg-node"><span class="tg">복귀</span><b>SSO 100%</b><div class="dg-mix"><i class="k2" style="width:100%"></i></div><small>짝수해 SPY</small></div>
   </div>
   <b>🇰🇷 코스피</b>
   <div class="dg-flow">
@@ -295,7 +295,7 @@ footer { color: var(--muted); font-size: 13px; }
     <h2>설명</h2>
     <details><summary>티커 뜻</summary>
       <dl class="labels" style="margin-top:6px">
-        <dt class="num">SPY</dt><dd>S&amp;P500 1배</dd>
+        <dt class="num">SPY · SSO</dt><dd>S&amp;P500 1배 · 2배</dd>
         <dt class="num">069500</dt><dd>KODEX 200 (코스피200 1배)</dd>
         <dt class="num">229200 · 233740</dt><dd>KODEX 코스닥150 · 코스닥150레버리지</dd>
         <dt class="num">IEF</dt><dd>미국 중기채 (대피 자산의 50%)</dd>
@@ -336,10 +336,10 @@ footer { color: var(--muted); font-size: 13px; }
       <div class="tw" style="margin-top:6px"><table>
         <thead><tr><th>원화 연수익 (최대 낙폭)</th><th class="r">지수 보유</th><th class="r">현재 규칙</th></tr></thead>
         <tbody>
-          <tr><td>미국 (1배)</td><td class="r">11.9% (−30%)</td><td class="r">13.2% (−24%)</td></tr>
-          <tr><td>코스피</td><td class="r">7.8% (−55%)</td><td class="r">12.5% (−29%)</td></tr>
-          <tr><td>코스닥 (홀수해 2배)</td><td class="r">2.1% (−68%)</td><td class="r">21.9% (−32%)</td></tr>
-          <tr><td>세 칸 1/3씩</td><td class="r">8.6% (−48%)</td><td class="r">16.9% (−20%)</td></tr>
+          <tr><td>미국 (홀수해 2배)</td><td class="r">12.2% (−30%)</td><td class="r">20.8% (−24%)</td></tr>
+          <tr><td>코스피</td><td class="r">8.2% (−55%)</td><td class="r">13.7% (−28%)</td></tr>
+          <tr><td>코스닥 (홀수해 2배)</td><td class="r">2.1% (−68%)</td><td class="r">22.7% (−32%)</td></tr>
+          <tr><td>세 칸 1/3씩</td><td class="r">8.1% (−47%)</td><td class="r">19.1% (−22%)</td></tr>
         </tbody>
       </table></div>
       <ul class="plain" style="margin-top:8px">
@@ -347,7 +347,7 @@ footer { color: var(--muted); font-size: 13px; }
         <li><b>VIX 30에 나눠 사기</b>: 공포가 클수록 이후 수익이 높았습니다(연구와 3개 지수 × 3개 구간 모두). 더 빠질 확률도 30~40%라 나눠 삽니다.</li>
         <li><b>고물가 상승 → 미국 단기국채</b>: 미국 CPI 전년비가 4% 초과이고 6개월 전보다 높으면 미국·코스피 칸의 지수 부분을 SGOV·BIL로 옮깁니다. 이때는 주식과 채권이 같이 빠져서(1970년대·2022년) 채권 대피도 소용이 없었습니다. 원화 기준 2005년 이후 세 구간 모두 샤프가 올랐습니다. 독립된 고물가 국면이 4~5번뿐인 점은 한계입니다.</li>
         <li><b>코스닥 달력</b>: 11~4월 강세 · 5~10월 약세는 37개국 중 36개국에서 확인된 'Sell in May'와 같습니다. 코스닥은 200일선·VIX가 오히려 성과를 낮췄습니다.</li>
-        <li><b>홀수·짝수 해</b>: 짝수해(선거가 있는 해)가 약했습니다. 코스닥에서 가장 뚜렷해 홀수해에 2배, 코스피는 짝수해 1~9월에 절반만 담습니다. 미국은 2배로 늘린 몫이 최근 20년 3년차에 손해여서 항상 1배입니다(2026-12-24 변경).</li>
+        <li><b>홀수·짝수 해</b>: 짝수해(선거가 있는 해)가 약했습니다. 코스닥에서 가장 뚜렷해 홀수해에 2배, 코스피는 짝수해 1~9월에 절반만 담습니다. 미국도 200일선 위에서 홀수해 2배입니다. 다만 1951~77년에는 반대로 손해였고, 2005년 이후 이득은 대통령 임기 1년차에서 나왔습니다(3년차의 추가 한 배는 연 −1%).</li>
         <li><b>1/3씩 · 연 1회</b>: '최적' 비중은 표본 밖에서 1/3씩보다 못했고, 1년에 한 번 맞춰도 매일 맞추는 것과 거의 같았습니다.</li>
       </ul>
     </details>
@@ -373,7 +373,7 @@ footer { color: var(--muted); font-size: 13px; }
     <details><summary>자주 묻는 질문</summary>
       <dl class="labels" style="margin-top:6px">
         <dt>신호가 없어요</dt><dd>약한 시장에선 정상입니다. 지수 배분대로 들고 기다리면 됩니다.</dd>
-        <dt>2배가 부담돼요</dt><dd>233740 대신 229200(1배)으로 들어도 됩니다. 수익과 낙폭이 함께 줄어듭니다.</dd>
+        <dt>2배가 부담돼요</dt><dd>SSO·233740 대신 SPY·229200(1배)으로 들어도 됩니다. 수익과 낙폭이 함께 줄어듭니다.</dd>
         <dt>입력한 금액은 안전한가요</dt><dd>내 폰 브라우저에만 저장되고 서버로 보내지 않습니다.</dd>
         <dt>숫자가 어제와 같아요</dt><dd>휴장일이거나 갱신이 늦은 경우입니다. 맨 위 기준일을 확인하세요.</dd>
       </dl>

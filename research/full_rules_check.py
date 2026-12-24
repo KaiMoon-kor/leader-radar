@@ -14,7 +14,7 @@ import playbook as PB
 
 OLD = "v6" in sys.argv[1:]                               # 2026-12-24 변경 전 규칙
 S = FR.rules(OLD)
-PB.US_ODD_2X = OLD
+PB.US_ODD_2X = OLD or PB.US_ODD_2X
 D, K = FR.D, FR.K
 spy, kospi, kq = D.BP.index_tr("US").dropna(), FR.B3.indices()["KOSPI"]["Close"].astype(float), K.kq
 vix = D.px[["^VIX", "^VIX3M"]]
