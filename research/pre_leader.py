@@ -59,8 +59,9 @@ def earn_feats(me, cols):
     return out
 
 
-def feats():
-    for m in ("US", "KR"):
+def feats(markets=("US", "KR"), off=0):
+    """off: 월말에서 며칠(거래일) 뒤를 판단일로 쓸지 (매매 날짜 운 시험용)"""
+    for m in markets:
         px = B3.us_full() if m == "US" else B3.kr_full()
         fr = lambda c, t="float32": pd.DataFrame({s: d[c] for s, d in px.items()}).astype(t).loc["1992":]
         C, V_, Hi, Lo = fr("Close"), fr("Volume"), fr("High"), fr("Low")
@@ -77,6 +78,9 @@ def feats():
         will = lead[::-1].rolling(126, min_periods=1).max()[::-1].shift(-1) > 0
         lr = np.log(C / C.shift(1)).clip(-.4, .4)
         me = pd.DatetimeIndex(C.index.to_series().groupby(C.index.to_period("M")).max().values)
+        if off:
+            k = C.index.get_indexer(me) + off
+            me = C.index[k[k < len(C)]]
         me = me[me >= "1994-01-01"]
         a = lambda x: x.reindex(me).astype("float32")
         r = lambda n, k=0: C.shift(k) / C.shift(n) - 1
@@ -107,7 +111,7 @@ def feats():
         fut = lambda h: pd.DataFrame([(Z.iloc[min(i + 1 + h, len(Z) - 1)].values / Z.iloc[i + 1].values - 1) if i + 1 + h < len(Z) else np.full(Z.shape[1], np.nan) for i in pos], index=me, columns=C.columns, dtype="float32")
         U = (a(ok.astype("float32")) > 0) & a(rs).notna()
         pickle.dump({"F": F, "U": U, "rs": a(rs), "lead": a(lead.astype("float32")) > 0, "was": a(was.astype("float32")) > 0, "will": a(will.astype("float32")) > 0,
-                     "y": fut(H).clip(upper=4), "y126": fut(126).clip(upper=4), "close": Z.astype("float32"), "me": me, "sec": sec}, open(bt3.OUT / f"pre_leader_{m}.pkl", "wb"))
+                     "y": fut(H).clip(upper=4), "y126": fut(126).clip(upper=4), "close": Z.astype("float32"), "me": me, "sec": sec}, open(bt3.OUT / (f"pre_leader_{m}.pkl" if not off else f"pre_leader_{m}_{off}.pkl"), "wb"))
         print(m, "특징", len(F), "월", len(me), "월평균 종목", int(U.sum(axis=1).mean()), "전단계", int((U & ~(a(was.astype('float32')) > 0) & (a(rs) < 80)).sum(axis=1).mean()), flush=True)
 
 
