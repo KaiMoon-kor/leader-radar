@@ -24,6 +24,7 @@ import reval as V
 from beat_index import met
 
 tt = lambda d: d.mean() / (d.std() / np.sqrt(len(d)))
+REC = {}          # gate_recheck.py 가 일별 수익을 다시 씀
 
 
 def main(m):
@@ -108,6 +109,7 @@ def main(m):
         for sub, q in (("전체", None), ("되기 전", np_)):
             L = [x for x in B[k] if q is None or q[x[0]]]
             r, con, cnt = port(L)
+            REC[f"{NM[k]} · {sub}"] = r
             ex = np.array([zc[min(b + 63, n - 1), ci[ev["s"][i]]] / zc[b, ci[ev["s"][i]]] - np.exp(lu[min(b + 63, n - 1)] - lu[b]) for i, b in L if b + 63 < n and cal[b] >= pd.Timestamp(lo)])
             c = g(r)
             t, ti = tt(mo(r) - mo(uni)), tt(mo(r) - mo(ix))
