@@ -74,7 +74,7 @@ def screen(market: str) -> dict:
         idx = D.us_index()
         meta = lst.set_index("Symbol")
         name = lambda s: meta.at[s, "Name"]
-        sector = lambda s: meta.at[s, "Industry"] if pd.notna(meta.at[s, "Industry"]) else "기타"
+        sector = lambda s: str(meta.at[s, "Industry"] if pd.notna(meta.at[s, "Industry"]) else "").strip() or "기타"   # 업종명이 빈칸인 종목 있음 (APP 등)
         liquid = {s: d for s, d in prices.items()
                   if len(d) >= 60 and (d["Close"] * d["Volume"]).iloc[-20:].mean() >= C.US_MIN_DOLLAR_VOL}
         mcap = {}

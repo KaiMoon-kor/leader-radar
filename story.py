@@ -167,7 +167,7 @@ def live_signals():
             px = fn([])
             ind = lst().set_index(key)["Industry"].to_dict()
             liq = {s: d for s, d in px.items() if len(d) >= 260 and (d["Close"] * d["Volume"]).iloc[-20:].mean() >= mn}
-            out[m] = industry_signals(liq, lambda s: ind.get(s) if isinstance(ind.get(s), str) else "기타")
+            out[m] = industry_signals(liq, lambda s: ind.get(s) if isinstance(ind.get(s), str) and ind[s].strip() else "기타")
         except Exception as e:
             print("업종 신호 실패", m, repr(e)[:150])
     return out

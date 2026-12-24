@@ -3,6 +3,7 @@
 수량은 폰에서 본인이 입력한 계좌 금액으로 브라우저가 계산한다.
 """
 import json
+import math
 from pathlib import Path
 
 import config as C
@@ -17,6 +18,23 @@ KEEP = ["market", "symbol", "name", "sector", "close", "rs", "sector_rank", "sec
         "target1", "rr", "base_depth", "base_len", "dry_up", "vol5", "breakout_vol",
         "ev", "cz", "entry_max", "earn_note", "retail_note", "risk_pct", "sma50_now", "contractions",
         "fv", "fv_up", "fv_label", "fv_method", "fv_note", "rr_value", "dart", "base_pts"]
+
+
+def clean(o):
+    """NaN·무한대 -> None. 하나라도 섞이면 브라우저가 JSON 전체를 못 읽어 사이트가 안 열린다 (2026-12-24 장애)."""
+    if isinstance(o, dict):
+        return {k: clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [clean(v) for v in o]
+    if isinstance(o, float) and not math.isfinite(o):   # np.float64 도 float
+        return None
+    return o
+
+
+def dump(name, o):
+    """site/data 파일 저장. 정리 후에도 잘못된 값이 남으면 여기서 실패 -> 배포가 멈추고 이전 사이트가 유지된다."""
+    (OUT / name).write_text(json.dumps(clean(o), ensure_ascii=False, separators=(",", ":"), default=str, allow_nan=False),
+                            encoding="utf-8")
 
 
 def r(x, n=4):
@@ -49,7 +67,6 @@ def sleeves():
 
 
 def price_table(fx):
-    import math
     import pandas as pd
     import data as D
     import datetime as dt
@@ -126,8 +143,7 @@ def main():
     dropped = [{**{k: r(c.get(k)) for k in KEEP if k in c},
                 **{k: c.get(k) for k in ("prev_action", "last_seen", "fresh", "chart")}}
                for c in p.get("dropped", [])]
-    (OUT / "dropped.json").write_text(json.dumps(dropped, ensure_ascii=False, separators=(",", ":"), default=str),
-                                      encoding="utf-8")
+    dump("dropped.json", dropped)
     import playbook as PB
     st = PB.stages(reg)
     out["playbook"] = {"shelter": PB.SHELTER, "shelter_note": PB.SHELTER_NOTE, "even_year": PB.even_year_caution(),
@@ -178,16 +194,14 @@ def main():
         nar["signal_dates"] = {m: v["date"] for m, v in saved.items()}
         nar["member_dates"] = {m: max((x[m]["date"] for x in msaved.values() if m in x), default=None) for m in ("US", "KR")}
         shown = {f"{m}:{x['symbol']}" for s in nar["stories"] for m in ("US", "KR") if m in s for x in s[m]["stocks"] if not x.get("cand")}
-        (OUT / "narrative_charts.json").write_text(json.dumps({k: v for k, v in charts.items() if k in shown}, separators=(",", ":")),
-                                                   encoding="utf-8")   # 후보가 아닌 표시 종목만 (후보 차트는 latest.json에 있음)
+        dump("narrative_charts.json", {k: v for k, v in charts.items() if k in shown})   # 후보가 아닌 표시 종목만 (후보 차트는 latest.json에 있음)
         out["narrative"] = nar
     except Exception as e:
         print("내러티브 지도 실패:", repr(e)[:200])
-    (OUT / "latest.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":"), default=str),
-                                     encoding="utf-8")
+    dump("latest.json", out)
     pt = price_table(round(p["fx"], 2))
     pt["date"] = p["date"]
-    (OUT / "prices.json").write_text(json.dumps(pt, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    dump("prices.json", pt)
     print("종가표:", len(pt["KR"]), "KR ·", len(pt["US"]), "US", (OUT / "prices.json").stat().st_size // 1024, "KB")
     print("site data:", len(rows), "candidates", (OUT / "latest.json").stat().st_size // 1024, "KB")
 

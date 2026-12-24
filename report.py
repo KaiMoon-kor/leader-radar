@@ -112,7 +112,8 @@ def main():
         else:
             print(f"{m.upper()} 후보 0개")
         regimes[m.upper()] = json.loads((RES / f"{today}_{m}_regime.json").read_text(encoding="utf-8"))
-        sectors[m.upper()] = pd.read_csv(RES / f"{today}_{m}_sectors.csv").head(10).to_dict("records")
+        sc = pd.read_csv(RES / f"{today}_{m}_sectors.csv")
+        sectors[m.upper()] = sc[sc["sector"].notna() & (sc["sector"] != "기타")].head(10).to_dict("records")   # 업종 미상 묶음은 강한 업종에서 제외
     df = pd.concat(frames, ignore_index=True)
     df["rr_now"] = np.where(df["close"] > df["pivot"], df["rr_now"], np.nan)
     # 백테스트와 같은 기준 지수: 미국 SPY(≈S&P500), 한국 KOSPI
