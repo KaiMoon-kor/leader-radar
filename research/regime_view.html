@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>국면별 규칙과 지수 비교</title>
+<meta name="claude:search" content="미국 S&P500, 코스피, 코스닥 세 시장의 매매 규칙을 국면별 흐름 그림으로 보여 주고, 같은 국면에서 지수를 그냥 보유했을 때와 연환산 수익을 막대로 비교하는 한국어 정리 페이지. 자산 곡선, 단계별 비중, 위기 구간 비교, 한계 설명이 있다. 규칙 도식, 백테스트 요약, 국면별 성과표.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e9eeee);--mut:light-dark(#5a6268,#9dabad);--rule:light-dark(#d9dddf,#29363a);
+--on:light-dark(#ffffff,#0d1416);--teal:light-dark(#007a8c,#12a0b0);--deep:light-dark(#0b5d63,#0f3f44);--off:light-dark(#ad5a14,#d0803a);--tb:light-dark(#6a63b8,#9189dc);--hold:light-dark(#9aa3a8,#6d7b80);--wash:light-dark(#eef5f5,#132226)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+h1,h2{font-family:"Noto Serif KR",Batang,serif;font-weight:600;line-height:1.25;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,46px)}h2{font-size:clamp(23px,3vw,31px)}h3{font-size:18px;font-weight:600;margin:0}
+p{margin:0;max-width:44em}.mut{color:var(--mut)}small,.s{font-size:14px}
+.lead{margin:14px 0 26px}
+.hero{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:36px;align-items:end}
+.fig>div{border-top:1px solid var(--rule);padding:12px 0;display:grid;grid-template-columns:1fr auto auto;gap:16px;align-items:baseline}
+.fig b{font-size:27px;font-weight:600;color:var(--teal);font-variant-numeric:tabular-nums}.fig i{font-style:normal;color:var(--mut);font-variant-numeric:tabular-nums;min-width:4.4em;text-align:right}
+svg{display:block;width:100%;height:320px;touch-action:pan-y}svg text{font:13px "IBM Plex Sans KR","Malgun Gothic",sans-serif;fill:var(--mut)}svg .n{fill:var(--ink);font-weight:600}
+#tip{height:22px;font-variant-numeric:tabular-nums}
+.now{background:var(--deep);color:#fff}.now h2{font-size:clamp(21px,2.6vw,27px)}
+.now .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:20px}.now b{display:block;font-size:21px;font-weight:600;line-height:1.35}.now .g>div{border-top:1px solid #ffffff55;padding-top:12px}.now p{margin-top:18px;color:#ffffffdd}
+.lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px;margin-top:26px;align-items:start}
+.lane>h3{padding-bottom:8px;border-bottom:2px solid var(--ink);font-size:20px}
+.if{display:flex;align-items:center;gap:8px;font-size:15px;padding:10px 0 6px}.if::before{content:"";width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg) translate(-2px,-2px);flex:none}
+.st{padding:10px 12px;background:var(--wash)}.st.on{outline:2px solid var(--ink)}
+.st .t{display:flex;justify-content:space-between;gap:8px;font-weight:600}.st .t em{font-style:normal;font-weight:600;font-size:13px;background:var(--ink);color:var(--bg);padding:1px 8px;align-self:start;flex:none}
+.mix{display:flex;gap:2px;height:28px;margin:8px 0 6px}.mix span{display:flex;align-items:center;justify-content:center;color:var(--on);font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
+.st .r{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}.st .r b{color:var(--ink);font-weight:600}
+.cal{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin:4px 0 2px}.cal span{height:30px;display:grid;place-items:center;color:var(--on);font-size:13px;font-weight:600}
+.stk{margin-top:14px;padding-top:10px;border-top:1px solid var(--rule);font-size:15px}
+.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px;margin-top:24px}
+.row{padding:12px 0;border-top:1px solid var(--rule)}.row .h{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}
+.b{display:grid;grid-template-columns:minmax(0,1fr) 4.2em;gap:8px;align-items:center;height:22px}.b .x{position:relative;height:14px}.b .x i{position:absolute;top:0;bottom:0;border-radius:0 4px 4px 0}.b .x i.neg{border-radius:4px 0 0 4px}.b .x::after{content:"";position:absolute;top:-4px;bottom:-4px;left:var(--z);width:1px;background:var(--mut)}
+.b u{text-decoration:none;font-variant-numeric:tabular-nums;text-align:right;font-size:15px}.b.l u{font-weight:600}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:14px;font-size:15px}.key span::before{content:"";display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px;background:var(--c)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-top:24px}
+.wash{background:var(--wash)}.wash .st{background:var(--bg)}
+ul{margin:16px 0 0;padding-left:1.2em;max-width:50em}li{margin:8px 0}
+details{margin-top:18px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--teal)}summary:focus-visible{outline:2px solid var(--teal)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}th,td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:right}th:first-child,td:first-child{text-align:left}
+@media(max-width:860px){.hero,.lanes,.cmp,.two,.now .g{grid-template-columns:minmax(0,1fr)}.now .g{gap:14px}svg{height:260px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style></head><body>
+
+<div class="band"><div class="in">
+<h1>국면이 바뀔 때마다 이렇게 움직이고, 지수보다 덜 잃었습니다</h1>
+<p class="lead mut">주도주 레이더 v6.5 규칙 전부를 2005년 6월부터 2026년 12월까지 원화 계좌로 돌린 결과입니다. 비교 대상은 미국·코스피·코스닥 지수를 1/3씩 그냥 보유한 계좌입니다.</p>
+<div class="hero"><div><div id="tip" class="s mut">1에서 시작한 계좌의 크기 (로그 눈금). 그래프를 짚으면 그달 값이 나옵니다</div><svg id="cv" role="img" aria-label="지금 규칙 계좌와 지수 보유 계좌의 자산 곡선"></svg></div>
+<div class="fig" id="fig"></div></div>
+</div></div>
+
+<div class="now"><div class="band"><div class="in">
+<h2>지금 위치 (2026년 12월 24일 종가)</h2>
+<div class="g"><div>미국 · 상승장<b>S&P500 1배 100%</b></div><div>코스피 · 하락장, 공포 진정 단계<b>코스피 1배 67%, 대피 33%</b></div><div>코스닥 · 보유 기간 (지수는 200일선 아래)<b>코스닥 1배 100%</b></div></div>
+<p>2027년 1월 4일에 두 가지가 겹칩니다. 세 시장을 1/3씩 다시 맞추고, 홀수해가 시작돼 미국(200일선 위일 때)과 코스닥이 2배로 바뀝니다.</p>
+</div></div></div>
+
+<div class="band"><div class="in">
+<h2>시장마다 규칙이 다릅니다</h2>
+<p class="lead mut" style="margin-bottom:0">위에서 아래로 읽습니다. 막대는 그 단계에서 그 시장 몫의 돈을 어디에 두는지입니다. 연 수익은 그 단계였던 날만 모아 1년으로 환산한 값입니다.</p>
+<div class="key"><span style="--c:var(--teal)">지수</span><span style="--c:var(--off)">대피 (미국 중기채 50 + 방어주 50)</span><span style="--c:var(--tb)">미국 단기국채</span></div>
+<div class="lanes" id="lanes"></div>
+</div></div>
+
+<div class="wash"><div class="band"><div class="in">
+<h2>세 시장, 세 국면 모두 지수 보유보다 나았습니다</h2>
+<p class="lead mut" style="margin-bottom:0">같은 국면인 날만 모아 비교한 연환산 수익입니다. 상승장은 지수가 200일선과 50일선 위, 조정은 200일선 위지만 50일선 아래, 하락장은 200일선 아래입니다. 2005~14년과 2015~26년으로 나눠도 9칸 모두 지금 규칙이 앞섰습니다. t는 차이가 얼마나 뚜렷한지를 나타내며, 2 이상이면 우연으로 보기 어렵습니다.</p>
+<div class="key"><span style="--c:var(--teal)">지금 규칙</span><span style="--c:var(--hold)">지수 그냥 보유</span></div>
+<div class="cmp" id="cmp"></div>
+<ul>
+<li>9칸 가운데 t가 2 이상인 곳은 <b>미국 조정장(2.1)</b>과 <b>코스닥 하락장(2.5)</b> 두 곳입니다. 코스피 하락장은 사실상 차이가 없습니다(0.1).</li>
+<li><b>코스피 하락장은 한국 개별주가 수익을 깎은 곳입니다.</b> 지수 규칙만 따랐으면 연 20.3%였는데 개별주까지 넣으면 8.4%입니다(t −2.5). 반대로 코스피 상승장에서는 13.6%가 24.9%로 올랐습니다(t 1.8).</li>
+<li><b>단계별로 보면 지수보다 못한 때도 있습니다.</b> 공포 매수와 공포 진정 단계는 지수를 일부만 담아 반등을 덜 따라갔고(미국 57.8% 대 94.6%), 코스피 대피 단계는 −2.0%로 지수 8.4%보다 낮았습니다.</li>
+<li>미국 하락장의 지수 수익이 높은 것은 급락 뒤 반등일이 200일선 아래에 몰려 있고, 그 기간 달러가 연 15%꼴로 올랐기 때문입니다.</li>
+</ul>
+</div></div></div>
+
+<div class="band"><div class="in">
+<h2>차이는 시장이 함께 무너질 때 가장 큽니다</h2>
+<div class="two"><div><h3>200일선 아래인 시장 수에 따라</h3><p class="s mut">세 시장 합친 계좌, 연환산 수익</p><div id="joint"></div></div>
+<div><h3>큰 하락이 왔을 때</h3><p class="s mut">세 시장 합친 계좌, 그 기간 전체 수익</p><div id="eps"></div></div></div>
+<details><summary>해마다 수익 보기</summary><div class="scroll"><table id="yr"></table></div></details>
+</div></div>
+
+<div class="wash"><div class="band"><div class="in">
+<h2>숫자를 읽을 때 주의할 점</h2>
+<ul>
+<li><b>앞으로도 이만큼 나온다는 뜻이 아닙니다.</b> 이 규칙은 대부분 이 기간의 자료를 보고 골랐습니다. 특히 홀수해 2배는 1951~77년 미국에서는 오히려 손해였습니다.</li>
+<li><b>개별주의 효과는 확실하지 않습니다.</b> 지수 규칙만 따른 계좌는 연 19.5%(최대 낙폭 −22%), 한국 개별주까지 넣으면 20.9%(−25%)입니다. 위험 대비 성과는 거의 같습니다.</li>
+<li>국면별 수익은 흩어진 날을 이어 붙인 값이라, 그 국면을 골라 투자해 얻을 수 있는 수익이 아닙니다.</li>
+<li>거래 비용은 넣었고 세금은 뺐습니다. 한국 지수와 종목의 배당은 넣지 않았고, 미국은 원화로 환산했습니다.</li>
+<li>미국 개별주는 참고용이라 이 계좌에 없습니다.</li>
+</ul>
+</div></div></div>
+
+<script>{
+const D=/*DATA*/null;
+const $=i=>document.getElementById(i),f=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(1)+'%',m=x=>x.toFixed(1).replace('-','−')+'%';
+const A=D.acct;
+$('fig').innerHTML=`<div class="s"><span></span><span>지금 규칙</span><i>지수 보유</i></div>`+[['연 수익',m(A.live[0]),m(A.hold[0])],['최대 낙폭',m(A.live[1]),m(A.hold[1])],['위험 대비 성과(샤프)',A.live[2].toFixed(2),A.hold[2].toFixed(2)],['손실 난 해',D.neg.live+'번',D.neg.hold+'번']].map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b><i>${r[2]}</i></div>`).join('');
+// 자산 곡선
+const sv=$('cv'),C=D.curve,N=C.d.length;let hov=-1;
+function draw(){const W=sv.clientWidth,H=sv.clientHeight,l=34,r=88,t=10,b=26,mx=Math.log(Math.max(...C.live)*1.1),mn=Math.log(Math.min(...C.hold)*.95),x=i=>l+(W-l-r)*i/(N-1),y=v=>t+(H-t-b)*(1-(Math.log(v)-mn)/(mx-mn));
+let s='';for(const v of[1,2,5,10,20,50])if(Math.log(v)<mx)s+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+const st=W<520?5:3;C.d.forEach((d,i)=>{if(d.endsWith('-01')&&(+d.slice(0,4)-2006)%st==0)s+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${d.slice(0,4)}</text>`});
+const p=a=>a.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('');
+s+=`<path d="${p(C.hold)}" fill="none" stroke="var(--hold)" stroke-width="2"/><path d="${p(C.live)}" fill="none" stroke="var(--teal)" stroke-width="2.5"/>`;
+const e=N-1;s+=`<text class="n" x="${W-r+8}" y="${y(C.live[e])+4}">지금 규칙</text><text x="${W-r+8}" y="${y(C.live[e])+21}">${C.live[e].toFixed(0)}배</text><text class="n" x="${W-r+8}" y="${y(C.hold[e])+4}">지수 보유</text><text x="${W-r+8}" y="${y(C.hold[e])+21}">${C.hold[e].toFixed(1)}배</text>`;
+if(hov>=0)s+=`<line x1="${x(hov)}" x2="${x(hov)}" y1="${t}" y2="${H-b}" stroke="var(--mut)"/>`+['live','hold'].map(k=>`<circle cx="${x(hov)}" cy="${y(C[k][hov])}" r="5" fill="var(--${k=='live'?'teal':'hold'})" stroke="var(--bg)" stroke-width="2"/>`).join('');
+sv.innerHTML=s;sv._i=px=>Math.max(0,Math.min(N-1,Math.round((px-l)/(W-l-r)*(N-1))))}
+const ro=new ResizeObserver(draw);ro.observe(sv);
+const tip0=$('tip').textContent;
+sv.addEventListener('pointermove',e=>{hov=sv._i(e.clientX-sv.getBoundingClientRect().left);$('tip').textContent=`${C.d[hov].replace('-','년 ')}월 · 지금 규칙 ${C.live[hov].toFixed(2)}배 · 지수 보유 ${C.hold[hov].toFixed(2)}배`;draw()});
+sv.addEventListener('pointerleave',()=>{hov=-1;$('tip').textContent=tip0;draw()});
+// 규칙 도식
+const mix=a=>'<div class="mix">'+a.map(([c,w,t])=>`<span style="flex:${w};background:var(--${c})">${t}</span>`).join('')+'</div>';
+const res=v=>`<div class="r">전체 날의 ${v.share.toFixed(0)}% · 지수 ${f(v.hold)} → 규칙 <b>${f(v.live)}</b></div>`;
+const step=(k,key,title,mx,on)=>`<div class="st${on?' on':''}"><div class="t"><span>${title}</span>${on?'<em>지금</em>':''}</div>${mx}${res(D.steps[k][key])}</div>`;
+const cond=t=>`<div class="if">${t}</div>`,I='teal',O='off',T='tb';
+const hot=k=>cond('미국 물가 상승률이 4%를 넘고 6개월 전보다 높으면')+step(k,'고물가 → 단기국채','고물가 대피',mix([[T,1,'단기국채 100%']]));
+const cal=(nm,g)=>`<div class="s" style="margin-top:8px">${nm}</div><div class="cal">`+g.map((v,i)=>`<span style="background:var(--${v?'teal':'off'})">${i+1}</span>`).join('')+'</div>';
+$('lanes').innerHTML=`<div class="lane"><h3>미국 S&P500</h3>${hot('US')}
+${cond('아니면, 200일선 위일 때')}${step('US','200일선 위 · 홀수해 2배','홀수해',mix([[I,1,'지수 2배 100%']]))}<div style="height:6px"></div>${step('US','200일선 위 · 짝수해 1배','짝수해',mix([[I,1,'지수 1배 100%']]),1)}
+${cond('200일선 아래로 내려가면')}${step('US','200일선 아래 · 대피','대피',mix([[O,1,'대피 100%']]))}
+${cond('그 뒤 공포지수(VIX)가 30 이상이면')}${step('US','VIX 30 → 지수 1/3','공포 매수',mix([[I,1,'지수 33%'],[O,2,'대피 67%']]))}
+${cond('이어서 오르는 종목이 급히 늘면')}${step('US','시장 폭 급반등 → 전부','급반등 복귀',mix([[I,1,'지수 100% (홀수해 2배)']]))}
+<div class="stk"><b>개별주</b> 참고용이라 실제 매수 신호가 없습니다. 표시도 상승장에서만 합니다.</div></div>
+<div class="lane"><h3>코스피</h3>${hot('KS')}
+${cond('아니면, 200일선 위일 때')}${step('KS','200일선 위 · 지수 전부','평소',mix([[I,1,'지수 1배 100%']]))}<div style="height:6px"></div>${step('KS','200일선 위 · 짝수해 1~9월 절반','짝수해 1~9월',mix([[I,1,'지수 50%'],[O,1,'대피 50%']]))}
+${cond('200일선 아래로 내려가면')}${step('KS','200일선 아래 · 대피','대피',mix([[O,1,'대피 100%']]))}
+${cond('그 뒤 공포지수(VIX)가 30 이상이면')}${step('KS','VIX 30 → 지수 1/3','공포 매수',mix([[I,1,'지수 33%'],[O,2,'대피 67%']]))}
+${cond('이어서 VIX가 3개월 VIX의 95% 밑으로 가라앉으면')}${step('KS','공포 진정 → 지수 2/3','공포 진정',mix([[I,2,'지수 67%'],[O,1,'대피 33%']]),1)}
+<div class="r s mut" style="margin-top:6px">짝수해 1~9월에는 하락장 단계의 지수 비중도 절반입니다.</div>
+<div class="stk"><b>개별주</b> 모든 국면에서 매수합니다. 위험 1~3등급만, 한 번에 1% 위험. 코스피가 200일선 아래면 0.5%로 줄입니다.</div></div>
+<div class="lane"><h3>코스닥</h3>${cond('200일선을 쓰지 않고 달력만 봅니다')}<div class="st">${cal('홀수해 (보유하는 달은 2배)',[1,1,1,1,0,0,0,0,0,0,1,1])}${cal('짝수해 (보유하는 달은 1배)',[0,0,0,0,0,0,0,0,0,0,1,1])}</div>
+${cond('보유 기간')}${step('KQ','홀수해 11~4월 · 2배','홀수해 1~4월, 11~12월',mix([[I,1,'지수 2배 100%']]))}<div style="height:6px"></div>${step('KQ','짝수해 11~12월 · 1배','짝수해 11~12월',mix([[I,1,'지수 1배 100%']]),1)}
+${cond('쉬는 기간')}${step('KQ','그 밖 5~10월 · 대피','홀수해 5~10월, 짝수해 10월',mix([[O,1,'대피 100%']]))}<div style="height:6px"></div>${step('KQ','짝수해 1~9월 · 대피','짝수해 1~9월',mix([[O,1,'대피 100%']]))}
+<div class="stk"><b>개별주</b> 지수 보유 기간에만 매수합니다. 한 번에 1% 위험, 코스피가 200일선 아래면 0.5%.</div>
+<div class="stk"><b>한국 개별주 공통</b> 마지막 눌림 8% 이하인 주도주만, 손절 8% 이내, 거래량이 실린 50일선 이탈이면 매도. 종목당 25%, 시장마다 8종목까지.</div></div>`;
+// 막대
+const bar=(v,c,lo,hi,l)=>{const z=-lo/(hi-lo)*100,w=Math.abs(v)/(hi-lo)*100;return`<div class="b${l?' l':''}" title="${l?'지금 규칙':'지수 보유'} ${f(v)}"><div class="x" style="--z:${z}%"><i class="${v<0?'neg':''}" style="left:${v<0?z-w:z}%;width:${w}%;background:var(--${c})"></i></div><u>${f(v)}</u></div>`};
+const pair=(h,s,a,b,lo,hi)=>`<div class="row"><div class="h"><b>${h}</b><span class="s mut">${s}</span></div>${bar(a,'teal',lo,hi,1)}${bar(b,'hold',lo,hi)}</div>`;
+$('cmp').innerHTML=[['US','미국 S&P500'],['KS','코스피'],['KQ','코스닥']].map(([k,n])=>`<div><h3 style="padding-bottom:8px">${n}</h3>`+['상승장','조정','하락장'].map(s=>{const c=D.cells[k][s];return pair(s,`전체 날의 ${c.share.toFixed(0)}% · t ${c.t.toFixed(1)}`,c.live,c.hold,-20,55)}).join('')+'</div>').join('');
+$('joint').innerHTML=Object.entries(D.joint).map(([n,c])=>pair(n==0?'모두 200일선 위':n==3?'세 시장 모두 아래':n+'곳 아래',`전체 날의 ${c.share.toFixed(0)}% · t ${c.t.toFixed(1)}`,c.live,c.hold,-45,50)).join('');
+$('eps').innerHTML=Object.entries(D.eps).map(([n,c])=>{const i=n.indexOf(' ');return pair(n.slice(i+1),n.slice(0,i),c.live,c.hold,-45,50)}).join('');
+const Y=D.years;$('yr').innerHTML='<thead><tr><th>연도</th><th>지금 규칙</th><th>지수 보유</th><th>S&P500</th><th>코스피</th><th>코스닥</th></tr></thead><tbody>'+Object.keys(Y.live).map(y=>`<tr><td>${y}${y==2005?' (6월~)':''}</td>`+['live','hold','spx','kospi','kosdaq'].map((k,i)=>`<td>${i?m(Y[k][y]):'<b>'+m(Y[k][y])+'</b>'}</td>`).join('')+'</tr>').join('')+'</tbody>';
+}</script>
+</body></html>
