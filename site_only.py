@@ -34,7 +34,7 @@ def regate(o):
     y = int(o["date"][:4]) - (1 if bar > o["date"][5:] else 0)
     g = o["stock_gate"] = D.stock_gate(dt.date(y, int(bar[:2]), int(bar[3:])).isoformat())
     n = 0
-    if g["above200"] is not True:
+    if not D.us_buy_ok(g):                           # v6.5: 조정장(50일선 아래)도 보류
         for c in o["candidates"]:
             if c["market"] == "US" and c["action"] in ("매수 검토", "매수 검토(거래량 확인)", "돌파 대기"):
                 c["action"], c["risk_pct"] = "지수 약세 보류", 0.0

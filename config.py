@@ -42,6 +42,9 @@ RR_FILTER = {"US": True, "KR": False}   # v6: 한국은 손익비 필터 없음 
 
 # 백테스트(미국 1962~, 한국 2000~)로 검증해 추가한 규칙 — results/backtest/요약.md
 US_BLOCK_BELOW_200 = True          # 미국: S&P500 지수(^GSPC, 백테스트와 같은 지수)가 200일선 아래면 신규 매수 보류
+# v6.5 (2026-12-26 사용자 승인): 미국은 상승장(S&P500 200일선·50일선 모두 위)에서만 신규 매수. 조정장도 보류.
+# 근거: research/stage_check.py — 실제 운영 방식 2005~ 조정장 거래 +0.05R vs 상승장 +0.22R, 계좌 3.3% -> 9.8%
+US_BUY_ONLY_BULL = True
 KR_RISK_MULT_BELOW_200 = 0.5       # 한국: KOSPI가 200일선 아래면 리스크 절반
 KR_MAX_LAST_CONTR = 8.0            # 한국: 마지막 수축 8% 이하만 매수
 # ---- 실전 추적·규칙 변경 정책 (track.py / review.py) ----
@@ -50,7 +53,7 @@ REF_ONLY = {"US": True, "KR": False}
 # v6.4: 위험 4·5등급 제외는 코스피 종목만(KS). 코스닥 종목(KQ)은 등급을 표시만 하고, 코스닥 지수 보유 기간(playbook.kosdaq_hold)에만 매수
 RISK_BOARDS = ("KS",)
 KQ_STOCK_IN_SEASON = True
-RULE_VERSION = "v6.4 2026-12-24"          # 규칙을 바꿀 때마다 올리고 CHANGELOG.md 에 기록
+RULE_VERSION = "v6.5 2026-12-26"          # 규칙을 바꿀 때마다 올리고 CHANGELOG.md 에 기록
 # 손익비 계산 시 1차 목표를 2년 고점에서 자를지. 미국은 자르지 않음 (bt2.py: 학습·검증 모두 개선)
 RR_TARGET_CAP = {"US": False, "KR": True}
 REVIEW_MIN_TRADES = 50                   # 시장별 현재 버전 종료 거래가 이만큼 쌓이기 전엔 규칙 변경 금지

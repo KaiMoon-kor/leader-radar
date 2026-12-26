@@ -98,15 +98,28 @@ def verdict(r, base):
     return round(t, 1), "합격" if w and t >= 2.9 else "단서" if w and t >= 2 else "둘 다 위" if w else "-"
 
 
-def live_trades(k, S, meta, old=False, ver="v6.4"):
-    """지금 한국 개별주 규칙(v6.4. v6.3 은 코스닥도 위험 1~3 만, 기간 제한 없음)을 그 칸 돈으로 돌린 칸 수익. 미국은 참고용이 되기 전 규칙(v6.1)."""
+def bull(m):
+    """국면 '상승장' (지수 종가 > 200일선 and > 50일선) 날짜 Series. 미국 S&P500 / 코스피 / 코스닥."""
+    c = B3.indices()[{"US": "GSPC", "KS": "KOSPI", "KQ": "KOSDAQ"}[m]]["Close"].astype(float).dropna()
+    return (c > c.rolling(200).mean()) & (c > c.rolling(50).mean())
+
+
+def live_trades(k, S, meta, old=False, ver="v6.4", stage=None):
+    """지금 한국 개별주 규칙(v6.4. v6.3 은 코스닥도 위험 1~3 만, 기간 제한 없음)을 그 칸 돈으로 돌린 칸 수익. 미국은 참고용이 되기 전 규칙(v6.1).
+    stage: True 면 신호일 그 칸 지수가 상승장일 때만 신규 매수. None(기본) = 실제 규칙 (미국은 config.US_BUY_ONLY_BULL, 한국은 없음).
+    2026-12-26 사용자 지시: 개별주 백테스트에서 국면 규칙을 절대 빼지 않는다. 뺀 값은 stage=False 로 비교용으로만."""
     import audit_value as AV
     import reval as V
+    import config as C
     m = "US" if k == "US" else "KR"
+    if stage is None:
+        stage = bool(C.US_BUY_ONLY_BULL) if (m == "US" and not old) else False
     T = pd.read_pickle(bt3.OUT / f"reval_{m}.pkl").sort_values(["sym", "i"]).reset_index(drop=True)
     t = T[T["kind"].isin(["P", "B"])]
     for f in ((["등급C제외", "손익비3+", "cz1.77+"] + ([] if old else ["지수200일선위"])) if m == "US" else ["등급C제외", "수축8이하"]):
         t = t[V.FILT[f](t)]
+    if stage:
+        t = t[bull(k).reindex(t["sig_date"], method="ffill").fillna(False).values]
     if m == "US" and old:                                   # v6: SPY(배당 반영) 200일선 위
         y = V.index_tr("US")
         t = t[(y > y.rolling(200).mean()).reindex(t["sig_date"], method="ffill").values]

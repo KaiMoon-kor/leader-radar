@@ -250,13 +250,24 @@ def stock_gate(asof):
         return c
     c = _cached(f"sp500_{asof}", load)
     c = c[c.index <= pd.Timestamp(asof)]
-    out = {"name": "S&P500", "date": None, "close": None, "pct": None, "above200": None}
+    out = {"name": "S&P500", "date": None, "close": None, "pct": None, "above200": None, "above50": None}
     if len(c) >= 200:
         ma = float(c.iloc[-200:].mean())
-        out.update(date=str(c.index[-1].date()), close=float(c.iloc[-1]), pct=float(c.iloc[-1] / ma - 1))
+        ma50 = float(c.iloc[-50:].mean())
+        out.update(date=str(c.index[-1].date()), close=float(c.iloc[-1]), pct=float(c.iloc[-1] / ma - 1),
+                   pct50=float(c.iloc[-1] / ma50 - 1))
         if out["date"] == str(asof):
             out["above200"] = bool(c.iloc[-1] > ma)
+            out["above50"] = bool(c.iloc[-1] > ma50)
     return out
+
+
+def us_buy_ok(g) -> bool:
+    """미국 개별주 신규 매수 가능: S&P500 지수가 상승장(200일선·50일선 모두 위)일 때만 (v6.5, config.US_BUY_ONLY_BULL).
+    조정장(200일선 위·50일선 아래)과 하락장은 보류. 확인 안 되면(None) 보류."""
+    import config as C
+    g = g or {}
+    return g.get("above200") is True and (not C.US_BUY_ONLY_BULL or g.get("above50") is True)
 
 
 def vix():
