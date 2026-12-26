@@ -33,7 +33,7 @@ PG = [("16~20", "2016", "2020"), ("21~26", "2021", "2026")]
 
 def main():
     pd.set_option("display.width", 230)
-    S, meta = FR.rules(), B3.kr_meta()
+    S, meta = FR.rules(legacy=True), B3.kr_meta()        # 2026-12-24 기록 재현용 (이전 계산)
     mk = meta["market"].map({"KOSPI": "KS", "KOSDAQ": "KQ"})
     px = B3.kr_full()
     ic = bt3._index_close("KR").dropna()
@@ -48,7 +48,7 @@ def main():
     raw, now = {}, {}
     ends = lambda t: t.assign(exit_date=t["d_E5"], exit_px=t["x_E5"])
     for k in ("KS", "KQ"):
-        FR.live_trades(k, S, meta)
+        FR.live_trades(k, S, meta, legacy=True)
         raw[k] = got["t"]
         now[k] = ends(oseq(raw[k], "E5"))
     V.seq = oseq

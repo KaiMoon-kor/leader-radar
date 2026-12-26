@@ -6,7 +6,8 @@
  코스닥 : 11~4월 보유, 5~10월 대피, 짝수해 1~9월 대피, 홀수해 2배. 200일선·고물가 규칙 없음
  개별주 : v6.4 - 미국 매수 없음(참고용). 한국은 등급 C 제외, 마지막 수축 8% 이하, 코스피는 위험 등급 1~3, 코스닥은 지수 보유 기간에만(등급 무관), 1회 1%(코스피 200일선 아래 0.5%), 종목당 25%, 칸당 최대 8종목,
           거래량 실린 50일선 이탈·손절가에서 매도. 살 돈은 그 칸에서 빼고 팔면 그 칸으로.
-다르거나 단순화한 점: 위험 등급은 월말 값, 코스피·코스닥 지수와 개별주 모두 배당 제외, 한국 계좌를 칸별로 따로 1% 적용, 세금 전.
+2026-12-26 부터 계산은 live_engine.py (실제 report.action 을 부름). 이전 계산은 legacy=True 로만 재현. 무엇을 고쳤는지는 live_engine.py 설명 참고.
+다르거나 단순화한 점: 코스피·코스닥 지수와 개별주 모두 배당 제외, 한국 계좌를 칸별로 따로 1% 적용, 세금 전.
 
 ===== 결과 전에 고정 =====
 시험: 각 방법을 '그 칸의 지수 자리' 에 넣는다 (대피·비중·달력 규칙은 그대로, 개별주는 2배 없음). 칸은 하나씩, 그리고 주도주 추세추종 T1~T5 는 세 칸 모두.
@@ -44,8 +45,11 @@ mo = lambda r: (1 + r.loc["2010":]).resample("ME").prod() - 1
 tt = lambda d: d.mean() / (d.std() / np.sqrt(len(d)))
 
 
-def rules(old=False):
-    """칸별 {w 지수 비중, L 배수, i 지수 1배 수익, i2 2배 수익, off 나머지 자산 수익, fx}"""
+def rules(old=False, legacy=False):
+    """칸별 {w 지수 비중, L 배수, i 지수 1배 수익, i2 2배 수익, off 나머지 자산 수익, fx}. old: v6, legacy: 2026-12-26 이전 계산(첫 150일 대피) 재현용"""
+    if not old and not legacy:
+        import live_engine as LE
+        return LE.index_rules()
     out = {}
     for k, m in (("US", "US"), ("KS", "KR")):
         cal, risk, r2, sh, tb, w, L, hot = MX.build(m)
@@ -104,10 +108,14 @@ def bull(m):
     return (c > c.rolling(200).mean()) & (c > c.rolling(50).mean())
 
 
-def live_trades(k, S, meta, old=False, ver="v6.4", stage=None):
+def live_trades(k, S, meta, old=False, ver="v6.4", stage=None, legacy=False):
     """지금 한국 개별주 규칙(v6.4. v6.3 은 코스닥도 위험 1~3 만, 기간 제한 없음)을 그 칸 돈으로 돌린 칸 수익. 미국은 참고용이 되기 전 규칙(v6.1).
     stage: True 면 신호일 그 칸 지수가 상승장일 때만 신규 매수. None(기본) = 실제 규칙 (미국은 config.US_BUY_ONLY_BULL, 한국은 없음).
-    2026-12-26 사용자 지시: 개별주 백테스트에서 국면 규칙을 절대 빼지 않는다. 뺀 값은 stage=False 로 비교용으로만."""
+    2026-12-26 사용자 지시: 개별주 백테스트에서 국면 규칙을 절대 빼지 않는다. 뺀 값은 stage=False 로 비교용으로만.
+    지금 규칙은 live_engine 이 계산한다. 아래 본문은 옛 규칙(v6, v6.3)과 legacy=True (이전 계산 재현, 결론에 쓰지 말 것) 에만 쓰인다."""
+    if not old and ver == "v6.4" and not legacy:
+        import live_engine as LE
+        return LE.live(k, S, stage)
     import audit_value as AV
     import reval as V
     import config as C

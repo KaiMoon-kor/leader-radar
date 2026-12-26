@@ -3,9 +3,9 @@
 국면 (그 시장 지수의 전날 종가): 상승장 = 200일선·50일선 위 / 조정 = 200일선 위·50일선 아래 / 하락장 = 200일선 아래
 지수: 미국 S&P500, 코스피, 코스닥.
 1) 지수: 국면별 다음 날 수익(연환산)·변동성·일수, 국면별 지수 비중을 바꾼 단순 전략(현금 0%, 비용 0.1%)
-2) 개별주: 실제 운영 방식 거래(audit_live L: 매일 신호·돌파 포함) 거래당 R 을 그 종목 시장 지수 국면으로 나눔,
-   계좌(1회 리스크 1%, 남는 돈 현금)를 '모든 국면 / 상승장만 / 200일선 위' 로
-3) 전체 규칙 계좌(full_rules, 세 칸 1/3): 지수만 / + 미국 개별주(200일선만 = v6.1) / + 미국 개별주(상승장만 = v6.5) /
+2) 개별주: 지금 매수 규칙을 모두 통과한 거래(live_engine)의 거래당 R 을 그 종목 시장 지수 국면으로 나눔,
+   계좌(1회 리스크 1%, 8종목, 남는 돈 현금)를 국면 제한 없이 / 상승장만
+3) 전체 규칙 계좌(live_engine, 세 칸 1/3): 지수만 / + 미국 개별주(200일선만 = v6.1) / + 미국 개별주(상승장만 = v6.5) /
    + 한국 개별주(지금) / + 한국 개별주(상승장만)
 """
 import contextlib
@@ -17,11 +17,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-import bt3
 import bt3_data as B3
 
 with contextlib.redirect_stdout(io.StringIO()):
     import full_rules as FR
+    import live_engine as LE
 
 OUT = Path(__file__).resolve().parents[1] / "results" / "backtest" / "stage_check.json"
 STAGES = ("상승장", "조정", "하락장")
@@ -39,11 +39,6 @@ def met(r):
     y = len(r) / 252
     return {"cagr": round((eq.iloc[-1] ** (1 / y) - 1) * 100, 1), "mdd": round((eq / eq.cummax() - 1).min() * 100, 0),
             "sharpe": round(r.mean() / r.std() * np.sqrt(252), 2)}
-
-
-def emet(eq):
-    k = bt3.metrics(eq)
-    return {"cagr": float(k["연수익%"]), "mdd": float(k["MDD%"]), "sharpe": float(k["샤프"])}
 
 
 def main():
@@ -72,24 +67,19 @@ def main():
                 strat[wn] = met((w * rr - w.diff().abs() * 0.001).loc[a:b])
             d["periods"][pn] = {"stage": row, "strat": strat}
         res["index"][k] = d
-    # 2) 개별주 (실제 운영 방식)
+    # 2) 개별주: 지금 매수 규칙 전부 (live_engine = report.action). 미국은 국면 비교를 위해 200일선 위 신호까지
     meta = B3.kr_meta()
-    for m in ("US", "KR"):
-        t = pd.read_pickle(bt3.OUT / f"audit_live_{m}.pkl")
-        t = t[(t["var"] == "L") & (t["entry_date"] >= "2005")].copy()
-        px = B3.us_full() if m == "US" else B3.kr_full()
-        groups = {"US": t} if m == "US" else {"KS": t[t["sym"].map(meta["market"]) == "KOSPI"], "KQ": t[t["sym"].map(meta["market"]) == "KOSDAQ"]}
-        for k, x in groups.items():
-            ic = ix[IDX[k][1]]["Close"].astype(float).dropna()
-            x = x.assign(stage=stage_of(ic).reindex(x["sig_date"], method="ffill").values)
-            d = {"R": {s: {"avgR": round(float(x[x.stage == s]["R_E5"].mean()), 2), "n": int((x.stage == s).sum()),
-                           "se": round(float(x[x.stage == s]["R_E5"].std() / np.sqrt(max((x.stage == s).sum(), 1))), 2)} for s in STAGES}, "acct": {}}
-            gate = bt3._index_close(m).dropna()
-            for fn, q in (("모든 국면", x), ("상승장만", x[x.stage == "상승장"]), ("200일선 위", x[x.stage != "하락장"])):
-                q = q.sort_values(["entry_date", "rs"], ascending=[True, False])
-                eq = bt3.portfolio(m, q, px, gate)
-                d["acct"][fn] = {pn: emet(eq.loc[a:b]) for pn, a, b in PER + [("2005~", "2005", "2100")]}
-            res["stocks"][k] = d
+    LE.checks()
+    for k in IDX:
+        x = LE.pick(k, False)
+        x = x[x["entry_date"] >= "2005"]
+        g = {s: x[x["st"] == s]["R"] for s in STAGES}
+        d = {"R": {s: {"avgR": round(float(v.mean()), 2) if len(v) else None, "n": len(v), "se": round(float(v.std() / np.sqrt(len(v))), 2) if len(v) > 1 else None} for s, v in g.items()}, "acct": {}}
+        zero = pd.Series(0.0, LE.CLOSE[k].loc["2004-12-31":].index)
+        for fn, q in (("200일선 위 (v6.4까지)" if k == "US" else "국면 제한 없음 (지금)", False), ("상승장만", True)):
+            r = LE.sim(k, LE.pick(k, q), zero, None, 0.0)[0]
+            d["acct"][fn] = {pn: met(r.loc[a:b]) for pn, a, b in PER + [("2005~", "2005", "2100")]}
+        res["stocks"][k] = d
     # 3) 전체 규칙 계좌
     S = FR.rules()
     B = {k: FR.sleeve(S, k) for k in S}
