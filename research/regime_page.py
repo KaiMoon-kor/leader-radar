@@ -17,7 +17,8 @@ d["adj"] = [[nm if n == 0 else "", p.replace("~", " ~ ").strip(), *[x["strat"][z
             for k, nm in (("US", "미국"), ("KS", "코스피"), ("KQ", "코스닥")) for n, (p, x) in enumerate(sc[k]["periods"].items())]
 d["ver"] = C.RULE_VERSION.split()[0]
 bad = [(k, s, p) for k, v in j["cells"].items() for s in ST for p in ("05~14", "15~26") if v[s][p]["live"] <= v[s][p]["hold"]]
-print("규칙", d["ver"], "| 두 기간 중 지수보다 못한 칸 (본문은 0개라고 적음):", bad, "| 손실 난 해", d["neg"])
+print("규칙", d["ver"], "| 두 기간 중 지수보다 못한 칸 (본문은 미국 상승장 05~14 하나라고 적음):", bad, "| 손실 난 해", d["neg"])
+assert bad == [("US", "상승장", "05~14")], "본문 문장도 고칠 것"
 h = open("research/regime_view.html", encoding="utf-8").read()
 assert h.count("/*DATA*/null") == 1 and h.count("</head><body>") == 1 and f"v{d['ver'][1:]} 규칙" in h, "본문에 적힌 규칙 버전 확인"
 put = lambda x, page: page.replace("/*DATA*/null", json.dumps(x, ensure_ascii=False, separators=(",", ":")))

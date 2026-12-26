@@ -4,6 +4,8 @@ full_rules.rules / live_trades 가 이 파일을 쓴다. 이전 계산에서 실
  1) 미국 개별주 손익에 원/달러 환율이 없었음  2) 코스피 위험 등급이 월말 값이었음 (실제는 매일), 등급 없는 종목을 뺐음 (실제는 둠)
  3) 200일선을 2005-06 부터 다시 계산해 첫 150일이 무조건 대피였음  4) 코스피 200일선 아래 리스크 절반을 매수 당일 종가로 판정했음 (하루 앞을 봄)
  5) 지수를 팔아 개별주를 사고 되돌리는 비용이 없었음 (한 번에 0.1%)  6) 코스닥 보유 기간을 신호 다음 날로도 확인
+ 7) 미국 2배 수익에 빌리는 이자가 없었음 (2026-12-26 두 번째 정정). 3개월 국채 금리 + 0.4%, 보수 0.9% 를 뺌. 실제 SSO 와 해마다 비교해 검사.
+    한국 2배는 실제 ETF 와 차이가 작아(2×1배 ETF 보다 연 0.3~1.1%p 낮음) 그대로 연 1% 만 뺌
 매수 여부는 규칙을 옮겨 적지 않고 신호마다 report.action() 을 부른다. 검사가 하나라도 틀리면 멈춘다.
 남은 한계: 미국은 상장폐지 종목 없음, 시가총액 하한은 과거 자료가 없어 못 넣음, 한국 계좌를 칸별로 따로 1% 적용, 세금 전.
 """
@@ -51,7 +53,28 @@ def stage(c):
     return pd.Series(np.where(c > m2, np.where(c > m5, "상승장", "조정"), "하락장"), c.index).where(m2.notna())
 
 
-def index_rules():
+def etf():
+    """SPY, 3개월 국채 금리(^IRX), 실제 2·3배 ETF (야후, 배당 반영). 지수 자료보다 오래됐으면 다시 받음"""
+    p = B3.BT / "lev_etf.pkl"
+    if p.exists():
+        d = pd.read_pickle(p)
+        if d["SPY"].dropna().index[-1] >= ALLOC["US"].index[-1]:
+            return d
+    import yfinance as yf
+    d = yf.download(["SSO", "UPRO", "SPY", "^IRX", "122630.KS", "233740.KS", "069500.KS"], start="1960-01-01", auto_adjust=True, progress=False)["Close"]
+    d.to_pickle(p)
+    return d
+
+
+def us_lev(n, idx, fx):
+    """미국 지수 n배 ETF 의 원화 일별 수익: 빌린 (n-1)배에 전날 3개월 국채 금리 + 0.4%, 보수 연 0.9%"""
+    e = etf()
+    r = ALLOC["US"].reindex(idx, method="ffill").pct_change().fillna(0)
+    rf = (e["^IRX"].dropna() / 100).shift(1).reindex(idx, method="ffill")
+    return (1 + n * r - ((n - 1) * (rf + .004) + .009) / 252) * (1 + fx) - 1
+
+
+def index_rules(interest=True):
     """칸별 {w 지수 비중, L 배수, i 1배 수익, i2 2배 수익, off 나머지 자산 수익, fx, hot}"""
     S = {}
     for k, m in (("US", "US"), ("KS", "KR")):
@@ -65,6 +88,8 @@ def index_rules():
             w = np.where((yr % 2 == 0) & (mo <= 9), w * .5, w)
         fr = D.px["KRW=X"].reindex(cal).ffill().pct_change().fillna(0).values if u else 0.0
         S[k] = pd.DataFrame({"w": np.where(hot, 0., w), "L": np.where(hot, 1., L), "i": np.asarray(risk), "i2": np.asarray(r2), "off": np.where(hot, tb, sh), "fx": fr, "hot": hot}, index=cal)
+    if interest:
+        S["US"]["i2"] = us_lev(2, S["US"].index, S["US"]["fx"])
     cal = K.cal
     w = np.array([float(PB.kosdaq_hold(x)) for x in cal])
     L = np.where((w > 0) & (cal.year.values % 2 == 1), 2., 1.)
@@ -218,6 +243,12 @@ def checks():
             if abs(e - S[k]["w"].iloc[i]) > 1e-6 or (e > 0 and tg["L"] != S[k]["L"].iloc[i]):
                 bad.append((k, str(cal[i].date())))
     check("지수 비중이 playbook.sleeve_targets 와 같음", len(bad) <= n * .01, f"{n}건 중 다른 것 {len(bad)} {bad[:5]}")
+    e = etf()["SSO"].dropna().pct_change().dropna()
+    m = us_lev(2, e.index, 0.0).loc[:ALLOC["US"].index[-1]]
+    a = pd.DataFrame({"실제": e.reindex(m.index), "계산": m})
+    ann = (np.exp(np.log1p(a).mean() * 252) - 1) * 100
+    yr = ((1 + a).groupby(a.index.year).prod() - 1) * 100
+    check("미국 2배 계산이 실제 SSO 와 같음 (연 1%p, 해마다 5%p 이내)", abs(ann["실제"] - ann["계산"]) < 1 and (yr["실제"] - yr["계산"]).abs().max() < 5, f"실제 {ann['실제']:.1f}% 계산 {ann['계산']:.1f}% 가장 큰 해 차이 {(yr['실제'] - yr['계산']).abs().max():.1f}%p")
     # 거래가 규칙을 지키는가 (report.action 과 별개로 다시 계산)
     u, s, q = pick("US"), pick("KS"), pick("KQ")
     c = CLOSE["US"]

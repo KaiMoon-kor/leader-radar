@@ -60,7 +60,7 @@ def etf():
 
 
 def fixed_rules():
-    S = LE.index_rules()
+    S = LE.index_rules(interest=False)
     s = S["US"]
     e = etf()
     ir = e["SPY"].dropna().reindex(s.index, method="ffill").pct_change().fillna(0)
@@ -187,7 +187,7 @@ def full(k, base, t):
 def one(k):
     S = fixed_rules()
     t = None if k == "US" else LE.pick(k)
-    old, _ = LE.sim(k, t, FR.sleeve(LE.index_rules(), k)) if t is not None else (FR.sleeve(LE.index_rules(), k), 0)
+    old, _ = LE.sim(k, t, FR.sleeve(LE.index_rules(interest=False), k)) if t is not None else (FR.sleeve(LE.index_rules(interest=False), k), 0)
     out = {"old": old, "info": {}}
     now, i0 = sleeve(k, S)
     chk, _ = sleeve(k, {**S, k: S[k].assign(i=S[k]["i"])}, cx=0)
