@@ -49,8 +49,8 @@ def fetch():
     pd.to_pickle(out, F)
 
 
-def member(m, months=24, thr=.4):
-    """{월: DataFrame(종목, [n7, n8])} 최대 상관이 thr 이상인가"""
+def member(m, spans=(12, 24, 36, 999)):
+    """{(m, 개월): 월 x 종목 표 [n7 = 살아 있는 테마 ETF 와의 최대 상관, n8 = 그중 강한 것만]}"""
     from bt2 import MIN_VAL
     import live_engine as LE
     px, E = LE.PX[m], pd.read_pickle(F)[m]
@@ -67,43 +67,43 @@ def member(m, months=24, thr=.4):
     ix = LE.CLOSE["US" if m == "US" else "KS"].reindex(c.index, method="ffill")
     strong = (e0 / e0.shift(126)).gt(ix / ix.shift(126), axis=0)
     born = E.apply(lambda x: x.first_valid_index())
-    res, me, out = r.sub(mk, axis=0).values, c.index.to_series().groupby(c.index.to_period("M")).max(), {}
+    res, me, out = r.sub(mk, axis=0).values, c.index.to_series().groupby(c.index.to_period("M")).max(), {n: {} for n in spans}
     for p, d in me.items():
         i = c.index.get_loc(d)
         if i < 130:
             continue
         a = er.iloc[i - 119:i + 1]
-        live = [k for k in E if born[k] <= d <= born[k] + pd.DateOffset(months=months) and a[k].notna().sum() >= 100]
         x = res[i - 119:i + 1]
         u = np.where(ok.values[i] & (np.isfinite(x).sum(0) >= 100))[0]
-        o = np.zeros((len(u), 2))
-        if live:
-            z = lambda q: (lambda y: (y - y.mean(0)) / (y.std(0) + 1e-9))(np.nan_to_num(q))
-            q = z(x[:, u]).T @ z(a[live].values) / 120
-            o[:, 0] = q.max(1)
-            st = strong.loc[d, live].values.astype(bool)
-            o[:, 1] = q[:, st].max(1) if st.any() else 0
-        out[p] = pd.DataFrame(o, index=c.columns[u], columns=["n7", "n8"])
-        out[p]["live"] = len(live)
-    f = pd.concat(out)
-    f.index.names = ["m", "sym"]
-    return f
+        z = lambda q: (lambda y: (y - y.mean(0)) / (y.std(0) + 1e-9))(np.nan_to_num(q))
+        zx = z(x[:, u])
+        for n in spans:
+            live = [k for k in E if born[k] <= d <= born[k] + pd.DateOffset(months=n) and a[k].notna().sum() >= 100]
+            o = np.zeros((len(u), 2))
+            if live:
+                q = zx.T @ z(a[live].values) / 120
+                o[:, 0] = q.max(1)
+                st = strong.loc[d, live].values.astype(bool)
+                o[:, 1] = q[:, st].max(1) if st.any() else 0
+            out[n][p] = pd.DataFrame(o, index=c.columns[u], columns=["n7", "n8"]).assign(live=len(live))
+    r = {(m, n): pd.concat(v) for n, v in out.items()}
+    for f in r.values():
+        f.index.names = ["m", "sym"]
+    return r
 
 
 def test():
     import narr_bull as N
-    from concurrent.futures import ThreadPoolExecutor
     V = [(24, .4), (24, .3), (24, .5), (12, .4), (36, .4), (999, .4)]
-    M = {}
-    with ThreadPoolExecutor(4) as ex:
-        for k, v in zip([(m, n) for m in ("US", "KR") for n in (12, 24, 36, 999)], ex.map(lambda a: member(*a), [(m, n) for m in ("US", "KR") for n in (12, 24, 36, 999)])):
-            M[k] = v
+    M = {**member("US"), **member("KR")}
     for m in ("US", "KR"):
         g = M[(m, 24)]["live"].groupby("m").first()
         print(m, "살아 있는 테마 ETF 수(해마다 6월):", {int(p.year): int(x) for p, x in g.items() if p.month == 6}, "| 해당 종목 비율", round(float((M[(m, 24)]["n7"] >= .4).mean()), 3))
 
     def fn(c, months, thr):
         def f(t):
+            if t.empty:
+                return pd.Series(dtype=float, index=t.index)
             m = "US" if t["market"].iloc[0] == "US" else "KR"
             a = M[(m, months)].reindex(pd.MultiIndex.from_arrays([t["mo"] - 1, t["sym"]]))
             on = (a["live"] > 0).values & a[c].notna().values
