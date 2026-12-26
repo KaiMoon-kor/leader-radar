@@ -30,6 +30,7 @@ svg{display:block;width:100%;height:320px;touch-action:pan-y}svg text{font:13px 
 .mix{display:flex;gap:2px;height:28px;margin:8px 0 6px}.mix span{display:flex;align-items:center;justify-content:center;color:var(--on);font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
 .st .r{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}.st .r b{color:var(--ink);font-weight:600}
 .cal{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin:4px 0 2px}.cal span{height:30px;display:grid;place-items:center;color:var(--on);font-size:13px;font-weight:600}
+.todo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-top:22px}.todo>div{background:var(--wash);padding:16px 18px}.todo h3{font-size:20px}.todo .mid{background:var(--deep);color:#fff}.todo .mid .mut{color:#ffffffcc}dl{margin:10px 0 0;display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:10px;font-size:15px}dt{font-weight:600}dd{margin:0}.adj{max-width:720px;margin-top:10px}.adj td:nth-child(2),.adj th:nth-child(2){text-align:left}.adj .best{font-weight:600;color:var(--teal)}
 .stk{margin-top:14px;padding-top:10px;border-top:1px solid var(--rule);font-size:15px}
 .cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px;margin-top:24px}
 .row{padding:12px 0;border-top:1px solid var(--rule)}.row .h{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}
@@ -41,7 +42,7 @@ svg{display:block;width:100%;height:320px;touch-action:pan-y}svg text{font:13px 
 ul{margin:16px 0 0;padding-left:1.2em;max-width:50em}li{margin:8px 0}
 details{margin-top:18px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--teal)}summary:focus-visible{outline:2px solid var(--teal)}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}th,td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:right}th:first-child,td:first-child{text-align:left}
-@media(max-width:860px){.hero,.lanes,.cmp,.two,.now .g{grid-template-columns:minmax(0,1fr)}.now .g{gap:14px}svg{height:260px}}
+@media(max-width:860px){.hero,.lanes,.cmp,.two,.now .g,.todo{grid-template-columns:minmax(0,1fr)}.now .g{gap:14px}svg{height:260px}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
 </style></head><body>
 
@@ -59,13 +60,31 @@ details{margin-top:18px}summary{cursor:pointer;min-height:44px;display:flex;alig
 </div></div></div>
 
 <div class="band"><div class="in">
+<h2>국면별로 하는 일</h2>
+<p class="lead mut" style="margin-bottom:0">국면은 그 시장 지수의 종가로 정합니다. 조정장은 지수 비중을 줄이는 신호가 아닙니다. 200일선 아래로 내려가야 대피합니다.</p>
+<div class="todo">
+<div><h3>상승장</h3><p class="s mut">200일선과 50일선 위</p>
+<dl><dt>미국</dt><dd>지수 100%, 홀수해 2배<br>개별주는 참고용으로 표시</dd><dt>코스피</dt><dd>지수 100%, 짝수해 1~9월은 50%<br>개별주 매수, 한 번에 1% 위험</dd><dt>코스닥</dt><dd>달력대로<br>보유 기간이면 개별주 매수</dd></dl></div>
+<div class="mid"><h3>조정장</h3><p class="s mut">200일선 위, 50일선 아래</p>
+<dl><dt>미국</dt><dd>지수는 상승장과 같음<br><b>개별주는 새로 사지 않음</b> (참고용 표시도 '지수 약세 보류')</dd><dt>코스피</dt><dd>지수는 상승장과 같음<br>개별주도 그대로 매수, 1% 위험</dd><dt>코스닥</dt><dd>달력대로, 달라지는 것 없음</dd></dl></div>
+<div><h3>하락장</h3><p class="s mut">200일선 아래</p>
+<dl><dt>미국</dt><dd>대피한 뒤 단계별로 다시 매수<br>개별주는 새로 사지 않음</dd><dt>코스피</dt><dd>대피한 뒤 단계별로 다시 매수<br><b>개별주 위험을 0.5%로 줄임</b></dd><dt>코스닥</dt><dd>지수는 달력대로<br>코스피가 200일선 아래면 개별주 위험 0.5%</dd></dl></div>
+</div>
+<p class="s mut" style="margin-top:14px">고물가 규칙이 켜지면 미국과 코스피의 지수 몫은 국면과 상관없이 단기국채로 갑니다. 보유 종목은 어느 국면이든 손절선과 그 종목의 50일선으로 팝니다.</p>
+<h3 style="margin-top:34px">조정장에 지수를 줄였다면</h3>
+<p class="s mut">200일선 위에서만 지수를 들고 아래면 현금인 단순 시험입니다. 숫자는 샤프(위험 대비 성과)이고, 2배·달력·대피 자산 같은 실제 규칙은 넣지 않았습니다.</p>
+<div class="scroll"><table class="adj"><thead><tr><th>시장</th><th>기간</th><th>그대로 보유</th><th>절반만</th><th>전부 현금</th></tr></thead><tbody id="adj"></tbody></table></div>
+<ul><li><b>미국은 줄이면 손해였습니다.</b> 세 기간 모두 그대로 두는 쪽이 나았습니다.</li><li><b>코스피는 엇갈립니다.</b> 1991~2004년과 2015년 이후는 줄이는 쪽이, 2005~14년은 그대로 두는 쪽이 나았습니다.</li><li><b>코스닥은 줄이는 쪽이 세 기간 모두 나았습니다.</b> 다만 지금 코스닥 규칙은 200일선 대신 달력을 쓰므로, 이 결과를 그대로 적용할 수 없습니다.</li></ul>
+</div></div>
+
+<div class="wash"><div class="band"><div class="in">
 <h2>시장마다 규칙이 다릅니다</h2>
 <p class="lead mut" style="margin-bottom:0">위에서 아래로 읽습니다. 막대는 그 단계에서 그 시장 몫의 돈을 어디에 두는지입니다. 연 수익은 그 단계였던 날만 모아 1년으로 환산한 값입니다.</p>
 <div class="key"><span style="--c:var(--teal)">지수</span><span style="--c:var(--off)">대피 (미국 중기채 50 + 방어주 50)</span><span style="--c:var(--tb)">미국 단기국채</span></div>
 <div class="lanes" id="lanes"></div>
-</div></div>
+</div></div></div>
 
-<div class="wash"><div class="band"><div class="in">
+<div class="band"><div class="in">
 <h2>세 시장, 세 국면 모두 지수 보유보다 나았습니다</h2>
 <p class="lead mut" style="margin-bottom:0">같은 국면인 날만 모아 비교한 연환산 수익입니다. 상승장은 지수가 200일선과 50일선 위, 조정은 200일선 위지만 50일선 아래, 하락장은 200일선 아래입니다. 2005~14년과 2015~26년으로 나눠도 9칸 모두 지금 규칙이 앞섰습니다. t는 차이가 얼마나 뚜렷한지를 나타내며, 2 이상이면 우연으로 보기 어렵습니다.</p>
 <div class="key"><span style="--c:var(--teal)">지금 규칙</span><span style="--c:var(--hold)">지수 그냥 보유</span></div>
@@ -76,16 +95,16 @@ details{margin-top:18px}summary{cursor:pointer;min-height:44px;display:flex;alig
 <li><b>단계별로 보면 지수보다 못한 때도 있습니다.</b> 공포 매수와 공포 진정 단계는 지수를 일부만 담아 반등을 덜 따라갔고(미국 57.8% 대 94.6%), 코스피 대피 단계는 −2.0%로 지수 8.4%보다 낮았습니다.</li>
 <li>미국 하락장의 지수 수익이 높은 것은 급락 뒤 반등일이 200일선 아래에 몰려 있고, 그 기간 달러가 연 15%꼴로 올랐기 때문입니다.</li>
 </ul>
-</div></div></div>
+</div></div>
 
-<div class="band"><div class="in">
+<div class="wash"><div class="band"><div class="in">
 <h2>차이는 시장이 함께 무너질 때 가장 큽니다</h2>
 <div class="two"><div><h3>200일선 아래인 시장 수에 따라</h3><p class="s mut">세 시장 합친 계좌, 연환산 수익</p><div id="joint"></div></div>
 <div><h3>큰 하락이 왔을 때</h3><p class="s mut">세 시장 합친 계좌, 그 기간 전체 수익</p><div id="eps"></div></div></div>
 <details><summary>해마다 수익 보기</summary><div class="scroll"><table id="yr"></table></div></details>
-</div></div>
+</div></div></div>
 
-<div class="wash"><div class="band"><div class="in">
+<div class="band"><div class="in">
 <h2>숫자를 읽을 때 주의할 점</h2>
 <ul>
 <li><b>앞으로도 이만큼 나온다는 뜻이 아닙니다.</b> 이 규칙은 대부분 이 기간의 자료를 보고 골랐습니다. 특히 홀수해 2배는 1951~77년 미국에서는 오히려 손해였습니다.</li>
@@ -94,7 +113,7 @@ details{margin-top:18px}summary{cursor:pointer;min-height:44px;display:flex;alig
 <li>거래 비용은 넣었고 세금은 뺐습니다. 한국 지수와 종목의 배당은 넣지 않았고, 미국은 원화로 환산했습니다.</li>
 <li>미국 개별주는 참고용이라 이 계좌에 없습니다.</li>
 </ul>
-</div></div></div>
+</div></div>
 
 <script>{
 const D=/*DATA*/null;
@@ -123,13 +142,13 @@ const cond=t=>`<div class="if">${t}</div>`,I='teal',O='off',T='tb';
 const hot=k=>cond('미국 물가 상승률이 4%를 넘고 6개월 전보다 높으면')+step(k,'고물가 → 단기국채','고물가 대피',mix([[T,1,'단기국채 100%']]));
 const cal=(nm,g)=>`<div class="s" style="margin-top:8px">${nm}</div><div class="cal">`+g.map((v,i)=>`<span style="background:var(--${v?'teal':'off'})">${i+1}</span>`).join('')+'</div>';
 $('lanes').innerHTML=`<div class="lane"><h3>미국 S&P500</h3>${hot('US')}
-${cond('아니면, 200일선 위일 때')}${step('US','200일선 위 · 홀수해 2배','홀수해',mix([[I,1,'지수 2배 100%']]))}<div style="height:6px"></div>${step('US','200일선 위 · 짝수해 1배','짝수해',mix([[I,1,'지수 1배 100%']]),1)}
+${cond('아니면, 200일선 위일 때 (상승장·조정장 같음)')}${step('US','200일선 위 · 홀수해 2배','홀수해',mix([[I,1,'지수 2배 100%']]))}<div style="height:6px"></div>${step('US','200일선 위 · 짝수해 1배','짝수해',mix([[I,1,'지수 1배 100%']]),1)}
 ${cond('200일선 아래로 내려가면')}${step('US','200일선 아래 · 대피','대피',mix([[O,1,'대피 100%']]))}
 ${cond('그 뒤 공포지수(VIX)가 30 이상이면')}${step('US','VIX 30 → 지수 1/3','공포 매수',mix([[I,1,'지수 33%'],[O,2,'대피 67%']]))}
 ${cond('이어서 오르는 종목이 급히 늘면')}${step('US','시장 폭 급반등 → 전부','급반등 복귀',mix([[I,1,'지수 100% (홀수해 2배)']]))}
 <div class="stk"><b>개별주</b> 참고용이라 실제 매수 신호가 없습니다. 표시도 상승장에서만 합니다.</div></div>
 <div class="lane"><h3>코스피</h3>${hot('KS')}
-${cond('아니면, 200일선 위일 때')}${step('KS','200일선 위 · 지수 전부','평소',mix([[I,1,'지수 1배 100%']]))}<div style="height:6px"></div>${step('KS','200일선 위 · 짝수해 1~9월 절반','짝수해 1~9월',mix([[I,1,'지수 50%'],[O,1,'대피 50%']]))}
+${cond('아니면, 200일선 위일 때 (상승장·조정장 같음)')}${step('KS','200일선 위 · 지수 전부','평소',mix([[I,1,'지수 1배 100%']]))}<div style="height:6px"></div>${step('KS','200일선 위 · 짝수해 1~9월 절반','짝수해 1~9월',mix([[I,1,'지수 50%'],[O,1,'대피 50%']]))}
 ${cond('200일선 아래로 내려가면')}${step('KS','200일선 아래 · 대피','대피',mix([[O,1,'대피 100%']]))}
 ${cond('그 뒤 공포지수(VIX)가 30 이상이면')}${step('KS','VIX 30 → 지수 1/3','공포 매수',mix([[I,1,'지수 33%'],[O,2,'대피 67%']]))}
 ${cond('이어서 VIX가 3개월 VIX의 95% 밑으로 가라앉으면')}${step('KS','공포 진정 → 지수 2/3','공포 진정',mix([[I,2,'지수 67%'],[O,1,'대피 33%']]),1)}
@@ -140,6 +159,7 @@ ${cond('보유 기간')}${step('KQ','홀수해 11~4월 · 2배','홀수해 1~4�
 ${cond('쉬는 기간')}${step('KQ','그 밖 5~10월 · 대피','홀수해 5~10월, 짝수해 10월',mix([[O,1,'대피 100%']]))}<div style="height:6px"></div>${step('KQ','짝수해 1~9월 · 대피','짝수해 1~9월',mix([[O,1,'대피 100%']]))}
 <div class="stk"><b>개별주</b> 지수 보유 기간에만 매수합니다. 한 번에 1% 위험, 코스피가 200일선 아래면 0.5%.</div>
 <div class="stk"><b>한국 개별주 공통</b> 마지막 눌림 8% 이하인 주도주만, 손절 8% 이내, 거래량이 실린 50일선 이탈이면 매도. 종목당 25%, 시장마다 8종목까지.</div></div>`;
+$('adj').innerHTML=D.adj.map(r=>{const v=r.slice(2),b=Math.max(...v);return`<tr><td>${r[0]}</td><td>${r[1]}</td>`+v.map(x=>`<td${x==b?' class="best"':''}>${x.toFixed(2)}</td>`).join('')+'</tr>'}).join('');
 // 막대
 const bar=(v,c,lo,hi,l)=>{const z=-lo/(hi-lo)*100,w=Math.abs(v)/(hi-lo)*100;return`<div class="b${l?' l':''}" title="${l?'지금 규칙':'지수 보유'} ${f(v)}"><div class="x" style="--z:${z}%"><i class="${v<0?'neg':''}" style="left:${v<0?z-w:z}%;width:${w}%;background:var(--${c})"></i></div><u>${f(v)}</u></div>`};
 const pair=(h,s,a,b,lo,hi)=>`<div class="row"><div class="h"><b>${h}</b><span class="s mut">${s}</span></div>${bar(a,'teal',lo,hi,1)}${bar(b,'hold',lo,hi)}</div>`;
