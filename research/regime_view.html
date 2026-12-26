@@ -43,10 +43,16 @@ ul{margin:16px 0 0;padding-left:1.2em;max-width:50em}li{margin:8px 0}
 details{margin-top:18px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--teal)}summary:focus-visible{outline:2px solid var(--teal)}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}th,td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:right}th:first-child,td:first-child{text-align:left}
 @media(max-width:860px){.hero,.lanes,.cmp,.two,.now .g,.todo{grid-template-columns:minmax(0,1fr)}.now .g{gap:14px}svg{height:260px}}
+[hidden]{display:none!important}
+.site{--bg:light-dark(#ffffff,#16241f);--ink:light-dark(#14201b,#e6ede9);--mut:light-dark(#5d6b64,#93a39b);--rule:light-dark(#dde3de,#26372f);--wash:light-dark(#eef2ee,#1d2e27);background:var(--bg);font-family:"Noto Sans KR",sans-serif;font-size:15px;color:var(--ink)}
+.site h1,.site h2{font-family:inherit;font-weight:700;letter-spacing:-.01em}.site h1{font-size:21px}.site h2{font-size:19px}.site .band{padding:22px 14px}.site .now{display:none}.site .hero{grid-template-columns:minmax(0,1fr);gap:16px}.site .lead{margin:8px 0 16px}
+.fold{margin:0}.fold>summary{justify-content:space-between;gap:12px;color:var(--ink);list-style:none}.fold>summary::-webkit-details-marker{display:none}.fold>summary::after{content:"";flex:none;width:9px;height:9px;margin:0 6px;border-right:2px solid var(--teal);border-bottom:2px solid var(--teal);transform:rotate(45deg)}.fold[open]>summary::after{transform:rotate(225deg)}.site .band:has(.fold:not([open])>summary>h2){padding-block:8px}.fold h3{margin-top:0!important}.fold:has(h3){margin-top:14px;border-top:1px solid var(--rule)}
+@media(min-width:600px){.site .todo,.site .lanes,.site .cmp{grid-template-columns:repeat(3,minmax(0,1fr))}.site .two{grid-template-columns:repeat(2,minmax(0,1fr))}.site .lanes,.site .cmp,.site .two{gap:18px}.site .todo>div{padding:12px}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
 </style></head><body>
 
 <div class="band"><div class="in">
+<p id="old" hidden style="margin-bottom:12px"><b>규칙이 바뀌어 아래 그림과 숫자가 지금 규칙과 다를 수 있습니다.</b></p>
 <h1>국면이 바뀔 때마다 이렇게 움직이고, 지수보다 덜 잃었습니다</h1>
 <p class="lead mut">주도주 레이더 v6.5 규칙 전부를 2005년 6월부터 2026년 12월까지 원화 계좌로 돌린 결과입니다. 비교 대상은 미국·코스피·코스닥 지수를 1/3씩 그냥 보유한 계좌입니다.</p>
 <div class="hero"><div><div id="tip" class="s mut">1에서 시작한 계좌의 크기 (로그 눈금). 그래프를 짚으면 그달 값이 나옵니다</div><svg id="cv" role="img" aria-label="지금 규칙 계좌와 지수 보유 계좌의 자산 곡선"></svg></div>
@@ -138,12 +144,12 @@ sv.addEventListener('pointerleave',()=>{hov=-1;$('tip').textContent=tip0;draw()}
 // 규칙 도식
 const mix=a=>'<div class="mix">'+a.map(([c,w,t])=>`<span style="flex:${w};background:var(--${c})">${t}</span>`).join('')+'</div>';
 const res=v=>`<div class="r">전체 날의 ${v.share.toFixed(0)}% · 지수 ${f(v.hold)} → 규칙 <b>${f(v.live)}</b></div>`;
-const step=(k,key,title,mx,on)=>`<div class="st${on?' on':''}"><div class="t"><span>${title}</span>${on?'<em>지금</em>':''}</div>${mx}${res(D.steps[k][key])}</div>`;
+const step=(k,key,title,mx)=>`<div class="st" data-k="${k}|${key}"><div class="t"><span>${title}</span><em hidden>지금</em></div>${mx}${res(D.steps[k][key])}</div>`;
 const cond=t=>`<div class="if">${t}</div>`,I='teal',O='off',T='tb';
 const hot=k=>cond('미국 물가 상승률이 4%를 넘고 6개월 전보다 높으면')+step(k,'고물가 → 단기국채','고물가 대피',mix([[T,1,'단기국채 100%']]));
 const cal=(nm,g)=>`<div class="s" style="margin-top:8px">${nm}</div><div class="cal">`+g.map((v,i)=>`<span style="background:var(--${v?'teal':'off'})">${i+1}</span>`).join('')+'</div>';
 $('lanes').innerHTML=`<div class="lane"><h3>미국 S&P500</h3>${hot('US')}
-${cond('아니면, 200일선 위일 때 (상승장·조정장 같음)')}${step('US','200일선 위 · 홀수해 2배','홀수해',mix([[I,1,'지수 2배 100%']]))}<div style="height:6px"></div>${step('US','200일선 위 · 짝수해 1배','짝수해',mix([[I,1,'지수 1배 100%']]),1)}
+${cond('아니면, 200일선 위일 때 (상승장·조정장 같음)')}${step('US','200일선 위 · 홀수해 2배','홀수해',mix([[I,1,'지수 2배 100%']]))}<div style="height:6px"></div>${step('US','200일선 위 · 짝수해 1배','짝수해',mix([[I,1,'지수 1배 100%']]))}
 ${cond('200일선 아래로 내려가면')}${step('US','200일선 아래 · 대피','대피',mix([[O,1,'대피 100%']]))}
 ${cond('그 뒤 공포지수(VIX)가 30 이상이면')}${step('US','VIX 30 → 지수 1/3','공포 매수',mix([[I,1,'지수 33%'],[O,2,'대피 67%']]))}
 ${cond('이어서 오르는 종목이 급히 늘면')}${step('US','시장 폭 급반등 → 전부','급반등 복귀',mix([[I,1,'지수 100% (홀수해 2배)']]))}
@@ -152,15 +158,23 @@ ${cond('이어서 오르는 종목이 급히 늘면')}${step('US','시장 폭 �
 ${cond('아니면, 200일선 위일 때 (상승장·조정장 같음)')}${step('KS','200일선 위 · 지수 전부','평소',mix([[I,1,'지수 1배 100%']]))}<div style="height:6px"></div>${step('KS','200일선 위 · 짝수해 1~9월 절반','짝수해 1~9월',mix([[I,1,'지수 50%'],[O,1,'대피 50%']]))}
 ${cond('200일선 아래로 내려가면')}${step('KS','200일선 아래 · 대피','대피',mix([[O,1,'대피 100%']]))}
 ${cond('그 뒤 공포지수(VIX)가 30 이상이면')}${step('KS','VIX 30 → 지수 1/3','공포 매수',mix([[I,1,'지수 33%'],[O,2,'대피 67%']]))}
-${cond('이어서 VIX가 3개월 VIX의 95% 밑으로 가라앉으면')}${step('KS','공포 진정 → 지수 2/3','공포 진정',mix([[I,2,'지수 67%'],[O,1,'대피 33%']]),1)}
+${cond('이어서 VIX가 3개월 VIX의 95% 밑으로 가라앉으면')}${step('KS','공포 진정 → 지수 2/3','공포 진정',mix([[I,2,'지수 67%'],[O,1,'대피 33%']]))}
 <div class="r s mut" style="margin-top:6px">짝수해 1~9월에는 하락장 단계의 지수 비중도 절반입니다.</div>
 <div class="stk"><b>개별주</b> 모든 국면에서 매수합니다. 위험 1~3등급만, 한 번에 1% 위험. 코스피가 200일선 아래면 0.5%로 줄입니다.</div></div>
 <div class="lane"><h3>코스닥</h3>${cond('200일선을 쓰지 않고 달력만 봅니다')}<div class="st">${cal('홀수해 (보유하는 달은 2배)',[1,1,1,1,0,0,0,0,0,0,1,1])}${cal('짝수해 (보유하는 달은 1배)',[0,0,0,0,0,0,0,0,0,0,1,1])}</div>
-${cond('보유 기간')}${step('KQ','홀수해 11~4월 · 2배','홀수해 1~4월, 11~12월',mix([[I,1,'지수 2배 100%']]))}<div style="height:6px"></div>${step('KQ','짝수해 11~12월 · 1배','짝수해 11~12월',mix([[I,1,'지수 1배 100%']]),1)}
+${cond('보유 기간')}${step('KQ','홀수해 11~4월 · 2배','홀수해 1~4월, 11~12월',mix([[I,1,'지수 2배 100%']]))}<div style="height:6px"></div>${step('KQ','짝수해 11~12월 · 1배','짝수해 11~12월',mix([[I,1,'지수 1배 100%']]))}
 ${cond('쉬는 기간')}${step('KQ','그 밖 5~10월 · 대피','홀수해 5~10월, 짝수해 10월',mix([[O,1,'대피 100%']]))}<div style="height:6px"></div>${step('KQ','짝수해 1~9월 · 대피','짝수해 1~9월',mix([[O,1,'대피 100%']]))}
 <div class="stk"><b>개별주</b> 지수 보유 기간에만 매수합니다. 한 번에 1% 위험, 코스피가 200일선 아래면 0.5%.</div>
 <div class="stk"><b>한국 개별주 공통</b> 마지막 눌림 8% 이하인 주도주만, 손절 8% 이내, 거래량이 실린 50일선 이탈이면 매도. 종목당 25%, 시장마다 8종목까지.</div></div>`;
 $('adj').innerHTML=D.adj.map(r=>{const v=r.slice(2),b=Math.max(...v);return`<tr><td>${r[0]}</td><td>${r[1]}</td>`+v.map(x=>`<td${x==b?' class="best"':''}>${x.toFixed(2)}</td>`).join('')+'</tr>'}).join('');
+// 지금 단계 표시: sleeves = 사이트 latest.json 의 playbook.sleeves, ver = 지금 규칙 버전
+const KEY={US:s=>({'고물가 대피':'고물가 → 단기국채','평상시':s.L>=2?'200일선 위 · 홀수해 2배':'200일선 위 · 짝수해 1배','대피':'200일선 아래 · 대피','공포 매수 1':'VIX 30 → 지수 1/3','급반등 복귀':'시장 폭 급반등 → 전부'})[s.step],
+KS:s=>({'고물가 대피':'고물가 → 단기국채','평상시':(s.info||{})['짝수해 1~9월']?'200일선 위 · 짝수해 1~9월 절반':'200일선 위 · 지수 전부','대피':'200일선 아래 · 대피','공포 매수 1':'VIX 30 → 지수 1/3','공포 매수 2':'공포 진정 → 지수 2/3'})[s.step],
+KQ:s=>s.step=='보유'?(s.L>=2?'홀수해 11~4월 · 2배':'짝수해 11~12월 · 1배'):((s.info||{})['달력']||'').includes('짝수해 1~9월')?'짝수해 1~9월 · 대피':'그 밖 5~10월 · 대피'};
+window.setNow=(sleeves,ver)=>{const on=new Set(Object.keys(KEY).filter(k=>sleeves&&sleeves[k]).map(k=>k+'|'+KEY[k](sleeves[k])));let c=0;
+document.querySelectorAll('.st[data-k]').forEach(e=>{const v=on.has(e.dataset.k);c+=v;e.classList.toggle('on',v);e.querySelector('em').hidden=!v});
+$('old').hidden=!ver||String(ver).split(' ')[0]===D.ver;return c};
+if(D.now)setNow(D.now);
 // 막대
 const bar=(v,c,lo,hi,l)=>{const z=-lo/(hi-lo)*100,w=Math.abs(v)/(hi-lo)*100;return`<div class="b${l?' l':''}" title="${l?'지금 규칙':'지수 보유'} ${f(v)}"><div class="x" style="--z:${z}%"><i class="${v<0?'neg':''}" style="left:${v<0?z-w:z}%;width:${w}%;background:var(--${c})"></i></div><u>${f(v)}</u></div>`};
 const pair=(h,s,a,b,lo,hi)=>`<div class="row"><div class="h"><b>${h}</b><span class="s mut">${s}</span></div>${bar(a,'teal',lo,hi,1)}${bar(b,'hold',lo,hi)}</div>`;
