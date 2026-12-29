@@ -91,7 +91,7 @@ def market(k, idx, var="A", ma=200):
         t = (d["Adj Close"] if k == "US" else p).pct_change().fillna(0)
         f = pd.Series(1.0, d.index)
         if k != "US":                                         # 가격제한폭을 넘는 날 = 감자·재상장 기준가 변경 -> 수익 0, 옛 가격을 맞춤. 상장폐지 직전 정리매매(제한폭 없음)는 그대로
-            lim = np.where(d.index < "2015-06-15", .155, .305)
+            lim = np.where(d.index < "2015-06-15", .16, .31)
             bad = (t.abs() > lim) & (np.arange(len(d)) > 5)
             if d.index[-1] < pd.Timestamp("2026-06"):
                 bad &= np.arange(len(d)) < len(d) - 30
@@ -160,6 +160,7 @@ def equal10(A, fee, on=None, freq="M", always=False):
 def touch(A, k, sched, cap, ex, cash, fee, fill="limit", freq="M", log=None):
     """방법 2. 현지 통화 일별 수익, 평균 주식 비중"""
     lv, wt = SCHED[sched]
+    ex = EXITS.get(ex, ex)
     wt = np.array(wt, float) / sum(wt)
     n, N = A["r"].shape
     o, h, l, c, r, m, mem = (A[x] for x in ("o", "h", "l", "c", "r", "m", "mem"))
@@ -407,7 +408,7 @@ def total():
         rows.append(row(f"{nm}: {g[0]}, 최대 {g[1]:.0%}, {g[2]}", Z[g], hold, True))
         print(nm, g, "| 앞 샤프", round(z.tr_s, 2), "뒤 샤프", round(z.te_s, 2), "뒤 순위(샤프)", int(q.te_s.rank(ascending=False)[GRID.index(g)]), "뒤 순위(수익)", int(q.te_c.rank(ascending=False)[GRID.index(g)]), "/ 168 | 평균 주식 비중", {KN[k]: round(float(R[k]["w", g].mean()), 2) for k in R}, "| 지금 운영 대비 t", round(FR.tt(mo(Z[g]) - mo(now)), 1))
     print(pd.DataFrame(rows).to_string(index=False))
-    print("앞뒤 순위 상관: 샤프", round(q.tr_s.corr(q.te_s, method="spearman"), 2), "수익", round(q.tr_c.corr(q.te_c, method="spearman"), 2), "| 168개 중 뒤 기간에 지수 보유보다 수익 높은 것", int((q.te_c > FR.met(hold.loc[TE[0]:TE[1]])[0]).sum()), "샤프 높은 것", int((q.te_s > shx(hold, cash, TE)).sum()))
+    print("앞뒤 순위 상관: 샤프", round(q.tr_s.rank().corr(q.te_s.rank()), 2), "수익", round(q.tr_c.rank().corr(q.te_c.rank()), 2), "| 168개 중 뒤 기간에 지수 보유보다 수익 높은 것", int((q.te_c > FR.met(hold.loc[TE[0]:TE[1]])[0]).sum()), "샤프 높은 것", int((q.te_s > shx(hold, cash, TE)).sum()))
     q[["분할", "최대", "매도"]] = pd.DataFrame(q.g.tolist())
     for x in ("분할", "최대", "매도"):
         print(q.groupby(x, sort=False)[["tr_c", "tr_d", "tr_s", "te_c", "te_d", "te_s"]].mean().round(3).to_string())
@@ -436,5 +437,80 @@ def total():
     print("\n해마다 % (지수 보유/지금 운영/1A/1B/2)", {int(u): "/".join(f"{((1 + v.iloc[:, j]).prod() - 1) * 100:.0f}" for j in range(5)) for u, v in y.groupby(y.index.year)})
 
 
+def robust(k):
+    """결과를 본 뒤의 확인: 고른 두 설정이 우연인지. 시작 달을 늦춤 / 가장 많이 번 종목 빼기 / 체결·비용·이평선 길이 / 한 회사 비중별"""
+    S = LE.index_rules()
+    idx = S[k].index
+    A, csh, fee = pickle.load(open(bt3.OUT / f"top10_arr_{k}.pkl", "rb")), cash_of(k, idx), FEE[k]
+    G = {"샤프": ("4번 0~-30% 1:2:3:4", .1, "+100%"), "수익": ("한 번에", 1.0, "10위 밖이면")}
+    out = {}
+    cut = lambda a: {x: (v[a:] if isinstance(v, (np.ndarray, pd.DatetimeIndex)) else v) for x, v in A.items()}
+    for g0, g in G.items():
+        lg = []
+        r, _ = touch(A, k, *g, csh, fee, log=lg)
+        out[g0, "그대로"], out[g0, "거래"] = krw(k, S, r), lg
+        for m in range(1, 25):                                  # 시작을 1~24달 늦춤 (그 전은 이자)
+            a = idx.searchsorted(pd.Timestamp("2005-06-01") + pd.DateOffset(months=m))
+            out[g0, "시작", m] = krw(k, S, np.r_[csh[:a], touch(cut(a), k, *g, csh[a:], fee)[0]])
+        for j, c in enumerate(A["cols"]):                       # 종목 하나씩 빼기
+            if any(x[1] == c for x in lg):
+                B = dict(A, mem=A["mem"].copy())
+                B["mem"][:, j] = False
+                out[g0, "빼기", c] = krw(k, S, touch(B, k, *g, csh, fee)[0])
+        out[g0, "다음날 종가"] = krw(k, S, touch(A, k, *g, csh, fee, fill="next")[0])
+        out[g0, "비용 2배"] = krw(k, S, touch(A, k, *g, csh, fee * 2)[0])
+        for n in (150, 250):
+            out[g0, f"{n}주선"] = krw(k, S, touch(market(k, idx, ma=n), k, *g, csh, fee)[0])
+        out[g0, "주식수B"] = krw(k, S, touch(market(k, idx, "B"), k, *g, csh, fee)[0]) if k != "US" else out[g0, "그대로"]
+    # 방법 1: 종목 하나씩 빼기 (빠진 자리는 나머지로)
+    for j, c in enumerate(A["cols"]):
+        if A["mem"][:, j].any():
+            B = dict(A, mem=A["mem"].copy())
+            B["mem"][:, j] = False
+            out["방법1", "빼기", c] = krw(k, S, equal10(B, fee)[0])
+    pickle.dump(out, open(bt3.OUT / f"top10_rob_{k}.pkl", "wb"))
+    print(k, "끝")
+
+
+def rsum():
+    pd.set_option("display.width", 300)
+    R = {k: pickle.load(open(bt3.OUT / f"top10_rob_{k}.pkl", "rb")) for k in KN}
+    M = {k: pickle.load(open(FILE(k), "rb")) for k in KN}
+    end = min(M[k]["now"].index[-1] for k in KN)
+    nm = B3.kr_meta()["name"]
+    hold = FR.account({k: M[k]["hold"] for k in M}).loc[:end]
+    ac = lambda key: FR.account({k: R[k][key] for k in R}).loc[:end]
+    for g in ("샤프", "수익"):
+        print("\n=====", g, "최고 설정")
+        print(pd.DataFrame([row(x, ac((g, x)), hold, True) for x in ("그대로", "다음날 종가", "비용 2배", "150주선", "250주선", "주식수B")]).to_string(index=False))
+        z = pd.DataFrame([FR.met(ac((g, "시작", m)).loc["2007-07":]) for m in range(1, 25)])
+        b = FR.met(ac((g, "그대로")).loc["2007-07":])
+        print("시작을 1~24달 늦추면 (2007-07~ 연수익): 그대로", f3(b), "| 늦춘 24가지 최저/중앙/최고", *(round(float(x) * 100, 1) for x in z[0].quantile([0, .5, 1])), "| 최대 낙폭 중앙", round(z[1].median() * 100), "| 지수 보유", f3(FR.met(hold.loc["2007-07":])))
+        for k in R:
+            h = M[k]["hold"].loc[:end]
+            v = pd.DataFrame([FR.met(R[k][g, "시작", m].loc["2007-07":end]) for m in range(1, 25)])
+            q = {c[2]: FR.met(r.loc[:end])[0] * 100 for c, r in R[k].items() if c[0] == g and c[1] == "빼기"}
+            w = sorted(q.items(), key=lambda x: x[1])[:4]
+            print(KN[k], "| 전체", f3(FR.met(R[k][g, "그대로"].loc[:end])), "지수", f3(FR.met(h)), "| 시작 24가지 (2007-07~)", *(round(float(x) * 100, 1) for x in v[0].quantile([0, .5, 1])), "지수", round(FR.met(h.loc["2007-07":])[0] * 100, 1), "| 하나 빼면 연수익", {(c if k == "US" else nm[c]): round(x, 1) for c, x in w}, "거래", len(R[k][g, "거래"]))
+            if g == "수익":
+                print("   ", " / ".join(f"{a.date()} {c if k == 'US' else nm[c]} {t}" + (f" {p:+.0%}" if p == p else f" 비중 {e:.0%}") for a, c, t, _, e, p in R[k][g, "거래"] if e > .2 or p == p))
+    g = ("4번 0~-30% 1:2:3:4", .1, "+100%")                     # 같은 평균 주식 비중으로 지수 + 이자만 든 것
+    w = {k: float(M[k]["w", g].mean()) for k in M}
+    mix = FR.account({k: w[k] * M[k]["hold"] + (1 - w[k]) * M[k]["cash"] for k in M}).loc[:end]
+    dyn = FR.account({k: M[k]["w", g].shift(1).fillna(0) * M[k]["hold"] + (1 - M[k]["w", g].shift(1).fillna(0)) * M[k]["cash"] for k in M}).loc[:end]
+    m2 = ac(("샤프", "그대로"))
+    print("\n===== 샤프 최고 설정과 같은 주식 비중의 지수+이자", {KN[k]: round(x, 2) for k, x in w.items()})
+    print(pd.DataFrame([row("방법 2", m2, mix, True), row("같은 평균 비중을 늘", mix, mix, True), row("날마다 방법 2와 같은 비중", dyn, mix, True)]).to_string(index=False), "| 방법 2 - 같은 비중(날마다) t", round(FR.tt(mo(m2) - mo(dyn)), 1))
+    for y in (2006, 2008, 2010, 2015, 2020, 2022, 2026):
+        print(y, "연말 주식 비중", {KN[k]: round(float(M[k]["w", g].loc[:str(y)].iloc[-1]), 2) for k in M}, end=" ")
+    print("\n===== 방법 1: 종목 하나씩 빼면 (연수익 %)")
+    for k in R:
+        q = {c[2]: FR.met(r.loc[:end])[0] * 100 for c, r in R[k].items() if c[0] == "방법1"}
+        w = sorted(q.items(), key=lambda x: x[1])
+        print(KN[k], "그대로", round(FR.met(M[k]["1B"].loc[:end])[0] * 100, 1), "지수", round(FR.met(M[k]["hold"].loc[:end])[0] * 100, 1), {(c if k == "US" else nm[c]): round(x, 1) for c, x in w[:4] + w[-2:]})
+
+
 if __name__ == "__main__":
-    {"sum": total, "data": data, "test": tests}.get(sys.argv[1], lambda: one(sys.argv[1]))()
+    if sys.argv[1] == "rob":
+        sys.exit(robust(sys.argv[2]))
+    {"sum": total, "rsum": rsum, "data": data, "test": tests}.get(sys.argv[1], lambda: one(sys.argv[1]))()
