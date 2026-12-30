@@ -115,7 +115,7 @@ def kr_sectors():
                 break
         if day is None:
             return fallback("최근 9일 데이터 없음")
-        out = {}
+        out, fails = {}, 0
         for code in WICS_CODES:
             try:
                 r = requests.get(f"https://www.wiseindex.com/Index/GetIndexComponets?ceil_yn=0&dt={day}&sec_cd={code}",
@@ -123,8 +123,10 @@ def kr_sectors():
                 r.encoding = "utf-8"
                 for it in r.json().get("list", []):
                     out[it["CMP_CD"]] = it["IDX_NM_KOR"].replace("WICS ", "")
-            except Exception:
-                pass
+            except Exception as e:
+                fails += 1
+                if fails >= 3:   # 사이트가 느리면 39번 다 기다리다 실행 제한(40분)에 가까워진다 (2026-12-31 에 약 11분 지연)
+                    return fallback(f"업종 {fails}개 실패 {repr(e)[:80]}")
         if len(out) < 1000:
             return fallback(f"분류 {len(out)}개뿐")
         snap.parent.mkdir(exist_ok=True)
