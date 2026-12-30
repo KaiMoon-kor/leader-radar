@@ -31,11 +31,12 @@ def load():
 
 
 def prices(h):
-    import FinanceDataReader as fdr
     import yfinance as yf
+
+    import data as D
     start = (pd.Timestamp.today() - pd.Timedelta(days=200)).strftime("%Y-%m-%d")
     if h["market"] == "KR":
-        return fdr.DataReader(h["symbol"], start)
+        return D.kr_daily(h["symbol"], start)
     return yf.download(h["symbol"], start=start, auto_adjust=True, progress=False, multi_level_index=False)
 
 

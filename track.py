@@ -35,13 +35,12 @@ COLS = ["id", "rule_version", "sig_date", "market", "symbol", "name", "action", 
 
 def history(market, symbol, start):
     start = (pd.Timestamp(start) - pd.Timedelta(days=120)).strftime("%Y-%m-%d")
+    import data as D
     if market == "KR":
-        import FinanceDataReader as fdr
-        d = fdr.DataReader(symbol, start)
+        d = D.kr_daily(symbol, start)
     else:
         import yfinance as yf
         d = yf.download(symbol, start=start, auto_adjust=True, progress=False, multi_level_index=False)
-    import data as D
     return D.complete_bars(d[["Open", "High", "Low", "Close", "Volume"]].dropna(), market)
 
 

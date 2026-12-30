@@ -133,20 +133,37 @@ def kr_sectors():
     return _cached("kr_sectors", load)
 
 
-def kr_prices(codes):
-    import FinanceDataReader as fdr
+def kr_daily(code, start):
+    """한국 종목 일봉 (네이버). FinanceDataReader 는 늘 6000일을 요청하는데, 2026-12-31 부터 네이버가
+    약 5000일 이상 요청을 403 으로 거부한다 -> 필요한 기간만 요청한다. 값·형식은 FDR 과 같다."""
+    import requests
+    days = (pd.Timestamp.today() - pd.Timestamp(start)).days
+    n = min(3000, max(10, int(days * 5 / 7) + 15))
+    r = requests.get("https://fchart.stock.naver.com/sise.nhn", timeout=20,
+                     params={"timeframe": "day", "count": n, "requestType": 0, "symbol": code})
+    r.raise_for_status()
+    rows = [x.split("|") for x in re.findall(r'<item data="(.*?)" />', r.text)]
+    if not rows:
+        raise ValueError("빈 응답")
+    d = pd.DataFrame(rows, columns=["Date", "Open", "High", "Low", "Close", "Volume"])
+    d["Date"] = pd.to_datetime(d["Date"], format="%Y%m%d")
+    return d.set_index("Date").apply(pd.to_numeric).sort_index().loc[pd.Timestamp(start):]
 
+
+def kr_prices(codes):
     def load():
+        why = {}
+
         def one(c):
             try:
-                d = fdr.DataReader(c, START)
-                return c, complete_bars(d[["Open", "High", "Low", "Close", "Volume"]], "KR")
-            except Exception:
+                return c, complete_bars(kr_daily(c, START), "KR")
+            except Exception as e:
+                why[c] = repr(e)[:120]
                 return c, None
         out, todo = {}, list(codes)
         for k, workers in enumerate([8, 4, 2]):   # 일시적 수신 실패(빈 응답·차단) 대비: 못 받은 종목만 최대 2번 더
             if k:
-                print(f"한국 가격 재시도 {k}: {len(todo)}종목 ({len(out)}/{len(codes)} 받음)")
+                print(f"한국 가격 재시도 {k}: {len(todo)}종목 ({len(out)}/{len(codes)} 받음) {next(iter(why.values()), '')}")
                 time.sleep(30)
             with ThreadPoolExecutor(workers) as ex:
                 out.update({c: d for c, d in ex.map(one, todo) if d is not None and len(d) > 0})
@@ -154,7 +171,7 @@ def kr_prices(codes):
             if len(todo) < 0.05 * len(codes):
                 break
         if codes and len(out) < 0.5 * len(codes):
-            raise RuntimeError(f"한국 가격 수신 실패: {len(out)}/{len(codes)}종목 - 이전 사이트 유지")
+            raise RuntimeError(f"한국 가격 수신 실패: {len(out)}/{len(codes)}종목 - 이전 사이트 유지. {next(iter(why.values()), '')}")
         return out
     return _cached("kr_prices", load)
 
